@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding Platform</title>
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--panel2:#16223c;--text:#e8eefc;--muted:#9fb0d0;--accent:#38bdf8;--accent2:#2563eb;--good:#34d399;--bad:#f87171;--border:#24365c;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.96);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header .brand{font-weight:800;font-size:20px;margin-right:8px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:999px;padding:8px 14px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:700}
+button.good{background:#065f46;border-color:#065f46;color:#fff;font-weight:700}
+.xpbox{margin-left:auto;text-align:right;font-size:14px;color:var(--muted)}
+.xpbox strong{color:var(--text)}
+.bar{height:8px;background:#1e2c4d;border-radius:999px;overflow:hidden;min-width:140px;margin-top:4px}
+.bar>div{height:100%;background:var(--accent);border-radius:999px;transition:width .3s}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.card h2,.card h3{margin-top:0}
+.muted{color:var(--muted)}
+.lesson-list{list-style:none;padding:0;margin:12px 0 0}
+.lesson-list li{margin:6px 0}
+.lesson-list button{width:100%;text-align:left;border-radius:10px;display:flex;justify-content:space-between;gap:8px}
+.done{color:var(--good);font-weight:700}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+textarea.editor{width:100%;min-height:340px;background:#0a0f1e;color:#e8eefc;border:1px solid var(--border);border-radius:var(--radius);padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;tab-size:2}
+pre.output{background:#0a0f1e;border:1px solid var(--border);border-radius:var(--radius);padding:14px;min-height:90px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+iframe.preview{width:100%;height:360px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+canvas.game{width:100%;max-width:480px;height:auto;background:#111827;border:1px solid var(--border);border-radius:var(--radius);touch-action:manipulation}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.teach{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;white-space:pre-wrap}
+.check-pass{color:var(--good)} .check-fail{color:var(--bad)}
+.quiz-opt{display:block;width:100%;text-align:left;margin:6px 0;border-radius:10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-selected="true"]{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+pre.snippet{background:#0a0f1e;border:1px solid var(--border);border-radius:var(--radius);padding:14px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.touch{display:none;gap:16px;align-items:center;margin-top:10px;user-select:none}
+.dpad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:4px}
+.dpad button,.jumpbtn{border-radius:12px;padding:0;font-size:18px;touch-action:none}
+.jumpbtn{width:84px;height:84px;border-radius:50%;font-weight:800}
+footer{border-top:1px solid var(--border);padding:18px 16px;color:var(--muted);text-align:center;font-size:14px}
+@media (max-width:820px){
+  .split{grid-template-columns:1fr}
+  .xpbox{margin-left:0;text-align:left;width:100%}
+  .touch{display:flex}
+  textarea.editor{min-height:260px}
+  header .brand{font-size:18px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Coding Platform</div>
+  <nav aria-label="Main">
+    <button id="nav-home" type="button">Home</button>
+    <button id="nav-playground" type="button">Playground</button>
+    <button id="nav-cheats" type="button">Cheat Sheets</button>
+  </nav>
+  <div class="xpbox" aria-live="polite">
+    <div><strong id="xp-label">0 XP</strong> &middot; <span id="level-label">Level 1</span></div>
+    <div class="bar" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0" id="xp-bar-wrap"><div id="xp-bar" style="width:0%"></div></div>
+  </div>
+</header>
+<main id="app"></main>
+<footer>
+  Coding Platform <span id="version-label">v1.0.0</span> &middot; Free, no login, no tracking.
+  Progress, code and XP are saved only in this browser (localStorage) and start fresh for every new visitor.
+  Chess BOT is a labelled computer opponent, not a real player.
+</footer>
+<script>
+"use strict";
+const VERSION = "v1.0.0";
+const TRACKS = [
+  { id: "web", name: "Websites", blurb: "HTML, CSS (including curved corners) and JavaScript." },
+  { id: "python", name: "Python", blurb: "Real Python basics, run right in this page." },
+  { id: "game", name: "Game Dev", blurb: "Canvas games: movement, coins, gravity, a chasing BOT." },
+  { id: "chess", name: "Chess", blurb: "Build a playable chess game vs a labelled BOT." }
+];
+const LESSONS = [{"id": "web-1", "track": "web", "title": "Your First Webpage", "xp": 50, "teach": "Every webpage is HTML: tags wrap content. <h1> is the biggest heading, <p> is a paragraph, <h2> is a smaller heading. Tags open like <p> and close like </p>.\nExample:\n<h1>Hello!</h1>\n<p>I am learning to code.</p>", "starter": "<h1>My Page</h1>\n<p>Write something about yourself here.</p>", "solution": "<h1>Jeffery's Page</h1>\n<h2>About me</h2>\n<p>I am learning to build websites and games.</p>\n<p>My favourite game is one I build myself.</p>", "hint": "Use one <h1>, one <h2>, and at least two <p> paragraphs.", "quiz": {"q": "Which tag makes the biggest heading?", "options": ["<p>", "<h1>", "<h6>", "<head>"], "answer": 1, "explain": "<h1> is the top-level, biggest heading."}, "checks": [{"label": "Has an <h1> heading", "kind": "code", "pattern": "<h1>"}, {"label": "Has an <h2> heading", "kind": "code", "pattern": "<h2>"}, {"label": "Has at least two paragraphs", "kind": "code", "pattern": "(<p>[\\s\\S]*</p>[\\s\\S]*){2}"}]}, {"id": "web-2", "track": "web", "title": "Links, Lists & Buttons", "xp": 50, "teach": "<a href=\"https://example.com\">text</a> makes a link. <img src=\"...\" alt=\"...\"> shows a picture. Lists use <ul> with <li> items. <button> makes a clickable button.\nExample:\n<ul><li>Apples</li><li>Coins</li></ul>", "starter": "<h1>My Links</h1>\n<p>Add a link, a list and a button.</p>", "solution": "<h1>My Links</h1>\n<a href=\"https://example.com\">Visit example.com</a>\n<img src=\"https://placehold.co/200x100\" alt=\"Placeholder picture\">\n<ul>\n  <li>Build a website</li>\n  <li>Make a game</li>\n  <li>Play chess</li>\n</ul>\n<button>Click me</button>", "hint": "Link needs href=, image needs src= and alt=, list items go inside <ul>.", "quiz": {"q": "Which attribute tells a link where to go?", "options": ["src", "alt", "href", "class"], "answer": 2, "explain": "href holds the destination URL."}, "checks": [{"label": "Has a link with href", "kind": "code", "pattern": "<a\\s+href="}, {"label": "Has an image with alt text", "kind": "code", "pattern": "<img[^>]+alt="}, {"label": "Has a list with items", "kind": "code", "pattern": "<ul>[\\s\\S]*<li>"}, {"label": "Has a button", "kind": "code", "pattern": "<button>"}]}, {"id": "web-3", "track": "web", "title": "CSS Color & Style", "xp": 60, "teach": "CSS styles HTML. Put rules in a <style> tag: selector { property: value; }. Curved corners: border-radius rounds the corners of a box \u2014 border-radius: 16px; gives soft corners, and border-radius: 50%; on a square makes a circle. That is how you curve stuff!\nExample:\n.card { background: #123; color: white; border-radius: 16px; padding: 16px; }", "starter": "<style>\n  body { font-family: sans-serif; }\n</style>\n<h1>Style me</h1>\n<p>Change my colors and curve my corners.</p>", "solution": "<style>\n  body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; }\n  h1 { color: #38bdf8; }\n  .card { background: #1e293b; border-radius: 16px; padding: 16px; }\n  .dot { width: 60px; height: 60px; background: #f59e0b; border-radius: 50%; }\n</style>\n<h1>Styled Page</h1>\n<div class=\"card\"><p>This card has curved corners from border-radius.</p></div>\n<div class=\"dot\"></div>", "hint": "Add a <style> block, set color/background, and border-radius: 16px for curved corners.", "quiz": {"q": "Which CSS property curves corners?", "options": ["corner-curve", "border-radius", "round-box", "curve"], "answer": 1, "explain": "border-radius rounds corners; 50% makes a circle."}, "checks": [{"label": "Has a <style> block", "kind": "code", "pattern": "<style>"}, {"label": "Sets a color", "kind": "code", "pattern": "color\\s*:"}, {"label": "Sets a background", "kind": "code", "pattern": "background\\s*:"}, {"label": "Curves corners with border-radius", "kind": "code", "pattern": "border-radius\\s*:"}]}, {"id": "web-4", "track": "web", "title": "Layout with Flexbox", "xp": 60, "teach": "Flexbox lines things up in a row or column. display: flex; on a container, then gap for spacing, justify-content to spread items, align-items to line them up. Add border-radius to the cards too for curved corners.\nExample:\n.row { display: flex; gap: 12px; justify-content: center; }", "starter": "<style>.row { }</style>\n<div class=\"row\"><div>One</div><div>Two</div><div>Three</div></div>", "solution": "<style>\n  body { font-family: sans-serif; background: #111827; color: white; }\n  .row { display: flex; gap: 12px; justify-content: center; align-items: center; }\n  .card { background: #2563eb; border-radius: 12px; padding: 20px; }\n</style>\n<h1>My Cards</h1>\n<div class=\"row\">\n  <div class=\"card\">Games</div>\n  <div class=\"card\">Chess</div>\n  <div class=\"card\">Python</div>\n</div>", "hint": "Container gets display:flex and gap; cards get padding and border-radius.", "quiz": {"q": "What turns on flexbox for a container?", "options": ["display: flex", "flex: on", "layout: row", "position: flex"], "answer": 0, "explain": "display: flex makes children line up."}, "checks": [{"label": "Uses display: flex", "kind": "code", "pattern": "display\\s*:\\s*flex"}, {"label": "Uses gap for spacing", "kind": "code", "pattern": "gap\\s*:"}, {"label": "Has at least three cards", "kind": "code", "pattern": "(class=\"card\"[\\s\\S]*){3}"}]}, {"id": "web-5", "track": "web", "title": "JavaScript Variables", "xp": 60, "teach": "JavaScript makes pages interactive. let name = \"Jeffery\"; stores a value in a variable. Numbers, strings (text in quotes) and booleans (true/false) are basic types. Use document.getElementById to put a value on the page.\nExample:\nlet coins = 50;\ndocument.getElementById(\"out\").textContent = coins;", "starter": "<h1>Coins</h1>\n<p id=\"out\">?</p>\n<script>\n  let coins = 10;\n</script>", "solution": "<h1>Coins</h1>\n<p id=\"out\">?</p>\n<script>\n  let playerName = \"Jeffery\";\n  let coins = 50;\n  let level = 3;\n  coins = coins + 25;\n  document.getElementById(\"out\").textContent =\n    playerName + \" has \" + coins + \" coins at level \" + level;\n</script>", "hint": "Declare variables with let, change one with coins = coins + 25, then show it with textContent.", "quiz": {"q": "Which keyword declares a variable you can change?", "options": ["let", "tag", "var-name", "store"], "answer": 0, "explain": "let declares a changeable variable."}, "checks": [{"label": "Declares variables with let", "kind": "code", "pattern": "let\\s+\\w+\\s*="}, {"label": "Changes a variable value", "kind": "code", "pattern": "coins\\s*=\\s*coins\\s*\\+"}, {"label": "Shows value on page", "kind": "code", "pattern": "textContent"}]}, {"id": "web-6", "track": "web", "title": "Clicks & Events", "xp": 70, "teach": "Events react to the user. button.addEventListener(\"click\", function () { ... }) runs code when clicked. Inside, change text, colors, or a counter.\nExample:\nlet n = 0;\nbtn.addEventListener(\"click\", () => { n++; out.textContent = n; });", "starter": "<button id=\"btn\">Click</button>\n<p id=\"out\">0 clicks</p>\n<script>\n  let clicks = 0;\n</script>", "solution": "<button id=\"btn\">Click me</button>\n<p id=\"out\">0 clicks</p>\n<script>\n  let clicks = 0;\n  const btn = document.getElementById(\"btn\");\n  const out = document.getElementById(\"out\");\n  btn.addEventListener(\"click\", function () {\n    clicks = clicks + 1;\n    out.textContent = clicks + \" clicks\";\n    btn.style.borderRadius = \"20px\";\n  });\n</script>", "hint": "Grab the button and output with getElementById, then addEventListener('click', ...).", "quiz": {"q": "Which method listens for a click?", "options": ["onClickNow", "addEventListener", "listenClick", "watch"], "answer": 1, "explain": "addEventListener('click', fn) runs fn on click."}, "checks": [{"label": "Uses getElementById", "kind": "code", "pattern": "getElementById"}, {"label": "Listens for click", "kind": "code", "pattern": "addEventListener\\(\\s*[\"']click"}, {"label": "Updates the page text", "kind": "code", "pattern": "textContent\\s*="}]}, {"id": "web-7", "track": "web", "title": "Decisions & Loops", "xp": 70, "teach": "if / else makes decisions: if (coins >= 100) { ... } else { ... }. Loops repeat: for (let i = 1; i <= 5; i++) { ... } counts 1 to 5. Build HTML in a string and drop it into the page.\nExample:\nlet html = \"\";\nfor (let i = 1; i <= 3; i++) html += \"<li>Item \" + i + \"</li>\";", "starter": "<ul id=\"list\"></ul>\n<p id=\"msg\"></p>\n<script>\n  let coins = 120;\n</script>", "solution": "<ul id=\"list\"></ul>\n<p id=\"msg\"></p>\n<script>\n  let coins = 120;\n  let html = \"\";\n  for (let i = 1; i <= 5; i++) {\n    html += \"<li>Level \" + i + \" reward: \" + (i * 10) + \" coins</li>\";\n  }\n  document.getElementById(\"list\").innerHTML = html;\n  if (coins >= 100) {\n    document.getElementById(\"msg\").textContent = \"You can afford the pack!\";\n  } else {\n    document.getElementById(\"msg\").textContent = \"Keep earning coins.\";\n  }\n</script>", "hint": "A for loop building <li> strings, plus if/else on coins.", "quiz": {"q": "How many times does for (let i=0;i<5;i++) run?", "options": ["4", "5", "6", "forever"], "answer": 1, "explain": "i takes 0,1,2,3,4 \u2014 five runs."}, "checks": [{"label": "Uses a for loop", "kind": "code", "pattern": "for\\s*\\("}, {"label": "Uses if / else", "kind": "code", "pattern": "if\\s*\\([\\s\\S]*else"}, {"label": "Builds list HTML", "kind": "code", "pattern": "innerHTML"}]}, {"id": "web-8", "track": "web", "title": "Project: Player Profile Page", "xp": 100, "teach": "Project: build a player profile page combining everything \u2014 heading, avatar circle (border-radius: 50%), flexbox stat cards with curved corners, a link, a list, and a button that adds XP with JavaScript events.\nPlan it, then build it. Check needs: h1, flexbox, border-radius, a click listener, and XP that changes.", "starter": "<h1>Player Profile</h1>\n<p>Build your profile: stats, curved cards, XP button.</p>", "solution": "<style>\n  body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; text-align: center; }\n  .avatar { width: 90px; height: 90px; margin: 12px auto; background: #2563eb; border-radius: 50%; line-height: 90px; font-size: 36px; }\n  .row { display: flex; gap: 12px; justify-content: center; }\n  .card { background: #1e293b; border-radius: 16px; padding: 16px 22px; }\n  button { border-radius: 999px; padding: 10px 18px; cursor: pointer; }\n</style>\n<h1>Jeffery</h1>\n<div class=\"avatar\">J</div>\n<p>Game builder and chess player.</p>\n<div class=\"row\">\n  <div class=\"card\">Level<br><strong id=\"level\">3</strong></div>\n  <div class=\"card\">XP<br><strong id=\"xp\">120</strong></div>\n  <div class=\"card\">Coins<br><strong>75</strong></div>\n</div>\n<ul style=\"list-style:none;padding:0\"><li>Built a website</li><li>Beat the chess BOT</li></ul>\n<a href=\"https://example.com\" style=\"color:#38bdf8\">My favourite site</a>\n<p><button id=\"train\">Train +10 XP</button></p>\n<script>\n  let xp = 120;\n  document.getElementById(\"train\").addEventListener(\"click\", function () {\n    xp = xp + 10;\n    document.getElementById(\"xp\").textContent = xp;\n    document.getElementById(\"level\").textContent = Math.floor(xp / 200) + 1;\n  });\n</script>", "hint": "Reuse the card/flexbox CSS, add a round avatar, and a click handler that adds XP.", "quiz": {"q": "Which combo makes a circle avatar?", "options": ["border-radius:50% on a square", "curve: round", "border: circle", "shape: oval"], "answer": 0, "explain": "Equal width/height + 50% radius = circle."}, "checks": [{"label": "Has profile heading", "kind": "code", "pattern": "<h1>"}, {"label": "Uses flexbox cards", "kind": "code", "pattern": "display\\s*:\\s*flex"}, {"label": "Curved corners / circle avatar", "kind": "code", "pattern": "border-radius\\s*:"}, {"label": "XP button click handler", "kind": "code", "pattern": "addEventListener\\(\\s*[\"']click"}, {"label": "XP increases", "kind": "code", "pattern": "xp\\s*=\\s*xp\\s*\\+"}]}, {"id": "python-1", "track": "python", "title": "Hello Python", "xp": 50, "teach": "Python prints with print(). Text goes in quotes. print(\"Hello!\") shows Hello! Run it and look at the output pane.\nExample:\nprint(\"Hello, world!\")\nprint(2 + 3)", "starter": "# Say hello\nprint(\"Hello!\")", "solution": "print(\"Hello, Jeffery!\")\nprint(\"I am learning Python.\")\nprint(2 + 3)", "hint": "Three print() lines; the last can print a math result.", "quiz": {"q": "What does print(2 + 3) show?", "options": ["2 + 3", "5", "23", "error"], "answer": 1, "explain": "Python calculates 2+3 and prints 5."}, "checks": [{"label": "Uses print() at least 3 times", "kind": "code", "pattern": "(print\\([\\s\\S]*?\\)[\\s\\S]*){3}"}, {"label": "Output says Hello", "kind": "output", "pattern": "Hello"}, {"label": "Output includes 5", "kind": "output", "pattern": "(^|\\n)5(\\n|$)"}]}, {"id": "python-2", "track": "python", "title": "Variables & Numbers", "xp": 50, "teach": "Variables store values: coins = 50. Math: + - * / and // (whole division), % (remainder), ** (power). Change a variable with coins = coins + 10 or coins += 10.\nExample:\ncoins = 50\ncoins += 25\nprint(coins)  # 75", "starter": "coins = 10\nprint(coins)", "solution": "player = \"Jeffery\"\ncoins = 50\ncoins += 25\nlevel = 3\nprint(player)\nprint(coins)\nprint(coins * 2)\nprint(17 // 5)\nprint(17 % 5)", "hint": "Store name/coins/level, add to coins with +=, print results.", "quiz": {"q": "What is 17 % 5 in Python?", "options": ["3", "2", "3.4", "12"], "answer": 1, "explain": "17 divided by 5 leaves remainder 2."}, "checks": [{"label": "Assigns variables", "kind": "code", "pattern": "\\w+\\s*=\\s*"}, {"label": "Uses += to add", "kind": "code", "pattern": "\\+="}, {"label": "Output includes 75", "kind": "output", "pattern": "75"}, {"label": "Output includes remainder 2", "kind": "output", "pattern": "(^|\\n)2(\\n|$)"}]}, {"id": "python-3", "track": "python", "title": "Strings & f-strings", "xp": 60, "teach": "Strings are text. Join them with +, repeat with *, and f-strings drop variables inside: f\"{name} has {coins} coins\". Useful methods: .upper(), .lower(), len(text).\nExample:\nname = \"Jeffery\"\nprint(f\"Hi {name}!\")", "starter": "name = \"Jeffery\"\nprint(name)", "solution": "name = \"Jeffery\"\ncoins = 75\nprint(f\"{name} has {coins} coins\")\nprint(name.upper())\nprint(len(name))\nprint(\"go \" * 3)", "hint": "One f-string with two variables, plus upper() and len().", "quiz": {"q": "Which is a correct f-string?", "options": ["f'Hi {name}'", "'Hi {name}' f", "f(Hi name)", "$'Hi {name}'"], "answer": 0, "explain": "f before the quote enables { } substitution."}, "checks": [{"label": "Uses an f-string", "kind": "code", "pattern": "f[\"'][^\"']*\\{"}, {"label": "Uses .upper()", "kind": "code", "pattern": "\\.upper\\(\\)"}, {"label": "Uses len()", "kind": "code", "pattern": "len\\("}, {"label": "Output mentions coins", "kind": "output", "pattern": "has 75 coins"}]}, {"id": "python-4", "track": "python", "title": "Decisions: if / elif / else", "xp": 60, "teach": "if checks a condition, elif checks another, else is the fallback. Indent the code under each by 4 spaces. Comparisons: == != > < >= <=. Combine with and / or.\nExample:\nif coins >= 100:\n    print(\"Rich!\")\nelse:\n    print(\"Keep going\")", "starter": "coins = 75\nif coins >= 100:\n    print(\"Rich!\")", "solution": "coins = 75\nif coins >= 100:\n    print(\"You can buy the Top Secret pack\")\nelif coins >= 50:\n    print(\"You can buy a smaller pack\")\nelse:\n    print(\"Keep earning coins\")\nage = 15\nif age >= 13 and coins > 0:\n    print(\"Account ready\")", "hint": "if/elif/else chain on coins, then an and condition.", "quiz": {"q": "Which symbol checks equality in Python?", "options": ["=", "==", "===", "equals"], "answer": 1, "explain": "== compares; = assigns."}, "checks": [{"label": "Uses if", "kind": "code", "pattern": "if\\s+"}, {"label": "Uses elif", "kind": "code", "pattern": "elif\\s+"}, {"label": "Uses else", "kind": "code", "pattern": "else\\s*:"}, {"label": "Output picks the middle branch", "kind": "output", "pattern": "smaller pack"}]}, {"id": "python-5", "track": "python", "title": "Loops: for & while", "xp": 70, "teach": "for i in range(5): repeats with i = 0..4. range(1, 6) counts 1..5. while repeats until its condition is false \u2014 make sure something changes or it loops forever!\nExample:\nfor i in range(1, 4):\n    print(i)", "starter": "for i in range(3):\n    print(i)", "solution": "total = 0\nfor i in range(1, 6):\n    total += i\n    print(i)\nprint(f\"Total: {total}\")\ncount = 3\nwhile count > 0:\n    print(f\"Countdown {count}\")\n    count -= 1\nprint(\"Go!\")", "hint": "for loop adding to total, while countdown that decreases.", "quiz": {"q": "range(1, 6) produces which numbers?", "options": ["1 2 3 4 5 6", "0 1 2 3 4 5", "1 2 3 4 5", "6 5 4 3 2 1"], "answer": 2, "explain": "Stop value 6 is excluded."}, "checks": [{"label": "Uses for + range", "kind": "code", "pattern": "for\\s+\\w+\\s+in\\s+range"}, {"label": "Uses while", "kind": "code", "pattern": "while\\s+"}, {"label": "Output total is 15", "kind": "output", "pattern": "Total: 15"}, {"label": "Output finishes countdown", "kind": "output", "pattern": "Go!"}]}, {"id": "python-6", "track": "python", "title": "Lists: Your Inventory", "xp": 70, "teach": "A list holds many values: items = [\"sword\", \"shield\"]. Index from 0: items[0]. items.append(\"potion\") adds, len(items) counts, and for item in items: loops over each.\nExample:\nitems = [\"a\", \"b\"]\nitems.append(\"c\")\nprint(len(items))  # 3", "starter": "items = [\"sword\"]\nprint(items)", "solution": "inventory = [\"sword\", \"shield\", \"potion\"]\ninventory.append(\"gem\")\nprint(inventory[0])\nprint(len(inventory))\nfor item in inventory:\n    print(f\"- {item}\")\nscores = [10, 25, 40]\nprint(scores[1] + scores[2])", "hint": "Append an item, print first item and length, loop printing each.", "quiz": {"q": "For items = ['a','b','c'], items[1] is\u2026", "options": ["a", "b", "c", "error"], "answer": 1, "explain": "Indexing starts at 0, so [1] is the second item."}, "checks": [{"label": "Creates a list", "kind": "code", "pattern": "\\[\\s*[\"']"}, {"label": "Appends an item", "kind": "code", "pattern": "\\.append\\("}, {"label": "Loops over the list", "kind": "code", "pattern": "for\\s+\\w+\\s+in\\s+\\w+\\s*:"}, {"label": "Output lists the gem", "kind": "output", "pattern": "- gem"}]}, {"id": "python-7", "track": "python", "title": "Functions: Reusable Powers", "xp": 80, "teach": "def names a reusable block. Parameters go in brackets, return sends a value back.\nExample:\ndef double(n):\n    return n * 2\nprint(double(21))  # 42", "starter": "def greet(name):\n    return \"Hi \" + name\nprint(greet(\"Jeffery\"))", "solution": "def add_xp(current, earned):\n    return current + earned\n\ndef level_for(xp):\n    return xp // 200 + 1\n\ndef greet(name, level):\n    return f\"Hi {name}, you are level {level}\"\n\nxp = add_xp(120, 50)\nprint(xp)\nprint(level_for(xp))\nprint(greet(\"Jeffery\", level_for(xp)))", "hint": "Define functions with return, then call them and print results.", "quiz": {"q": "What does return do?", "options": ["Prints text", "Sends a value back to the caller", "Stops Python", "Loops"], "answer": 1, "explain": "return hands a value back where the function was called."}, "checks": [{"label": "Defines functions with def", "kind": "code", "pattern": "def\\s+\\w+\\("}, {"label": "Uses return", "kind": "code", "pattern": "return\\s+"}, {"label": "Calls a function", "kind": "code", "pattern": "print\\(\\w+\\("}, {"label": "Output includes 170", "kind": "output", "pattern": "170"}]}, {"id": "python-8", "track": "python", "title": "Dictionaries & Project: Leaderboard", "xp": 100, "teach": "A dictionary maps keys to values: player = {\"name\": \"Jeffery\", \"xp\": 170}. Read with player[\"xp\"]. Project: build a leaderboard \u2014 a list of player dicts, print each with an f-string, find the top score with a loop/function.\nExample:\np = {\"name\": \"Ada\", \"score\": 90}\nprint(p[\"name\"], p[\"score\"])", "starter": "player = {\"name\": \"Jeffery\", \"xp\": 170}\nprint(player[\"name\"])", "solution": "players = [\n    {\"name\": \"Jeffery\", \"score\": 320},\n    {\"name\": \"Ada\", \"score\": 280},\n    {\"name\": \"Sam\", \"score\": 410},\n]\n\ndef top_player(board):\n    best = board[0]\n    for p in board:\n        if p[\"score\"] > best[\"score\"]:\n            best = p\n    return best\n\nfor p in players:\n    print(f\"{p['name']}: {p['score']}\")\n\nwinner = top_player(players)\nprint(f\"Winner: {winner['name']} with {winner['score']}\")", "hint": "List of dicts, loop to print, function that tracks the best score.", "quiz": {"q": "How do you read the score from p = {'score': 90}?", "options": ["p.score", "p['score']", "p(score)", "score(p)"], "answer": 1, "explain": "Dictionaries are read with square brackets and the key."}, "checks": [{"label": "Uses dictionaries", "kind": "code", "pattern": "\\{\\s*[\"']name[\"']"}, {"label": "Defines a function", "kind": "code", "pattern": "def\\s+\\w+\\("}, {"label": "Loops over players", "kind": "code", "pattern": "for\\s+\\w+\\s+in\\s+players"}, {"label": "Output names the winner", "kind": "output", "pattern": "Winner: Sam with 410"}]}, {"id": "game-1", "track": "game", "title": "Drawing Your First Scene", "xp": 50, "teach": "Games draw on a canvas. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.\nExample:\nclear(\"#0f172a\");\nrect(0, 260, W, 60, \"#14532d\");\ncircle(420, 50, 26, \"#facc15\");", "starter": "clear(\"#0f172a\");\n// Draw ground, a sun and a house", "solution": "clear(\"#0f172a\");\nrect(0, 260, W, 60, \"#14532d\");\ncircle(420, 50, 26, \"#facc15\");\nrect(180, 180, 120, 80, \"#92400e\");\nrect(165, 155, 150, 30, \"#7f1d1d\");\nrect(225, 215, 30, 45, \"#111827\");\ntext(\"My first scene\", 16, 30, \"white\", 20);", "hint": "clear() the sky, rect() ground/house, circle() sun, text() title.", "quiz": {"q": "In canvas coordinates, (0,0) is\u2026", "options": ["Bottom-left", "Top-left", "Center", "Top-right"], "answer": 1, "explain": "Canvas origin is top-left; y grows downward."}, "checks": [{"label": "Clears the screen", "kind": "code", "pattern": "clear\\("}, {"label": "Draws rectangles", "kind": "code", "pattern": "(rect\\([\\s\\S]*?\\)[\\s\\S]*){3}"}, {"label": "Draws a circle", "kind": "code", "pattern": "circle\\("}, {"label": "Draws text", "kind": "code", "pattern": "text\\("}]}, {"id": "game-2", "track": "game", "title": "Characters from Variables", "xp": 50, "teach": "Store a character in variables (x, y, size, color) and draw from them \u2014 change one number, the character changes. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.\nExample:\nlet hero = { x: 60, y: 220, size: 34, color: \"#38bdf8\" };\nrect(hero.x, hero.y, hero.size, hero.size, hero.color);", "starter": "let hero = { x: 60, y: 220, size: 34, color: \"#38bdf8\" };\nclear(\"#111827\");", "solution": "let hero = { x: 80, y: 220, size: 36, color: \"#38bdf8\", name: \"Hero\" };\nlet buddy = { x: 180, y: 232, size: 24, color: \"#f472b6\", name: \"Buddy\" };\nclear(\"#111827\");\nrect(0, 280, W, 40, \"#14532d\");\nrect(hero.x, hero.y, hero.size, hero.size, hero.color);\ncircle(hero.x + 12, hero.y + 14, 4, \"white\");\ncircle(hero.x + 24, hero.y + 14, 4, \"white\");\nrect(buddy.x, buddy.y, buddy.size, buddy.size, buddy.color);\ntext(hero.name, hero.x, hero.y - 8, \"white\", 14);\ntext(buddy.name, buddy.x, buddy.y - 8, \"white\", 14);", "hint": "Two character objects; draw body + eyes from their variables.", "quiz": {"q": "Why store x/y in variables?", "options": ["To move the character by changing numbers", "It looks fancy", "Canvas requires it", "For colors only"], "answer": 0, "explain": "Movement = changing x/y each frame."}, "checks": [{"label": "Character object with x/y", "kind": "code", "pattern": "x\\s*:\\s*\\d+[\\s\\S]*y\\s*:\\s*\\d+"}, {"label": "Draws from variables", "kind": "code", "pattern": "rect\\(hero\\.x"}, {"label": "Second character", "kind": "code", "pattern": "buddy"}, {"label": "Name labels", "kind": "code", "pattern": "text\\(hero\\.name"}]}, {"id": "game-3", "track": "game", "title": "The Game Loop", "xp": 60, "teach": "loop(fn) calls fn about 60 times a second. Each frame: clear, update positions, draw. That is animation. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.\nExample:\nlet x = 0;\nloop(() => { clear(\"#111\"); x += 2; circle(x, 160, 18, \"gold\"); });", "starter": "let x = 0;\nloop(() => {\n  clear(\"#111827\");\n});", "solution": "let x = 0;\nlet y = 160;\nlet speed = 3;\nloop(() => {\n  clear(\"#111827\");\n  x += speed;\n  if (x > W - 20 || x < 20) speed = -speed;\n  circle(x, y, 18, \"#facc15\");\n  rect(0, 280, W, 40, \"#14532d\");\n  text(\"Bouncing ball\", 16, 28, \"white\", 18);\n});", "hint": "Move x each frame; flip speed at the edges so it bounces.", "quiz": {"q": "A game loop runs\u2026", "options": ["Once", "Every frame, redrawing the scene", "Only on click", "When you press Run twice"], "answer": 1, "explain": "Update + draw every frame = animation."}, "checks": [{"label": "Uses loop()", "kind": "code", "pattern": "loop\\("}, {"label": "Clears each frame", "kind": "code", "pattern": "clear\\("}, {"label": "Moves each frame", "kind": "code", "pattern": "x\\s*\\+="}, {"label": "Bounces at edges", "kind": "code", "pattern": "speed\\s*=\\s*-speed"}]}, {"id": "game-4", "track": "game", "title": "Keyboard Controls", "xp": 70, "teach": "keys tells you what is held: keys.ArrowLeft, keys.ArrowRight, keys.ArrowUp, keys.ArrowDown (also keys.a/d/w/s). On phones the D-pad sets the same keys. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.\nExample:\nif (keys.ArrowRight) hero.x += 4;", "starter": "let hero = { x: 220, y: 220, size: 36 };\nloop(() => { clear(\"#111827\"); rect(hero.x, hero.y, hero.size, hero.size, \"#38bdf8\"); });", "solution": "let hero = { x: 220, y: 220, size: 36 };\nloop(() => {\n  clear(\"#111827\");\n  if (keys.ArrowLeft || keys.a) hero.x -= 4;\n  if (keys.ArrowRight || keys.d) hero.x += 4;\n  if (keys.ArrowUp || keys.w) hero.y -= 4;\n  if (keys.ArrowDown || keys.s) hero.y += 4;\n  hero.x = Math.max(0, Math.min(W - hero.size, hero.x));\n  hero.y = Math.max(0, Math.min(H - hero.size, hero.y));\n  rect(0, 280, W, 40, \"#14532d\");\n  rect(hero.x, hero.y, hero.size, hero.size, \"#38bdf8\");\n  text(\"Move with arrow keys / WASD / D-pad\", 16, 28, \"white\", 16);\n});", "hint": "Check all four directions, clamp hero inside the canvas.", "quiz": {"q": "keys.ArrowRight is true when\u2026", "options": ["The right arrow is held down", "You clicked right", "The game starts", "Never"], "answer": 0, "explain": "keys tracks currently-held keys."}, "checks": [{"label": "Reads arrow keys", "kind": "code", "pattern": "keys\\.ArrowLeft"}, {"label": "Also WASD", "kind": "code", "pattern": "keys\\.d"}, {"label": "Moves hero", "kind": "code", "pattern": "hero\\.x\\s*[+-]="}, {"label": "Keeps hero on screen", "kind": "code", "pattern": "Math\\.max"}]}, {"id": "game-5", "track": "game", "title": "Walls & Pickups", "xp": 70, "teach": "Collision = rectangles overlap: a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y. Mouse: mouse.x/mouse.y/mouse.down, onClick(fn). Collect coins, avoid walls. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.", "starter": "let hero = { x: 40, y: 220, size: 32 };\nlet coin = { x: 380, y: 230, r: 12 };\nloop(() => { clear(\"#111827\"); });", "solution": "let hero = { x: 40, y: 220, size: 32 };\nlet coin = { x: 380, y: 236, r: 12, taken: false };\nlet wall = { x: 220, y: 180, w: 24, h: 100 };\nfunction overlaps(a, b) {\n  return a.x < b.x + b.w && a.x + a.size > b.x && a.y < b.y + b.h && a.y + a.size > b.y;\n}\nloop(() => {\n  clear(\"#111827\");\n  let oldX = hero.x, oldY = hero.y;\n  if (keys.ArrowLeft || keys.a) hero.x -= 4;\n  if (keys.ArrowRight || keys.d) hero.x += 4;\n  if (keys.ArrowUp || keys.w) hero.y -= 4;\n  if (keys.ArrowDown || keys.s) hero.y += 4;\n  if (overlaps(hero, wall)) { hero.x = oldX; hero.y = oldY; }\n  if (!coin.taken && Math.abs(hero.x + 16 - coin.x) < 28 && Math.abs(hero.y + 16 - coin.y) < 28) {\n    coin.taken = true;\n  }\n  rect(0, 280, W, 40, \"#14532d\");\n  rect(wall.x, wall.y, wall.w, wall.h, \"#64748b\");\n  if (!coin.taken) circle(coin.x, coin.y, coin.r, \"#facc15\");\n  rect(hero.x, hero.y, hero.size, hero.size, \"#38bdf8\");\n  text(coin.taken ? \"Coin collected!\" : \"Grab the coin \u2014 wall blocks you\", 16, 28, \"white\", 16);\n  text(\"Mouse: \" + mouse.x + \",\" + mouse.y, 16, 52, \"#94a3b8\", 13);\n});", "hint": "Save old position; if overlapping the wall, move back. Coin: distance check.", "quiz": {"q": "Rectangle collision checks\u2026", "options": ["Only x", "Overlap on both x and y", "Colors match", "Distance to center only"], "answer": 1, "explain": "Both axes must overlap."}, "checks": [{"label": "Overlap collision test", "kind": "code", "pattern": "function overlaps"}, {"label": "Wall blocks movement", "kind": "code", "pattern": "overlaps\\(hero, wall\\)"}, {"label": "Coin pickup check", "kind": "code", "pattern": "coin\\.taken = true"}, {"label": "Shows mouse position", "kind": "code", "pattern": "mouse\\.x"}]}, {"id": "game-6", "track": "game", "title": "Score, Timer & Game Over", "xp": 80, "teach": "HUD = heads-up display: score and time drawn every frame. Count frames for a timer (60 frames \u2248 1 second), end the game at zero, click to restart with onClick. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.", "starter": "let score = 0;\nloop(() => { clear(\"#111827\"); text(\"Score: \" + score, 16, 28, \"white\", 18); });", "solution": "let hero = { x: 220, y: 220, size: 32 };\nlet coin = { x: 100, y: 120, r: 12 };\nlet score = 0;\nlet framesLeft = 60 * 30;\nlet gameOver = false;\nfunction placeCoin() { coin.x = rand(30, W - 30); coin.y = rand(60, H - 60); }\nonClick(() => { if (gameOver) { score = 0; framesLeft = 60 * 30; gameOver = false; placeCoin(); } });\nloop(() => {\n  clear(\"#111827\");\n  if (!gameOver) {\n    framesLeft -= 1;\n    if (framesLeft <= 0) gameOver = true;\n    if (keys.ArrowLeft || keys.a) hero.x -= 4;\n    if (keys.ArrowRight || keys.d) hero.x += 4;\n    if (keys.ArrowUp || keys.w) hero.y -= 4;\n    if (keys.ArrowDown || keys.s) hero.y += 4;\n    if (Math.abs(hero.x + 16 - coin.x) < 28 && Math.abs(hero.y + 16 - coin.y) < 28) {\n      score += 10;\n      placeCoin();\n    }\n  }\n  circle(coin.x, coin.y, coin.r, \"#facc15\");\n  rect(hero.x, hero.y, hero.size, hero.size, \"#38bdf8\");\n  text(\"Score: \" + score, 16, 28, \"white\", 18);\n  text(\"Time: \" + Math.ceil(framesLeft / 60), W - 110, 28, \"white\", 18);\n  if (gameOver) text(\"GAME OVER \u2014 click to restart\", 90, 160, \"#f87171\", 24);\n});", "hint": "framesLeft counts down; score += 10 per coin; onClick restarts.", "quiz": {"q": "60 frames is about\u2026", "options": ["1 second", "1 minute", "10 seconds", "Instant"], "answer": 0, "explain": "loop runs ~60 times per second."}, "checks": [{"label": "Score increases", "kind": "code", "pattern": "score\\s*\\+=\\s*10"}, {"label": "Timer counts down", "kind": "code", "pattern": "framesLeft\\s*-="}, {"label": "Game over state", "kind": "code", "pattern": "gameOver = true"}, {"label": "Click to restart", "kind": "code", "pattern": "onClick\\("}, {"label": "HUD shows score and time", "kind": "code", "pattern": "Score:"}]}, {"id": "game-7", "track": "game", "title": "Gravity & Jumping", "xp": 80, "teach": "Gravity pulls vy down every frame; jumping sets vy negative; landing on the ground stops the fall. Enemies/BOTs chase: move toward the player a little each frame. JUMP button = Space/ArrowUp on touch. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.\nExample:\nvy += 0.6; hero.y += vy;\nif (hero.y >= ground) { hero.y = ground; vy = 0; }", "starter": "let hero = { x: 80, y: 240, size: 32 };\nlet vy = 0;\nloop(() => { clear(\"#111827\"); });", "solution": "let hero = { x: 80, y: 240, size: 32 };\nlet vy = 0;\nlet ground = 248;\nlet bot = { x: 400, y: 248, size: 32 };\nloop(() => {\n  clear(\"#111827\");\n  if (keys.ArrowLeft || keys.a) hero.x -= 4;\n  if (keys.ArrowRight || keys.d) hero.x += 4;\n  vy += 0.6;\n  hero.y += vy;\n  if (hero.y >= ground) {\n    hero.y = ground;\n    vy = 0;\n    if (keys.ArrowUp || keys.w || keys[\" \"]) vy = -12;\n  }\n  if (bot.x < hero.x) bot.x += 1.6;\n  if (bot.x > hero.x) bot.x -= 1.6;\n  rect(0, 280, W, 40, \"#14532d\");\n  rect(hero.x, hero.y, hero.size, hero.size, \"#38bdf8\");\n  rect(bot.x, bot.y, bot.size, bot.size, \"#ef4444\");\n  text(\"BOT\", bot.x + 2, bot.y - 6, \"#fca5a5\", 12);\n  text(\"Jump: Up / W / Space / JUMP button\", 16, 28, \"white\", 16);\n});", "hint": "vy += gravity, jump sets vy = -12 only when on the ground; BOT steps toward hero.x.", "quiz": {"q": "Jumping works by\u2026", "options": ["Teleporting up", "Setting upward velocity, gravity brings you back", "Turning gravity off", "Moving the ground"], "answer": 1, "explain": "Negative vy + gravity = a jump arc."}, "checks": [{"label": "Gravity applied", "kind": "code", "pattern": "vy\\s*\\+=\\s*0\\.6"}, {"label": "Jump velocity", "kind": "code", "pattern": "vy = -12"}, {"label": "Ground landing", "kind": "code", "pattern": "hero\\.y >= ground"}, {"label": "BOT chases player", "kind": "code", "pattern": "bot\\.x \\+= 1\\.6"}]}, {"id": "game-8", "track": "game", "title": "Project: Coin Rush", "xp": 120, "teach": "Project: Coin Rush \u2014 move + jump, collect spawning coins for score, a labelled BOT chases you (touch = lose a life / game over), 60-second timer, HUD, game over + click restart. Combine lessons 4-7. Toolkit: W=480, H=320, canvas, ctx, clear(color), rect(x,y,w,h,color), circle(x,y,r,color), text(str,x,y,color,size), rand(a,b), loop(fn) runs fn every frame, keys (keys.ArrowLeft / keys.a etc), mouse {x,y,down}, onClick(fn). Touch: on-screen D-pad + JUMP buttons set the same keys.", "starter": "// Coin Rush: hero, coins, BOT, score, timer\nlet score = 0;\nloop(() => { clear(\"#111827\"); text(\"Coin Rush\", 16, 28, \"white\", 20); });", "solution": "let hero = { x: 60, y: 248, size: 32 };\nlet vy = 0;\nlet ground = 248;\nlet coin = { x: 300, y: 240, r: 12 };\nlet bot = { x: 420, y: 248, size: 32 };\nlet score = 0;\nlet lives = 3;\nlet framesLeft = 60 * 60;\nlet gameOver = false;\nfunction placeCoin() { coin.x = rand(30, W - 30); coin.y = rand(120, 262); }\nfunction reset() {\n  hero.x = 60; hero.y = ground; vy = 0;\n  bot.x = 420; score = 0; lives = 3; framesLeft = 60 * 60; gameOver = false;\n  placeCoin();\n}\nonClick(() => { if (gameOver) reset(); });\nloop(() => {\n  clear(\"#111827\");\n  if (!gameOver) {\n    framesLeft -= 1;\n    if (framesLeft <= 0) gameOver = true;\n    if (keys.ArrowLeft || keys.a) hero.x -= 4;\n    if (keys.ArrowRight || keys.d) hero.x += 4;\n    hero.x = Math.max(0, Math.min(W - hero.size, hero.x));\n    vy += 0.6;\n    hero.y += vy;\n    if (hero.y >= ground) {\n      hero.y = ground; vy = 0;\n      if (keys.ArrowUp || keys.w || keys[\" \"]) vy = -12;\n    }\n    if (bot.x < hero.x) bot.x += 1.5;\n    if (bot.x > hero.x) bot.x -= 1.5;\n    if (Math.abs(hero.x + 16 - coin.x) < 28 && Math.abs(hero.y + 16 - coin.y) < 28) {\n      score += 10;\n      placeCoin();\n    }\n    if (Math.abs(hero.x - bot.x) < 30 && Math.abs(hero.y - bot.y) < 30) {\n      lives -= 1;\n      bot.x = hero.x < W / 2 ? W - 40 : 10;\n      if (lives <= 0) gameOver = true;\n    }\n  }\n  rect(0, 280, W, 40, \"#14532d\");\n  circle(coin.x, coin.y, coin.r, \"#facc15\");\n  rect(hero.x, hero.y, hero.size, hero.size, \"#38bdf8\");\n  rect(bot.x, bot.y, bot.size, bot.size, \"#ef4444\");\n  text(\"BOT\", bot.x + 2, bot.y - 6, \"#fca5a5\", 12);\n  text(\"Score: \" + score + \"  Lives: \" + lives, 16, 28, \"white\", 18);\n  text(\"Time: \" + Math.ceil(framesLeft / 60), W - 110, 28, \"white\", 18);\n  if (gameOver) text(\"GAME OVER \u2014 Score \" + score + \" \u2014 click to restart\", 40, 160, \"#f87171\", 20);\n});", "hint": "Reuse gravity/jump, coin pickup, BOT chase, lives, timer, restart.", "quiz": {"q": "The BOT in Coin Rush is\u2026", "options": ["A real online player", "A labelled computer chaser", "Another tab", "A cheat"], "answer": 1, "explain": "BOTs are computer-controlled and labelled."}, "checks": [{"label": "Keyboard movement", "kind": "code", "pattern": "keys\\.ArrowLeft"}, {"label": "Gravity and jump", "kind": "code", "pattern": "vy\\s*\\+=\\s*0\\.6"}, {"label": "Coin scoring", "kind": "code", "pattern": "score\\s*\\+=\\s*10"}, {"label": "BOT chase + lives", "kind": "code", "pattern": "lives\\s*-="}, {"label": "Timer + game over", "kind": "code", "pattern": "framesLeft"}, {"label": "Restart on click", "kind": "code", "pattern": "onClick\\("}]}, {"id": "chess-1", "track": "chess", "title": "Draw the 8\u00d78 Board", "xp": 60, "teach": "A chess board is 8 rows \u00d7 8 columns. A square is light when (row+col) is even, dark when odd. Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.\nExample:\nfor (let r=0;r<8;r++) for (let c=0;c<8;c++)\n  rect(c*40, r*40, 40, 40, (r+c)%2 ? \"#b58863\" : \"#f0d9b5\");", "starter": "clear(\"#111827\");\n// Draw 64 squares with nested loops", "solution": "clear(\"#111827\");\nlet size = 40;\nfor (let r = 0; r < 8; r++) {\n  for (let c = 0; c < 8; c++) {\n    let light = (r + c) % 2 === 0;\n    rect(c * size, r * size, size, size, light ? \"#f0d9b5\" : \"#b58863\");\n  }\n}\ntext(\"a b c d e f g h\", 8, H - 4, \"white\", 12);", "hint": "Nested loops r/c 0..7; color by (r+c)%2.", "quiz": {"q": "Square (0,1) with (r+c)%2 coloring is\u2026", "options": ["Light", "Dark", "Red", "Invisible"], "answer": 1, "explain": "0+1=1, odd = dark in this scheme."}, "checks": [{"label": "Nested 8x8 loops", "kind": "code", "pattern": "for \\(let r = 0; r < 8[\\s\\S]*for \\(let c = 0; c < 8"}, {"label": "Alternating colors", "kind": "code", "pattern": "\\(r \\+ c\\) % 2"}, {"label": "Draws squares", "kind": "code", "pattern": "rect\\(c \\* size"}]}, {"id": "chess-2", "track": "chess", "title": "Place the Pieces", "xp": 60, "teach": "Store the position in a board array: uppercase = White, lowercase = Black, '' = empty. PIECES gives unicode glyphs \u2654\u2655\u2656\u2657\u2658\u2659 / \u265a\u265b\u265c\u265d\u265e\u265f. renderBoard(board) draws squares + pieces. Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.", "starter": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nrenderBoard(board);", "solution": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nrenderBoard(board);\ntext(\"White to move\", 340, 40, \"white\", 16);\ntext(\"You: White  BOT: Black\", 340, 64, \"#94a3b8\", 13);\nprint(\"Pieces placed: \" + board.flat().filter(p => p).length);", "hint": "Start position: back rank r n b q k b n r, pawns in front; White mirrored at the bottom.", "quiz": {"q": "In the board array, 'q' means\u2026", "options": ["White queen", "Black queen", "Empty", "A pawn"], "answer": 1, "explain": "Lowercase = Black."}, "checks": [{"label": "Board array with back rank", "kind": "code", "pattern": "\"r\",\"n\",\"b\",\"q\",\"k\""}, {"label": "White pieces uppercase", "kind": "code", "pattern": "\"R\",\"N\",\"B\",\"Q\",\"K\""}, {"label": "Renders board", "kind": "code", "pattern": "renderBoard\\(board\\)"}]}, {"id": "chess-3", "track": "chess", "title": "Select & Move a Piece", "xp": 70, "teach": "Clicking: onClick gives mouse position, squareFromClick(x,y) turns it into {r,c}. First click selects your piece (highlight it), second click moves it there. renderBoard(board, highlights, selected) shows selection. Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.", "starter": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nlet selected = null;\nrenderBoard(board);\nonClick(() => { print(\"clicked \" + mouse.x + \",\" + mouse.y); });", "solution": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nlet selected = null;\nfunction draw() {\n  renderBoard(board, [], selected);\n  text(selected ? \"Selected \u2014 click a square\" : \"Click a white piece\", 340, 40, \"white\", 14);\n}\nonClick(() => {\n  let sq = squareFromClick(mouse.x, mouse.y);\n  if (!sq) return;\n  if (selected) {\n    board[sq.r][sq.c] = board[selected.r][selected.c];\n    board[selected.r][selected.c] = \"\";\n    selected = null;\n  } else if (board[sq.r][sq.c] && board[sq.r][sq.c] === board[sq.r][sq.c].toUpperCase()) {\n    selected = sq;\n  }\n  draw();\n});\ndraw();", "hint": "selected holds {r,c} or null; second click copies the piece and clears the old square.", "quiz": {"q": "squareFromClick converts\u2026", "options": ["Pieces to letters", "Pixel x/y to board row/col", "Moves to notation", "Colors"], "answer": 1, "explain": "It maps click pixels to {r,c}."}, "checks": [{"label": "Click handler", "kind": "code", "pattern": "onClick\\("}, {"label": "Converts click to square", "kind": "code", "pattern": "squareFromClick"}, {"label": "Moves piece in array", "kind": "code", "pattern": "board\\[sq\\.r\\]\\[sq\\.c\\] ="}, {"label": "Selection highlight", "kind": "code", "pattern": "renderBoard\\(board, \\[\\], selected\\)"}]}, {"id": "chess-4", "track": "chess", "title": "Legal Moves: Pawn & Knight", "xp": 80, "teach": "Legal moves: pawn moves forward 1 (2 from start row), captures diagonally; knight jumps in an L: (\u00b11,\u00b12) and (\u00b12,\u00b11). Write legalMoves(board,r,c) returning [{r,c}...] and highlight them. You play White (pawns move up, row decreases). Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.", "starter": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nfunction legalMoves(board, r, c) {\n  return [];\n}\nrenderBoard(board);", "solution": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nfunction inside(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }\nfunction isWhite(p) { return p && p === p.toUpperCase(); }\nfunction legalMoves(board, r, c) {\n  let p = board[r][c], moves = [];\n  if (!p) return moves;\n  if (p === \"P\") {\n    if (inside(r - 1, c) && !board[r - 1][c]) moves.push({ r: r - 1, c: c });\n    if (r === 6 && !board[r - 1][c] && !board[r - 2][c]) moves.push({ r: r - 2, c: c });\n    for (let dc of [-1, 1]) {\n      if (inside(r - 1, c + dc) && board[r - 1][c + dc] && !isWhite(board[r - 1][c + dc]))\n        moves.push({ r: r - 1, c: c + dc });\n    }\n  }\n  if (p === \"N\") {\n    for (let [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {\n      let nr = r + dr, nc = c + dc;\n      if (inside(nr, nc) && !isWhite(board[nr][nc])) moves.push({ r: nr, c: nc });\n    }\n  }\n  return moves;\n}\nlet selected = null, highlights = [];\nfunction draw() {\n  renderBoard(board, highlights, selected);\n  text(\"Click a pawn or knight\", 340, 40, \"white\", 14);\n}\nonClick(() => {\n  let sq = squareFromClick(mouse.x, mouse.y);\n  if (!sq) return;\n  if (selected && highlights.some(m => m.r === sq.r && m.c === sq.c)) {\n    board[sq.r][sq.c] = board[selected.r][selected.c];\n    board[selected.r][selected.c] = \"\";\n    selected = null; highlights = [];\n  } else if (isWhite(board[sq.r][sq.c])) {\n    selected = sq;\n    highlights = legalMoves(board, sq.r, sq.c);\n  }\n  draw();\n});\ndraw();", "hint": "Pawn: forward if empty, double from row 6, diagonal only to capture. Knight: 8 L offsets.", "quiz": {"q": "A knight moves\u2026", "options": ["One square any direction", "In an L: 2+1, jumping over pieces", "Diagonally any distance", "Forward only"], "answer": 1, "explain": "Knights jump in an L shape."}, "checks": [{"label": "legalMoves function", "kind": "code", "pattern": "function legalMoves"}, {"label": "Pawn double step", "kind": "code", "pattern": "r === 6"}, {"label": "Knight L offsets", "kind": "code", "pattern": "\\[-2,-1\\]"}, {"label": "Highlights shown", "kind": "code", "pattern": "renderBoard\\(board, highlights"}]}, {"id": "chess-5", "track": "chess", "title": "Legal Moves: Sliding Pieces & King", "xp": 80, "teach": "Rook slides straight, bishop diagonally, queen both \u2014 step until blocked; capture the first enemy, stop before your own piece. King steps 1 square any direction. Extend legalMoves for R/B/Q/K (and black pieces, so the BOT can use it later). Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.", "starter": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\n// Extend legalMoves: sliding R/B/Q + king K\nrenderBoard(board);", "solution": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nfunction inside(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }\nfunction isWhite(p) { return p && p === p.toUpperCase(); }\nfunction legalMoves(board, r, c) {\n  let p = board[r][c], moves = [];\n  if (!p) return moves;\n  let white = isWhite(p), type = p.toUpperCase();\n  function canLand(nr, nc) {\n    if (!inside(nr, nc)) return false;\n    let t = board[nr][nc];\n    return !t || isWhite(t) !== white;\n  }\n  if (type === \"P\") {\n    let dir = white ? -1 : 1, startRow = white ? 6 : 1;\n    if (inside(r + dir, c) && !board[r + dir][c]) {\n      moves.push({ r: r + dir, c: c });\n      if (r === startRow && !board[r + 2 * dir][c]) moves.push({ r: r + 2 * dir, c: c });\n    }\n    for (let dc of [-1, 1]) {\n      let nr = r + dir, nc = c + dc;\n      if (inside(nr, nc) && board[nr][nc] && isWhite(board[nr][nc]) !== white)\n        moves.push({ r: nr, c: nc });\n    }\n  } else if (type === \"N\" || type === \"K\") {\n    let offsets = type === \"N\"\n      ? [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]\n      : [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];\n    for (let [dr, dc] of offsets) if (canLand(r + dr, c + dc)) moves.push({ r: r + dr, c: c + dc });\n  } else {\n    let dirs = [];\n    if (type === \"R\" || type === \"Q\") dirs.push([-1,0],[1,0],[0,-1],[0,1]);\n    if (type === \"B\" || type === \"Q\") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);\n    for (let [dr, dc] of dirs) {\n      let nr = r + dr, nc = c + dc;\n      while (inside(nr, nc)) {\n        let t = board[nr][nc];\n        if (!t) moves.push({ r: nr, c: nc });\n        else { if (isWhite(t) !== white) moves.push({ r: nr, c: nc }); break; }\n        nr += dr; nc += dc;\n      }\n    }\n  }\n  return moves;\n}\n// Demo: clear a path and show queen moves from d1 area\nboard[6][3] = \"\";\nlet highlights = legalMoves(board, 7, 3);\nrenderBoard(board, highlights, { r: 7, c: 3 });\ntext(\"Queen moves highlighted\", 340, 40, \"white\", 14);\nprint(\"Queen has \" + highlights.length + \" moves here\");", "hint": "Slide in each direction with while; break on any piece (after adding capture if enemy).", "quiz": {"q": "A bishop slides\u2026", "options": ["Straight", "Diagonally until blocked", "In an L", "One square"], "answer": 1, "explain": "Bishops move on diagonals."}, "checks": [{"label": "Sliding directions", "kind": "code", "pattern": "dirs\\.push"}, {"label": "Stops when blocked", "kind": "code", "pattern": "break"}, {"label": "King one-step offsets", "kind": "code", "pattern": "\\[-1,-1\\],\\[-1,0\\]"}, {"label": "Works for black too", "kind": "code", "pattern": "white \\? -1 : 1"}]}, {"id": "chess-6", "track": "chess", "title": "Turns & Captures", "xp": 90, "teach": "Track whose turn it is, only allow that side's pieces, record captured pieces, and switch turns after each move. A simple BOT reply: pick a random legal black move. Label it BOT \u2014 it is not a real player. Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.", "starter": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nrenderBoard(board);", "solution": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nfunction inside(r,c){return r>=0&&r<8&&c>=0&&c<8;}\nfunction isWhite(p){return p&&p===p.toUpperCase();}\nfunction legalMoves(board,r,c){\n  let p=board[r][c],moves=[]; if(!p)return moves;\n  let white=isWhite(p),type=p.toUpperCase();\n  function canLand(nr,nc){ if(!inside(nr,nc))return false; let t=board[nr][nc]; return !t||isWhite(t)!==white; }\n  if(type===\"P\"){\n    let dir=white?-1:1,startRow=white?6:1;\n    if(inside(r+dir,c)&&!board[r+dir][c]){ moves.push({r:r+dir,c:c});\n      if(r===startRow&&!board[r+2*dir][c])moves.push({r:r+2*dir,c:c}); }\n    for(let dc of[-1,1]){let nr=r+dir,nc=c+dc;\n      if(inside(nr,nc)&&board[nr][nc]&&isWhite(board[nr][nc])!==white)moves.push({r:nr,c:nc});}\n  } else if(type===\"N\"||type===\"K\"){\n    let off=type===\"N\"?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]\n                      :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];\n    for(let[dr,dc]of off)if(canLand(r+dr,c+dc))moves.push({r:r+dr,c:c+dc});\n  } else {\n    let dirs=[];\n    if(type===\"R\"||type===\"Q\")dirs.push([-1,0],[1,0],[0,-1],[0,1]);\n    if(type===\"B\"||type===\"Q\")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);\n    for(let[dr,dc]of dirs){let nr=r+dr,nc=c+dc;\n      while(inside(nr,nc)){let t=board[nr][nc];\n        if(!t)moves.push({r:nr,c:nc});\n        else{if(isWhite(t)!==white)moves.push({r:nr,c:nc});break;}\n        nr+=dr;nc+=dc;}}\n  }\n  return moves;\n}\nlet turn = \"white\";\nlet capturedByWhite = [], capturedByBot = [];\nlet selected = null, highlights = [];\nlet status = \"Your move (White)\";\nfunction draw(){\n  renderBoard(board, highlights, selected);\n  text(status, 336, 36, \"white\", 14);\n  text(\"BOT captured: \" + capturedByBot.map(p=>PIECES[p]).join(\" \"), 336, 64, \"#fca5a5\", 15);\n  text(\"You captured: \" + capturedByWhite.map(p=>PIECES[p]).join(\" \"), 336, 92, \"#93c5fd\", 15);\n}\nfunction makeMove(from,to,capturedList){\n  let target = board[to.r][to.c];\n  if (target) capturedList.push(target);\n  board[to.r][to.c] = board[from.r][from.c];\n  board[from.r][from.c] = \"\";\n}\nfunction botMove(){\n  let options = [];\n  for(let r=0;r<8;r++)for(let c=0;c<8;c++){\n    let p=board[r][c];\n    if(p&&!isWhite(p))for(let m of legalMoves(board,r,c))options.push({from:{r:r,c:c},to:m});\n  }\n  if(!options.length){ status=\"BOT has no moves\"; return; }\n  let pick = options[Math.floor(Math.random()*options.length)];\n  makeMove(pick.from, pick.to, capturedByBot);\n  turn = \"white\";\n  status = \"BOT moved. Your move\";\n}\nonClick(()=>{\n  if(turn!==\"white\")return;\n  let sq=squareFromClick(mouse.x,mouse.y);\n  if(!sq)return;\n  if(selected&&highlights.some(m=>m.r===sq.r&&m.c===sq.c)){\n    makeMove(selected,sq,capturedByWhite);\n    selected=null;highlights=[];turn=\"black\";status=\"BOT is thinking...\";\n    draw();\n    setTimeout(()=>{ botMove(); draw(); }, 450);\n  } else if(isWhite(board[sq.r][sq.c])){\n    selected=sq;highlights=legalMoves(board,sq.r,sq.c);draw();\n  }\n});\ndraw();", "hint": "turn variable gates clicks; captured arrays collect taken pieces; BOT picks a random legal move.", "quiz": {"q": "After White moves, turn should\u2026", "options": ["Stay white", "Switch to black (the BOT)", "End the game", "Reset"], "answer": 1, "explain": "Players alternate turns."}, "checks": [{"label": "Turn tracking", "kind": "code", "pattern": "let turn"}, {"label": "Captured pieces recorded", "kind": "code", "pattern": "capturedByWhite"}, {"label": "BOT replies", "kind": "code", "pattern": "function botMove"}, {"label": "Status shown", "kind": "code", "pattern": "status"}]}, {"id": "chess-7", "track": "chess", "title": "Check & Checkmate Basics", "xp": 90, "teach": "isSquareAttacked(board,r,c,byWhite): could any enemy piece move to that square? findKing locates K/k. You are in check if your king's square is attacked. A move is only truly legal if it does not leave your king in check \u2014 test by copying the board, moving, and checking. No legal moves + in check = checkmate; no legal moves + not in check = stalemate. Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.", "starter": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\n// isSquareAttacked / findKing / inCheck\nrenderBoard(board);", "solution": "let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nfunction inside(r,c){return r>=0&&r<8&&c>=0&&c<8;}\nfunction isWhite(p){return p&&p===p.toUpperCase();}\nfunction pseudoMoves(board,r,c){\n  let p=board[r][c],moves=[]; if(!p)return moves;\n  let white=isWhite(p),type=p.toUpperCase();\n  function canLand(nr,nc){ if(!inside(nr,nc))return false; let t=board[nr][nc]; return !t||isWhite(t)!==white; }\n  if(type===\"P\"){\n    let dir=white?-1:1,startRow=white?6:1;\n    if(inside(r+dir,c)&&!board[r+dir][c]){ moves.push({r:r+dir,c:c});\n      if(r===startRow&&!board[r+2*dir][c])moves.push({r:r+2*dir,c:c}); }\n    for(let dc of[-1,1]){let nr=r+dir,nc=c+dc;\n      if(inside(nr,nc)&&board[nr][nc]&&isWhite(board[nr][nc])!==white)moves.push({r:nr,c:nc});}\n  } else if(type===\"N\"||type===\"K\"){\n    let off=type===\"N\"?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]\n                      :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];\n    for(let[dr,dc]of off)if(canLand(r+dr,c+dc))moves.push({r:r+dr,c:c+dc});\n  } else {\n    let dirs=[];\n    if(type===\"R\"||type===\"Q\")dirs.push([-1,0],[1,0],[0,-1],[0,1]);\n    if(type===\"B\"||type===\"Q\")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);\n    for(let[dr,dc]of dirs){let nr=r+dr,nc=c+dc;\n      while(inside(nr,nc)){let t=board[nr][nc];\n        if(!t)moves.push({r:nr,c:nc});\n        else{if(isWhite(t)!==white)moves.push({r:nr,c:nc});break;}\n        nr+=dr;nc+=dc;}}\n  }\n  return moves;\n}\nfunction findKing(board,white){\n  let target=white?\"K\":\"k\";\n  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===target)return{r:r,c:c};\n  return null;\n}\nfunction isSquareAttacked(board,r,c,byWhite){\n  for(let sr=0;sr<8;sr++)for(let sc=0;sc<8;sc++){\n    let p=board[sr][sc];\n    if(!p||isWhite(p)!==byWhite)continue;\n    if(p.toUpperCase()===\"P\"){\n      let dir=byWhite?-1:1;\n      if(sr+dir===r&&Math.abs(sc-c)===1)return true;\n    } else if(pseudoMoves(board,sr,sc).some(m=>m.r===r&&m.c===c))return true;\n  }\n  return false;\n}\nfunction inCheck(board,white){\n  let k=findKing(board,white);\n  return k?isSquareAttacked(board,k.r,k.c,!white):false;\n}\nfunction legalMoves(board,r,c){\n  let p=board[r][c]; if(!p)return[];\n  let white=isWhite(p);\n  return pseudoMoves(board,r,c).filter(m=>{\n    let copy=board.map(row=>row.slice());\n    copy[m.r][m.c]=copy[r][c]; copy[r][c]=\"\";\n    return !inCheck(copy,white);\n  });\n}\nfunction allLegalMoves(board,white){\n  let out=[];\n  for(let r=0;r<8;r++)for(let c=0;c<8;c++){\n    let p=board[r][c];\n    if(p&&isWhite(p)===white)for(let m of legalMoves(board,r,c))out.push({from:{r:r,c:c},to:m});\n  }\n  return out;\n}\n// Demo position: black queen next to white king = check\nlet demo = board.map(row=>row.slice());\ndemo[6][4]=\"\"; demo[7][3]=\"\"; demo[6][3]=\"q\";\nrenderBoard(demo, [], findKing(demo,true));\ntext(\"White in check: \"+inCheck(demo,true), 336, 40, \"white\", 14);\ntext(\"White legal moves: \"+allLegalMoves(demo,true).length, 336, 64, \"white\", 14);\ntext(\"Start position check: \"+inCheck(board,true), 336, 88, \"#94a3b8\", 13);\nprint(\"inCheck demo:\", inCheck(demo,true));", "hint": "Attack test reuses pseudo-moves (pawns attack diagonally only). Legal = pseudo + king safe after move.", "quiz": {"q": "Checkmate means\u2026", "options": ["King captured", "In check with no legal moves", "No pieces left", "Draw agreed"], "answer": 1, "explain": "Check + zero legal moves = checkmate."}, "checks": [{"label": "isSquareAttacked", "kind": "code", "pattern": "function isSquareAttacked"}, {"label": "findKing", "kind": "code", "pattern": "function findKing"}, {"label": "inCheck", "kind": "code", "pattern": "function inCheck"}, {"label": "Legal filter keeps king safe", "kind": "code", "pattern": "!inCheck\\(copy"}]}, {"id": "chess-8", "track": "chess", "title": "Project: Playable Chess vs BOT", "xp": 120, "teach": "Project: a playable chess game against a labelled BOT (greedy captures + a little randomness \u2014 not a real player, not a strong engine). Click/tap a white piece, legal moves highlight, click a highlighted square, BOT replies. Captured pieces and status (check / checkmate / stalemate) are shown, with a Reset button.\nSimplified rules, stated plainly: no castling, no en passant, pawns auto-promote to queen. Everything else \u2014 all piece moves, captures, turns, check, checkmate, stalemate \u2014 works. Chess helpers: renderBoard(board, highlights, selected) draws an 8x8 board (board = 8 rows of 8: 'P','N','B','R','Q','K' white, lowercase black, '' empty), PIECES maps letters to unicode glyphs, squareFromClick(x,y) returns {r,c} or null, onClick(fn) gives mouse clicks, print(msg) writes to output, plus the game toolkit (clear/rect/circle/text/loop/keys/mouse, W=480,H=320). Tap works on phones.", "starter": "// Build playable chess vs BOT.\n// Reuse: board array, legalMoves, inCheck, botMove, captured, reset.\nlet board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nrenderBoard(board);\ntext(\"Your move (White) vs BOT\", 332, 40, \"white\", 13);", "solution": "// Playable Chess vs BOT (labelled computer opponent, not a real player)\n// Simplified rules: NO castling, NO en passant. Pawns auto-promote to queen.\n// Check / checkmate / stalemate are detected. You play White.\nlet board, turn, selected, highlights, status, gameOver;\nlet capturedByWhite, capturedByBot;\nconst VALUES = { P:1, N:3, B:3, R:5, Q:9, K:100 };\nfunction inside(r,c){return r>=0&&r<8&&c>=0&&c<8;}\nfunction isWhite(p){return p&&p===p.toUpperCase();}\nfunction startPosition(){\n  return [\n    [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n    [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n    [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n    [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n    [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n    [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n    [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n    [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n  ];\n}\nfunction pseudoMoves(b,r,c){\n  let p=b[r][c],moves=[]; if(!p)return moves;\n  let white=isWhite(p),type=p.toUpperCase();\n  function canLand(nr,nc){ if(!inside(nr,nc))return false; let t=b[nr][nc]; return !t||isWhite(t)!==white; }\n  if(type===\"P\"){\n    let dir=white?-1:1,startRow=white?6:1;\n    if(inside(r+dir,c)&&!b[r+dir][c]){ moves.push({r:r+dir,c:c});\n      if(r===startRow&&!b[r+2*dir][c])moves.push({r:r+2*dir,c:c}); }\n    for(let dc of[-1,1]){let nr=r+dir,nc=c+dc;\n      if(inside(nr,nc)&&b[nr][nc]&&isWhite(b[nr][nc])!==white)moves.push({r:nr,c:nc});}\n  } else if(type===\"N\"||type===\"K\"){\n    let off=type===\"N\"?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]\n                      :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];\n    for(let[dr,dc]of off)if(canLand(r+dr,c+dc))moves.push({r:r+dr,c:c+dc});\n  } else {\n    let dirs=[];\n    if(type===\"R\"||type===\"Q\")dirs.push([-1,0],[1,0],[0,-1],[0,1]);\n    if(type===\"B\"||type===\"Q\")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);\n    for(let[dr,dc]of dirs){let nr=r+dr,nc=c+dc;\n      while(inside(nr,nc)){let t=b[nr][nc];\n        if(!t)moves.push({r:nr,c:nc});\n        else{if(isWhite(t)!==white)moves.push({r:nr,c:nc});break;}\n        nr+=dr;nc+=dc;}}\n  }\n  return moves;\n}\nfunction findKing(b,white){\n  let target=white?\"K\":\"k\";\n  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===target)return{r:r,c:c};\n  return null;\n}\nfunction isSquareAttacked(b,r,c,byWhite){\n  for(let sr=0;sr<8;sr++)for(let sc=0;sc<8;sc++){\n    let p=b[sr][sc];\n    if(!p||isWhite(p)!==byWhite)continue;\n    if(p.toUpperCase()===\"P\"){\n      let dir=byWhite?-1:1;\n      if(sr+dir===r&&Math.abs(sc-c)===1)return true;\n    } else if(pseudoMoves(b,sr,sc).some(m=>m.r===r&&m.c===c))return true;\n  }\n  return false;\n}\nfunction inCheck(b,white){\n  let k=findKing(b,white);\n  return k?isSquareAttacked(b,k.r,k.c,!white):false;\n}\nfunction applyMove(b,from,to){\n  let piece=b[from.r][from.c];\n  b[to.r][to.c]=piece; b[from.r][from.c]=\"\";\n  if(piece===\"P\"&&to.r===0)b[to.r][to.c]=\"Q\";   // promotion to queen\n  if(piece===\"p\"&&to.r===7)b[to.r][to.c]=\"q\";   // BOT promotion to queen\n}\nfunction legalMoves(b,r,c){\n  let p=b[r][c]; if(!p)return[];\n  let white=isWhite(p);\n  return pseudoMoves(b,r,c).filter(m=>{\n    let copy=b.map(row=>row.slice());\n    applyMove(copy,{r:r,c:c},m);\n    return !inCheck(copy,white);\n  });\n}\nfunction allLegalMoves(b,white){\n  let out=[];\n  for(let r=0;r<8;r++)for(let c=0;c<8;c++){\n    let p=b[r][c];\n    if(p&&isWhite(p)===white)for(let m of legalMoves(b,r,c))out.push({from:{r:r,c:c},to:m});\n  }\n  return out;\n}\nfunction draw(){\n  renderBoard(board, highlights, selected);\n  text(\"You (White) vs BOT (Black)\", 332, 28, \"white\", 13);\n  text(status, 332, 52, \"#facc15\", 13);\n  text(\"You captured:\", 332, 84, \"#93c5fd\", 12);\n  text(capturedByWhite.map(p=>PIECES[p]).join(\" \")||\"-\", 332, 106, \"#93c5fd\", 16);\n  text(\"BOT captured:\", 332, 134, \"#fca5a5\", 12);\n  text(capturedByBot.map(p=>PIECES[p]).join(\" \")||\"-\", 332, 156, \"#fca5a5\", 16);\n  rect(332, 240, 120, 36, \"#2563eb\");\n  text(\"Reset game\", 352, 263, \"white\", 14);\n  text(\"No castling / en passant.\", 332, 296, \"#94a3b8\", 11);\n  text(\"Pawns promote to queen.\", 332, 312, \"#94a3b8\", 11);\n}\nfunction updateStatus(whiteToMove){\n  let moves=allLegalMoves(board,whiteToMove);\n  let check=inCheck(board,whiteToMove);\n  if(moves.length===0){\n    gameOver=true;\n    status=check?(whiteToMove?\"Checkmate - BOT wins\":\"Checkmate - you win!\"):\"Stalemate - draw\";\n  } else if(check){\n    status=whiteToMove?\"Check! Your move\":\"Check! BOT to move\";\n  } else {\n    status=whiteToMove?\"Your move\":\"BOT is thinking...\";\n  }\n  return moves;\n}\nfunction botMove(){\n  if(gameOver)return;\n  let options=allLegalMoves(board,false);\n  if(!options.length){updateStatus(false);draw();return;}\n  // Greedy BOT: prefer capturing valuable pieces, small random tie-break\n  let best=null,bestScore=-Infinity;\n  for(let opt of options){\n    let target=board[opt.to.r][opt.to.c];\n    let score=(target?VALUES[target.toUpperCase()]*10:0)+Math.random()*3;\n    let copy=board.map(row=>row.slice());\n    applyMove(copy,opt.from,opt.to);\n    if(inCheck(copy,true))score+=2;\n    if(score>bestScore){bestScore=score;best=opt;}\n  }\n  let target=board[best.to.r][best.to.c];\n  if(target)capturedByBot.push(target);\n  applyMove(board,best.from,best.to);\n  turn=\"white\";\n  updateStatus(true);\n  draw();\n}\nfunction resetGame(){\n  board=startPosition();\n  turn=\"white\"; selected=null; highlights=[];\n  capturedByWhite=[]; capturedByBot=[];\n  gameOver=false; status=\"Your move\";\n  draw();\n}\nonClick(()=>{\n  if(mouse.x>=332&&mouse.x<=452&&mouse.y>=240&&mouse.y<=276){resetGame();return;}\n  if(gameOver||turn!==\"white\")return;\n  let sq=squareFromClick(mouse.x,mouse.y);\n  if(!sq)return;\n  if(selected&&highlights.some(m=>m.r===sq.r&&m.c===sq.c)){\n    let target=board[sq.r][sq.c];\n    if(target)capturedByWhite.push(target);\n    applyMove(board,selected,sq);\n    selected=null;highlights=[];turn=\"black\";\n    updateStatus(false);\n    draw();\n    if(!gameOver)setTimeout(botMove,450);\n  } else if(isWhite(board[sq.r][sq.c])){\n    selected=sq;\n    highlights=legalMoves(board,sq.r,sq.c);\n    draw();\n  }\n});\nresetGame();\nprint(\"Chess ready: click a white piece, then a highlighted square. BOT replies.\");", "hint": "Combine lessons 4-7: legalMoves filtered by king safety, greedy BOT scoring captures by piece value, updateStatus for check/mate/stalemate, reset button hit-test on click.", "quiz": {"q": "The chess BOT here is\u2026", "options": ["A real online player", "A labelled greedy computer opponent", "Stockfish", "Another browser tab"], "answer": 1, "explain": "It scores captures greedily with randomness; labelled BOT."}, "checks": [{"label": "Legal move generation", "kind": "code", "pattern": "function legalMoves"}, {"label": "Check detection", "kind": "code", "pattern": "function inCheck"}, {"label": "BOT move logic", "kind": "code", "pattern": "function botMove"}, {"label": "Greedy capture scoring", "kind": "code", "pattern": "VALUES"}, {"label": "Captured pieces shown", "kind": "code", "pattern": "capturedByWhite"}, {"label": "Checkmate / stalemate", "kind": "code", "pattern": "Checkmate"}, {"label": "Reset button", "kind": "code", "pattern": "Reset game"}, {"label": "Promotion to queen", "kind": "code", "pattern": "promote"}]}];
+
+/* ================= Python subset interpreter ================= */
+function pyTruthy(v){ if(v===false||v===null||v===undefined||v===0||v==="")return false; if(Array.isArray(v))return v.length>0; if(typeof v==="object")return Object.keys(v).length>0; return true; }
+function pyStr(v){
+  if(v===true)return "True"; if(v===false)return "False"; if(v===null||v===undefined)return "None";
+  if(Array.isArray(v))return "["+v.map(function(x){return typeof x==="string"?"'"+x+"'":pyStr(x);}).join(", ")+"]";
+  if(typeof v==="object"){ if(v.__fn)return "<function "+v.name+">"; return "{"+Object.keys(v).map(function(k){return "'"+k+"': "+(typeof v[k]==="string"?"'"+v[k]+"'":pyStr(v[k]));}).join(", ")+"}"; }
+  return String(v);
+}
+function pyTokenize(s){
+  var toks=[],i=0;
+  while(i<s.length){
+    var ch=s[i];
+    if(ch===" "||ch==="\t"){i++;continue;}
+    if((ch==="f"||ch==="F")&&(s[i+1]==='"'||s[i+1]==="'")){
+      var q=s[i+1],j=i+2,buf="";
+      while(j<s.length&&s[j]!==q){ if(s[j]==="\\"){buf+=s[j]+s[j+1];j+=2;} else {buf+=s[j];j++;} }
+      if(j>=s.length)throw new Error("Unterminated f-string");
+      toks.push({t:"fstr",v:buf}); i=j+1; continue;
+    }
+    if(ch==='"'||ch==="'"){
+      var q2=ch,j2=i+1,buf2="";
+      while(j2<s.length&&s[j2]!==q2){
+        if(s[j2]==="\\"){ var n=s[j2+1]; buf2+= n==="n"?"\n":n==="t"?"\t":n; j2+=2; }
+        else {buf2+=s[j2];j2++;}
+      }
+      if(j2>=s.length)throw new Error("Unterminated string - check your quotes");
+      toks.push({t:"str",v:buf2}); i=j2+1; continue;
+    }
+    if(/[0-9]/.test(ch)||(ch==="."&&/[0-9]/.test(s[i+1]||""))){
+      var m=s.slice(i).match(/^\d*\.?\d+/); toks.push({t:"num",v:parseFloat(m[0])}); i+=m[0].length; continue;
+    }
+    if(/[A-Za-z_]/.test(ch)){
+      var m2=s.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/); toks.push({t:"name",v:m2[0]}); i+=m2[0].length; continue;
+    }
+    var two=s.slice(i,i+2);
+    if(["**","//","==","!=" ,">=","<=","+=","-=","*=","/="].indexOf(two)>=0){toks.push({t:"op",v:two});i+=2;continue;}
+    if("+-*/%<>=()[],:{}.".indexOf(ch)>=0){toks.push({t:"op",v:ch});i++;continue;}
+    throw new Error("Unexpected character: "+ch);
+  }
+  toks.push({t:"eof",v:""});
+  return toks;
+}
+function PyParser(toks){this.toks=toks;this.pos=0;}
+PyParser.prototype.peek=function(){return this.toks[this.pos];};
+PyParser.prototype.next=function(){return this.toks[this.pos++];};
+PyParser.prototype.expect=function(v){var t=this.next();if(t.v!==v)throw new Error("Expected '"+v+"' but got '"+t.v+"'");};
+PyParser.prototype.matchOp=function(v){if(this.peek().v===v){this.pos++;return true;}return false;};
+PyParser.prototype.parseExpr=function(){return this.parseOr();};
+PyParser.prototype.parseOr=function(){var l=this.parseAnd();while(this.peek().t==="name"&&this.peek().v==="or"){this.next();l={k:"or",l:l,r:this.parseAnd()};}return l;};
+PyParser.prototype.parseAnd=function(){var l=this.parseNot();while(this.peek().t==="name"&&this.peek().v==="and"){this.next();l={k:"and",l:l,r:this.parseNot()};}return l;};
+PyParser.prototype.parseNot=function(){if(this.peek().t==="name"&&this.peek().v==="not"&&!(this.toks[this.pos+1]&&this.toks[this.pos+1].v==="in")){this.next();return{k:"not",v:this.parseNot()};}return this.parseCmp();};
+PyParser.prototype.parseCmp=function(){
+  var l=this.parseAdd();
+  while(true){
+    var t=this.peek();
+    if(["==","!=" ,">","<",">=","<="].indexOf(t.v)>=0){this.next();l={k:"bin",op:t.v,l:l,r:this.parseAdd()};}
+    else if(t.t==="name"&&t.v==="in"){this.next();l={k:"bin",op:"in",l:l,r:this.parseAdd()};}
+    else if(t.t==="name"&&t.v==="not"&&this.toks[this.pos+1]&&this.toks[this.pos+1].v==="in"){this.next();this.next();l={k:"not",v:{k:"bin",op:"in",l:l,r:this.parseAdd()}};}
+    else break;
+  }
+  return l;
+};
+PyParser.prototype.parseAdd=function(){var l=this.parseMul();while(this.peek().v==="+"||this.peek().v==="-"){var op=this.next().v;l={k:"bin",op:op,l:l,r:this.parseMul()};}return l;};
+PyParser.prototype.parseMul=function(){var l=this.parseUnary();while(["*","/","//","%"].indexOf(this.peek().v)>=0){var op=this.next().v;l={k:"bin",op:op,l:l,r:this.parseUnary()};}return l;};
+PyParser.prototype.parseUnary=function(){if(this.peek().v==="-"){this.next();return{k:"neg",v:this.parseUnary()};}if(this.peek().v==="+"){this.next();return this.parseUnary();}return this.parsePower();};
+PyParser.prototype.parsePower=function(){var l=this.parsePostfix();if(this.peek().v==="**"){this.next();return{k:"bin",op:"**",l:l,r:this.parseUnary()};}return l;};
+PyParser.prototype.parseArgs=function(){
+  var args=[]; this.expect("(");
+  if(this.peek().v!==")"){ args.push(this.parseExpr()); while(this.matchOp(","))args.push(this.parseExpr()); }
+  this.expect(")"); return args;
+};
+PyParser.prototype.parsePostfix=function(){
+  var node=this.parsePrimary();
+  while(true){
+    if(this.peek().v==="["){
+      this.next();
+      var a=null,b=null;
+      if(this.peek().v!==":"&&this.peek().v!=="]")a=this.parseExpr();
+      if(this.matchOp(":")){ if(this.peek().v!=="]")b=this.parseExpr(); this.expect("]"); node={k:"slice",obj:node,a:a,b:b}; }
+      else { this.expect("]"); node={k:"index",obj:node,idx:a}; }
+    } else if(this.peek().v==="."){
+      this.next(); var name=this.next(); if(name.t!=="name")throw new Error("Expected method name after .");
+      node={k:"method",obj:node,name:name.v,args:this.parseArgs()};
+    } else if(this.peek().v==="("){
+      node={k:"call",fn:node,args:this.parseArgs()};
+    } else break;
+  }
+  return node;
+};
+PyParser.prototype.parsePrimary=function(){
+  var t=this.next();
+  if(t.t==="num")return{k:"lit",v:t.v};
+  if(t.t==="str")return{k:"lit",v:t.v};
+  if(t.t==="fstr")return{k:"fstr",v:t.v};
+  if(t.t==="name"){
+    if(t.v==="True")return{k:"lit",v:true};
+    if(t.v==="False")return{k:"lit",v:false};
+    if(t.v==="None")return{k:"lit",v:null};
+    return{k:"name",v:t.v};
+  }
+  if(t.v==="["){
+    var items=[];
+    if(this.peek().v!=="]"){items.push(this.parseExpr());while(this.matchOp(",")){if(this.peek().v==="]")break;items.push(this.parseExpr());}}
+    this.expect("]"); return{k:"list",items:items};
+  }
+  if(t.v==="{"){
+    var pairs=[];
+    if(this.peek().v!=="}"){var key=this.parseExpr();this.expect(":");pairs.push([key,this.parseExpr()]);while(this.matchOp(",")){var k2=this.parseExpr();this.expect(":");pairs.push([k2,this.parseExpr()]);}}
+    this.expect("}"); return{k:"dict",pairs:pairs};
+  }
+  if(t.v==="("){
+    if(this.matchOp(")"))return{k:"list",items:[]};
+    var first=this.parseExpr();
+    if(this.matchOp(",")){var items2=[first];while(this.peek().v!==")"){items2.push(this.parseExpr());if(!this.matchOp(","))break;}this.expect(")");return{k:"list",items:items2};}
+    this.expect(")"); return first;
+  }
+  throw new Error("Unexpected '"+t.v+"'");
+};
+function pyParseExprStr(s){var p=new PyParser(pyTokenize(s));var e=p.parseExpr();if(p.peek().t!=="eof")throw new Error("Could not parse: "+s);return e;}
+function pyEnv(parent){return{vars:{},parent:parent||null};}
+function pyLookup(env,name){for(var e=env;e;e=e.parent){if(Object.prototype.hasOwnProperty.call(e.vars,name))return e.vars[name];}throw new Error("Name '"+name+"' is not defined - did you create it first?");}
+function pyBin(op,l,r){
+  switch(op){
+    case "+": if(typeof l==="string"||typeof r==="string")return pyStr(l)+pyStr(r); if(Array.isArray(l)&&Array.isArray(r))return l.concat(r); return l+r;
+    case "-": return l-r;
+    case "*": if(typeof l==="string"&&typeof r==="number")return l.repeat(Math.max(0,r)); if(typeof r==="string"&&typeof l==="number")return r.repeat(Math.max(0,l)); return l*r;
+    case "/": if(r===0)throw new Error("Division by zero"); return l/r;
+    case "//": if(r===0)throw new Error("Division by zero"); return Math.floor(l/r);
+    case "%": if(r===0)throw new Error("Division by zero"); return ((l%r)+r)%r;
+    case "**": return Math.pow(l,r);
+    case "==": return JSON.stringify(l)===JSON.stringify(r);
+    case "!=": return JSON.stringify(l)!==JSON.stringify(r);
+    case ">": return l>r; case "<": return l<r; case ">=": return l>=r; case "<=": return l<=r;
+    case "in": if(Array.isArray(r))return r.some(function(x){return JSON.stringify(x)===JSON.stringify(l);}); if(typeof r==="string")return r.indexOf(String(l))>=0; if(r&&typeof r==="object")return Object.prototype.hasOwnProperty.call(r,l); throw new Error("'in' needs a list, string or dict");
+  }
+  throw new Error("Unknown operator "+op);
+}
+function pyEval(node,env,ctx){
+  switch(node.k){
+    case "lit": return node.v;
+    case "name": return pyLookup(env,node.v);
+    case "list": return node.items.map(function(x){return pyEval(x,env,ctx);});
+    case "dict": {var d={};node.pairs.forEach(function(pr){d[pyEval(pr[0],env,ctx)]=pyEval(pr[1],env,ctx);});return d;}
+    case "fstr": return node.v.replace(/\{([^{}]+)\}/g,function(m,inner){
+      var fmt=null,expr=inner;
+      var colon=inner.lastIndexOf(":");
+      if(colon>0&&/^[.\d,f%]+$/.test(inner.slice(colon+1))){fmt=inner.slice(colon+1);expr=inner.slice(0,colon);}
+      var val=pyEval(pyParseExprStr(expr.trim()),env,ctx);
+      if(fmt&&fmt.indexOf(".")===0&&fmt.endsWith("f"))return Number(val).toFixed(parseInt(fmt.slice(1),10));
+      return pyStr(val);
+    });
+    case "neg": return -pyEval(node.v,env,ctx);
+    case "not": return !pyTruthy(pyEval(node.v,env,ctx));
+    case "and": {var lv=pyEval(node.l,env,ctx);return pyTruthy(lv)?pyEval(node.r,env,ctx):lv;}
+    case "or": {var lv2=pyEval(node.l,env,ctx);return pyTruthy(lv2)?lv2:pyEval(node.r,env,ctx);}
+    case "bin": return pyBin(node.op,pyEval(node.l,env,ctx),pyEval(node.r,env,ctx));
+    case "index": {
+      var obj=pyEval(node.obj,env,ctx),idx=pyEval(node.idx,env,ctx);
+      if(Array.isArray(obj)||typeof obj==="string"){var ii=idx<0?obj.length+idx:idx;if(ii<0||ii>=obj.length)throw new Error("Index "+idx+" out of range");return obj[ii];}
+      if(obj&&typeof obj==="object"){if(!Object.prototype.hasOwnProperty.call(obj,idx))throw new Error("Key '"+idx+"' not in dictionary");return obj[idx];}
+      throw new Error("That value cannot be indexed");
+    }
+    case "slice": {
+      var o=pyEval(node.obj,env,ctx);
+      var a=node.a?pyEval(node.a,env,ctx):undefined,b=node.b?pyEval(node.b,env,ctx):undefined;
+      return o.slice(a,b);
+    }
+    case "method": {
+      var target=pyEval(node.obj,env,ctx);
+      var args=node.args.map(function(x){return pyEval(x,env,ctx);});
+      return pyMethod(target,node.name,args,ctx);
+    }
+    case "call": {
+      var fn=pyEval(node.fn,env,ctx);
+      var cargs=node.args.map(function(x){return pyEval(x,env,ctx);});
+      return pyCall(fn,cargs,ctx);
+    }
+  }
+  throw new Error("Cannot evaluate expression");
+}
+function pyMethod(target,name,args,ctx){
+  if(Array.isArray(target)){
+    if(name==="append"){target.push(args[0]);return null;}
+    if(name==="pop"){return target.pop();}
+    if(name==="sort"){target.sort(function(a,b){return a<b?-1:a>b?1:0;});return null;}
+    if(name==="index")return target.indexOf(args[0]);
+    if(name==="count")return target.filter(function(x){return x===args[0];}).length;
+  }
+  if(typeof target==="string"){
+    if(name==="upper")return target.toUpperCase();
+    if(name==="lower")return target.toLowerCase();
+    if(name==="strip")return target.trim();
+    if(name==="split")return args.length?target.split(args[0]):target.split(/\s+/).filter(Boolean);
+    if(name==="join")return args[0].map(pyStr).join(target);
+    if(name==="replace")return target.split(args[0]).join(args[1]);
+    if(name==="startswith")return target.indexOf(args[0])===0;
+    if(name==="endswith")return target.slice(-String(args[0]).length)===String(args[0]);
+  }
+  if(target&&typeof target==="object"){
+    if(name==="keys")return Object.keys(target);
+    if(name==="values")return Object.keys(target).map(function(k){return target[k];});
+    if(name==="get")return Object.prototype.hasOwnProperty.call(target,args[0])?target[args[0]]:(args.length>1?args[1]:null);
+    if(name==="items")return Object.keys(target).map(function(k){return[k,target[k]];});
+  }
+  throw new Error("Method '"+name+"' is not supported here");
+}
+function pyCall(fn,args,ctx){
+  if(typeof fn==="function")return fn(args,ctx);
+  if(fn&&fn.__fn){
+    if(ctx.depth>200)throw new Error("Too much recursion");
+    var env=pyEnv(fn.env);
+    fn.params.forEach(function(p,i){env.vars[p]=i<args.length?args[i]:null;});
+    ctx.depth++;
+    try{pyExecBlock(fn.body,env,ctx);}catch(e){ctx.depth--;if(e&&e.__return)return e.value;throw e;}
+    ctx.depth--;
+    return null;
+  }
+  throw new Error("That value is not a function you can call");
+}
+function pyStripComment(line){
+  var q=null;
+  for(var i=0;i<line.length;i++){
+    var ch=line[i];
+    if(q){if(ch==="\\")i++;else if(ch===q)q=null;}
+    else if(ch==='"'||ch==="'")q=ch;
+    else if(ch==="#")return line.slice(0,i);
+  }
+  return line;
+}
+function pyLines(code){
+  var out=[];
+  var rawLines=code.replace(/\t/g,"    ").split("\n");
+  // join lines while brackets are open (multi-line lists/dicts/calls)
+  var joined=[],buf=null,depth=0;
+  rawLines.forEach(function(raw){
+    var stripped=pyStripComment(raw),q=null,d=0;
+    for(var i=0;i<stripped.length;i++){var ch=stripped[i];
+      if(q){if(ch==="\\")i++;else if(ch===q)q=null;}
+      else if(ch==='"'||ch==="'")q=ch;
+      else if("([{".indexOf(ch)>=0)d++;
+      else if(")]}".indexOf(ch)>=0)d--;}
+    if(buf===null){buf=raw;depth=d;}else{buf+=" "+raw.trim();depth+=d;}
+    if(depth<=0){joined.push(buf);buf=null;depth=0;}
+  });
+  if(buf!==null)joined.push(buf);
+  joined.forEach(function(raw,idx){
+    var noComment=pyStripComment(raw);
+    if(!noComment.trim())return;
+    var indent=noComment.length-noComment.replace(/^ +/,"").length;
+    out.push({indent:indent,text:noComment.trim(),line:idx+1});
+  });
+  return out;
+}
+function pyFindAssign(text){
+  var depth=0,q=null;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(q){if(ch==="\\")i++;else if(ch===q)q=null;continue;}
+    if(ch==='"'||ch==="'"){q=ch;continue;}
+    if("([{".indexOf(ch)>=0)depth++;
+    if(")]}".indexOf(ch)>=0)depth--;
+    if(depth===0){
+      var two=text.slice(i,i+2);
+      if(["+=","-=","*=","/="].indexOf(two)>=0)return{idx:i,op:two};
+      if(ch==="="&&text[i+1]!=="="&&"<>!".indexOf(text[i-1]||"")<0)return{idx:i,op:"="};
+    }
+  }
+  return null;
+}
+function pyParseBlock(lines,start,indent){
+  var stmts=[],i=start;
+  while(i<lines.length){
+    var ln=lines[i];
+    if(ln.indent<indent)break;
+    if(ln.indent>indent)throw new Error("Line "+ln.line+": unexpected indent - line up your spaces");
+    var res=pyParseStmt(lines,i,indent);
+    stmts.push(res.stmt); i=res.next;
+  }
+  return{stmts:stmts,next:i};
+}
+function pyParseSuite(lines,i,indent,headerLine){
+  if(i>=lines.length||lines[i].indent<=indent)throw new Error("Line "+headerLine+": expected indented code after ':'");
+  return pyParseBlock(lines,i,lines[i].indent);
+}
+function pyParseStmt(lines,i,indent){
+  var ln=lines[i],text=ln.text;
+  function headerBody(header){
+    if(!/:\s*$/.test(header))throw new Error("Line "+ln.line+": missing ':' at the end");
+    return pyParseSuite(lines,i+1,indent,ln.line);
+  }
+  var m;
+  if((m=text.match(/^if\s+(.+):$/))){
+    var branches=[{cond:pyParseExprStr(m[1]),body:null}];
+    var suite=pyParseSuite(lines,i+1,indent,ln.line); branches[0].body=suite.stmts; var nxt=suite.next;
+    while(nxt<lines.length&&lines[nxt].indent===indent){
+      var em=lines[nxt].text.match(/^elif\s+(.+):$/);
+      if(em){var s2=pyParseSuite(lines,nxt+1,indent,lines[nxt].line);branches.push({cond:pyParseExprStr(em[1]),body:s2.stmts});nxt=s2.next;continue;}
+      if(/^else\s*:$/.test(lines[nxt].text)){var s3=pyParseSuite(lines,nxt+1,indent,lines[nxt].line);branches.push({cond:null,body:s3.stmts});nxt=s3.next;}
+      break;
+    }
+    return{stmt:{k:"if",branches:branches,line:ln.line},next:nxt};
+  }
+  if((m=text.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)\s+in\s+(.+):$/))){
+    var suiteF=headerBody(text);
+    return{stmt:{k:"for",targets:m[1].split(",").map(function(s){return s.trim();}),iter:pyParseExprStr(m[2]),body:suiteF.stmts,line:ln.line},next:suiteF.next};
+  }
+  if((m=text.match(/^while\s+(.+):$/))){
+    var suiteW=headerBody(text);
+    return{stmt:{k:"while",cond:pyParseExprStr(m[1]),body:suiteW.stmts,line:ln.line},next:suiteW.next};
+  }
+  if((m=text.match(/^def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*:$/))){
+    var suiteD=headerBody(text);
+    var params=m[2].trim()?m[2].split(",").map(function(s){return s.trim().split("=")[0].trim();}):[];
+    return{stmt:{k:"def",name:m[1],params:params,body:suiteD.stmts,line:ln.line},next:suiteD.next};
+  }
+  if(text==="pass")return{stmt:{k:"pass",line:ln.line},next:i+1};
+  if(text==="break")return{stmt:{k:"break",line:ln.line},next:i+1};
+  if(text==="continue")return{stmt:{k:"continue",line:ln.line},next:i+1};
+  if((m=text.match(/^return(?:\s+(.+))?$/)))return{stmt:{k:"return",expr:m[1]?pyParseExprStr(m[1]):null,line:ln.line},next:i+1};
+  var asg=pyFindAssign(text);
+  if(asg){
+    var lhs=text.slice(0,asg.idx).trim(),rhs=text.slice(asg.idx+asg.op.length).trim();
+    return{stmt:{k:"assign",lhs:lhs,op:asg.op,expr:pyParseExprStr(rhs),line:ln.line},next:i+1};
+  }
+  return{stmt:{k:"expr",expr:pyParseExprStr(text),line:ln.line},next:i+1};
+}
+function pyAssign(env,lhs,value,ctx){
+  if(/^[A-Za-z_][A-Za-z0-9_]*$/.test(lhs)){env.vars[lhs]=value;return;}
+  var m=lhs.match(/^(.+)\[(.+)\]$/);
+  if(m){
+    var obj=pyEval(pyParseExprStr(m[1].trim()),env,ctx);
+    var idx=pyEval(pyParseExprStr(m[2].trim()),env,ctx);
+    if(Array.isArray(obj)){var ii=idx<0?obj.length+idx:idx;obj[ii]=value;return;}
+    if(obj&&typeof obj==="object"){obj[idx]=value;return;}
+  }
+  throw new Error("Cannot assign to '"+lhs+"'");
+}
+function pyExecBlock(stmts,env,ctx){stmts.forEach(function(s){pyExec(s,env,ctx);});}
+function pyExec(stmt,env,ctx){
+  ctx.steps++;
+  if(ctx.steps>200000)throw new Error("Program ran too long - check for an endless while loop");
+  try{
+    switch(stmt.k){
+      case "pass": return;
+      case "break": throw{__break:true};
+      case "continue": throw{__continue:true};
+      case "return": throw{__return:true,value:stmt.expr?pyEval(stmt.expr,env,ctx):null};
+      case "expr": pyEval(stmt.expr,env,ctx); return;
+      case "assign": {
+        var val=pyEval(stmt.expr,env,ctx);
+        if(stmt.op!=="="){
+          var cur=pyEval(pyParseExprStr(stmt.lhs),env,ctx);
+          val=pyBin(stmt.op.slice(0,1),cur,val);
+        }
+        pyAssign(env,stmt.lhs,val,ctx); return;
+      }
+      case "def": env.vars[stmt.name]={__fn:true,name:stmt.name,params:stmt.params,body:stmt.body,env:env}; return;
+      case "if":
+        for(var bi=0;bi<stmt.branches.length;bi++){
+          var br=stmt.branches[bi];
+          if(br.cond===null||pyTruthy(pyEval(br.cond,env,ctx))){pyExecBlock(br.body,env,ctx);break;}
+        }
+        return;
+      case "for": {
+        var iterable=pyEval(stmt.iter,env,ctx);
+        var items=typeof iterable==="string"?iterable.split(""):iterable;
+        if(!Array.isArray(items))throw new Error("for loop needs a list, string or range()");
+        for(var fi=0;fi<items.length;fi++){
+          ctx.steps++; if(ctx.steps>200000)throw new Error("Loop ran too long");
+          if(stmt.targets.length===1)env.vars[stmt.targets[0]]=items[fi];
+          else stmt.targets.forEach(function(t,ti){env.vars[t]=items[fi][ti];});
+          try{pyExecBlock(stmt.body,env,ctx);}catch(e){if(e&&e.__break)break;if(e&&e.__continue)continue;throw e;}
+        }
+        return;
+      }
+      case "while":
+        while(pyTruthy(pyEval(stmt.cond,env,ctx))){
+          ctx.steps++; if(ctx.steps>200000)throw new Error("while loop ran too long - does something change inside it?");
+          try{pyExecBlock(stmt.body,env,ctx);}catch(e){if(e&&e.__break)break;if(e&&e.__continue)continue;throw e;}
+        }
+        return;
+    }
+  }catch(e){
+    if(e&&typeof e==="object"&&(e.__break||e.__continue||e.__return))throw e;
+    if(e&&e.message&&e.message.indexOf("Line ")!==0)e.message="Line "+stmt.line+": "+e.message;
+    throw e;
+  }
+}
+function runPython(code){
+  var output=[];
+  var ctx={steps:0,depth:0,output:output};
+  var env=pyEnv(null);
+  var builtins={
+    print:function(args){output.push(args.map(pyStr).join(" "));return null;},
+    len:function(args){return args[0].length!==undefined?args[0].length:Object.keys(args[0]).length;},
+    str:function(args){return pyStr(args[0]);},
+    int:function(args){return Math.trunc(Number(args[0]));},
+    float:function(args){return Number(args[0]);},
+    bool:function(args){return pyTruthy(args[0]);},
+    abs:function(args){return Math.abs(args[0]);},
+    min:function(args){return Math.min.apply(null,Array.isArray(args[0])?args[0]:args);},
+    max:function(args){return Math.max.apply(null,Array.isArray(args[0])?args[0]:args);},
+    sum:function(args){return args[0].reduce(function(a,b){return a+b;},0);},
+    sorted:function(args){return args[0].slice().sort(function(a,b){return a<b?-1:a>b?1:0;});},
+    range:function(args){
+      var start=args.length>1?args[0]:0,stop=args.length>1?args[1]:args[0],step=args.length>2?args[2]:1,out=[];
+      if(step===0)throw new Error("range() step cannot be 0");
+      for(var i=start;step>0?i<stop:i>stop;i+=step)out.push(i);
+      return out;
+    },
+    input:function(){throw new Error("input() is not available here - set a variable instead");}
+  };
+  Object.keys(builtins).forEach(function(k){env.vars[k]=builtins[k];});
+  try{
+    var lines=pyLines(code);
+    if(!lines.length)return{output:"",error:null};
+    var parsed=pyParseBlock(lines,0,lines[0].indent);
+    pyExecBlock(parsed.stmts,env,ctx);
+    return{output:output.join("\n"),error:null};
+  }catch(e){
+    return{output:output.join("\n"),error:(e&&e.message)?e.message:String(e)};
+  }
+}
+
+
+/* ================= App ================= */
+function levelForXp(xp){return Math.floor(xp/200)+1;}
+function checkLesson(lesson,code,output){
+  return lesson.checks.map(function(ch){
+    var target=ch.kind==="output"?(output||""):code;
+    var ok=false;
+    try{ok=new RegExp(ch.pattern,"i").test(target);}catch(e){ok=false;}
+    return{label:ch.label,kind:ch.kind,ok:ok};
+  });
+}
+const PIECES={K:"\u2654",Q:"\u2655",R:"\u2656",B:"\u2657",N:"\u2658",P:"\u2659",k:"\u265A",q:"\u265B",r:"\u265C",b:"\u265D",n:"\u265E",p:"\u265F"};
+const CHEATS=[
+ {title:"HTML / CSS / JS",code:"<h1>Heading</h1>\n<p>Paragraph</p>\n<a href=\"https://example.com\">Link</a>\n<img src=\"pic.png\" alt=\"Description\">\n<ul><li>Item</li></ul>\n<button id=\"btn\">Click</button>\n\n<style>\n.card { background:#1e293b; color:white;\n  border-radius:16px; /* curved corners! */\n  padding:16px; }\n.circle { width:80px; height:80px; border-radius:50%; }\n.row { display:flex; gap:12px; justify-content:center; }\n</style>\n\n<script>\nlet coins = 50;\ndocument.getElementById(\"btn\").addEventListener(\"click\", () => {\n  coins += 10;\n});\nfor (let i = 1; i <= 5; i++) console.log(i);\nif (coins >= 100) { /* rich */ } else { /* keep going */ }\n<\/script>"},
+ {title:"Python",code:"print(\"Hello\")\nname = \"Jeffery\"\ncoins = 50\ncoins += 25\nprint(f\"{name} has {coins} coins\")\n\nif coins >= 100:\n    print(\"Rich\")\nelif coins >= 50:\n    print(\"Getting there\")\nelse:\n    print(\"Keep going\")\n\nfor i in range(1, 6):\n    print(i)\nwhile coins < 100:\n    coins += 10\n\nitems = [\"sword\", \"shield\"]\nitems.append(\"gem\")\nprint(len(items), items[0])\nplayer = {\"name\": \"Jeffery\", \"xp\": 170}\nprint(player[\"xp\"])\n\ndef level_for(xp):\n    return xp // 200 + 1"},
+ {title:"Game canvas toolkit",code:"// W=480 H=320 canvas ctx keys mouse\nclear(\"#111827\");\nrect(x, y, w, h, \"#38bdf8\");\ncircle(x, y, r, \"#facc15\");\ntext(\"Score: \" + score, 16, 28, \"white\", 18);\nlet n = rand(1, 10);\n\nlet hero = { x: 60, y: 248, size: 32 };\nlet vy = 0;\nloop(() => {\n  clear(\"#111827\");\n  if (keys.ArrowLeft || keys.a) hero.x -= 4;\n  if (keys.ArrowRight || keys.d) hero.x += 4;\n  vy += 0.6; hero.y += vy;               // gravity\n  if (hero.y >= 248) { hero.y = 248; vy = 0;\n    if (keys.ArrowUp || keys[\" \"]) vy = -12; } // jump\n  rect(hero.x, hero.y, hero.size, hero.size, \"#38bdf8\");\n});\nonClick(() => { /* mouse.x, mouse.y */ });\n// Collision: a.x < b.x+b.w && a.x+a.w > b.x &&\n//            a.y < b.y+b.h && a.y+a.h > b.y"},
+ {title:"Chess logic",code:"// board: 8x8, 'P'..'K' white, 'p'..'k' black, '' empty\nrenderBoard(board, highlights, selected);\nlet sq = squareFromClick(mouse.x, mouse.y); // {r,c} or null\n\nfunction isWhite(p){ return p && p === p.toUpperCase(); }\n// pseudoMoves: pawn fwd/capture, knight L, king 1 step,\n// rook/bishop/queen slide until blocked.\n// isSquareAttacked(board,r,c,byWhite)\n// inCheck(board,white) = king square attacked\n// legalMoves = pseudoMoves filtered so your king stays safe\n// No legal moves + in check = checkmate\n// No legal moves + not in check = stalemate\n// Simplified here: no castling/en passant,\n// pawns auto-promote to queen. BOT = greedy captures."}
+];
+const PLAYGROUND_STARTERS={
+ web:"<style>.card{background:#1e293b;color:white;border-radius:16px;padding:16px;font-family:sans-serif}</style>\n<div class=\"card\"><h1>Playground</h1><p>Build anything.</p></div>",
+ python:"print(\"Playground\")\nfor i in range(1, 6):\n    print(i, i * i)",
+ game:"let x = 40;\nloop(() => {\n  clear(\"#111827\");\n  x += 2; if (x > W) x = -40;\n  circle(x, 160, 20, \"#facc15\");\n  text(\"Playground\", 16, 28, \"white\", 18);\n});",
+ chess:"let board = [\n  [\"r\",\"n\",\"b\",\"q\",\"k\",\"b\",\"n\",\"r\"],\n  [\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\",\"p\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],\n  [\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\",\"P\"],\n  [\"R\",\"N\",\"B\",\"Q\",\"K\",\"B\",\"N\",\"R\"]\n];\nrenderBoard(board);\ntext(\"Open Chess lesson 8 for the full game vs BOT\", 332, 40, \"white\", 12);"
+};
+
+if (typeof document !== "undefined" && document.getElementById("app")) {
+  const app=document.getElementById("app");
+  let state={xp:0,done:{},code:{},quiz:{},playground:{}};
+  try{const saved=JSON.parse(localStorage.getItem("codingPlatformV1")||"null");if(saved&&typeof saved==="object")state=Object.assign(state,saved);}catch(e){}
+  function save(){try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){}}
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function renderHeader(){
+    document.getElementById("xp-label").textContent=state.xp+" XP";
+    document.getElementById("level-label").textContent="Level "+levelForXp(state.xp);
+    const into=state.xp%200;
+    document.getElementById("xp-bar").style.width=(into/200*100)+"%";
+    document.getElementById("xp-bar-wrap").setAttribute("aria-valuenow",into);
+    document.getElementById("version-label").textContent=VERSION;
+  }
+  /* shared input */
+  const keys={},mouse={x:0,y:0,down:false};
+  let rafId=null,clickHandler=null,canvasDrawn=false,lastOutput="";
+  window.addEventListener("keydown",function(e){keys[e.key]=true;if(e.key.length===1)keys[e.key.toLowerCase()]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].indexOf(e.key)>=0&&document.activeElement&&document.activeElement.tagName==="CANVAS")e.preventDefault();});
+  window.addEventListener("keyup",function(e){keys[e.key]=false;if(e.key.length===1)keys[e.key.toLowerCase()]=false;});
+  function stopLoop(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}clickHandler=null;}
+  function makeHelpers(canvas,outEl){
+    const ctx=canvas.getContext("2d"),W=480,H=320;
+    function print(){const msg=Array.prototype.map.call(arguments,String).join(" ");lastOutput+=(lastOutput?"\n":"")+msg;if(outEl)outEl.textContent=lastOutput;}
+    const helpers={
+      canvas:canvas,ctx:ctx,W:W,H:H,keys:keys,mouse:mouse,PIECES:PIECES,print:print,log:print,
+      clear:function(color){canvasDrawn=true;ctx.fillStyle=color||"#111827";ctx.fillRect(0,0,W,H);},
+      rect:function(x,y,w,h,color){canvasDrawn=true;ctx.fillStyle=color||"white";ctx.fillRect(x,y,w,h);},
+      circle:function(x,y,r,color){canvasDrawn=true;ctx.fillStyle=color||"white";ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();},
+      text:function(str,x,y,color,size){canvasDrawn=true;ctx.fillStyle=color||"white";ctx.font=(size||16)+"px system-ui,sans-serif";ctx.fillText(String(str),x,y);},
+      rand:function(a,b){return Math.floor(a+Math.random()*(b-a+1));},
+      loop:function(fn){stopLoopKeepClick();const step=function(){try{fn();}catch(e){print("Error: "+e.message);return;}rafId=requestAnimationFrame(step);};rafId=requestAnimationFrame(step);},
+      onFrame:function(fn){helpers.loop(fn);},
+      onClick:function(fn){clickHandler=fn;},
+      squareFromClick:function(x,y){const c=Math.floor(x/40),r=Math.floor(y/40);return(r>=0&&r<8&&c>=0&&c<8)?{r:r,c:c}:null;},
+      renderBoard:function(board,highlights,selected){
+        canvasDrawn=true;
+        ctx.fillStyle="#111827";ctx.fillRect(0,0,W,H);
+        highlights=highlights||[];
+        for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+          ctx.fillStyle=(r+c)%2===0?"#f0d9b5":"#b58863";
+          ctx.fillRect(c*40,r*40,40,40);
+          if(selected&&selected.r===r&&selected.c===c){ctx.strokeStyle="#2563eb";ctx.lineWidth=4;ctx.strokeRect(c*40+2,r*40+2,36,36);}
+        }
+        highlights.forEach(function(m){
+          ctx.fillStyle="rgba(37,99,235,.55)";
+          ctx.beginPath();ctx.arc(m.c*40+20,m.r*40+20,board[m.r][m.c]?17:8,0,Math.PI*2);ctx.fill();
+        });
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+          const p=board[r][c];if(!p)continue;
+          const white=p===p.toUpperCase();
+          ctx.font="32px serif";
+          ctx.fillStyle=white?"#ffffff":"#111111";
+          ctx.strokeStyle=white?"#111111":"#eeeeee";ctx.lineWidth=1;
+          const glyph=PIECES[p]||p;
+          ctx.strokeText(glyph,c*40+20,r*40+21);
+          ctx.fillText(glyph,c*40+20,r*40+21);
+        }
+        ctx.textAlign="left";ctx.textBaseline="alphabetic";
+      }
+    };
+    function stopLoopKeepClick(){if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}}
+    canvas.onclick=function(e){
+      const rectBox=canvas.getBoundingClientRect();
+      mouse.x=Math.round((e.clientX-rectBox.left)*W/rectBox.width);
+      mouse.y=Math.round((e.clientY-rectBox.top)*H/rectBox.height);
+      mouse.down=true;
+      if(clickHandler){try{clickHandler();}catch(err){print("Error: "+err.message);}}
+      mouse.down=false;
+    };
+    canvas.onmousemove=function(e){
+      const rectBox=canvas.getBoundingClientRect();
+      mouse.x=Math.round((e.clientX-rectBox.left)*W/rectBox.width);
+      mouse.y=Math.round((e.clientY-rectBox.top)*H/rectBox.height);
+    };
+    return helpers;
+  }
+  function runCode(track,code,els){
+    stopLoop();canvasDrawn=false;lastOutput="";
+    if(els.output)els.output.textContent="";
+    if(track==="web"){
+      lastOutput=code;
+      els.frame.srcdoc=/<html/i.test(code)?code:"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body{font-family:system-ui,sans-serif;margin:16px}</style></head><body>"+code+"</body></html>";
+      return;
+    }
+    if(track==="python"){
+      const res=runPython(code);
+      lastOutput=res.output;
+      els.output.textContent=(res.output||"(no output)")+(res.error?"\n\nError: "+res.error:"");
+      if(res.error)lastOutput=res.output;
+      return;
+    }
+    const helpers=makeHelpers(els.canvas,els.output);
+    const names=Object.keys(helpers);
+    try{
+      const fn=new Function(names.join(","),code);
+      fn.apply(null,names.map(function(n){return helpers[n];}));
+      if(!canvasDrawn&&els.output&&!lastOutput)els.output.textContent="(ran - nothing drawn yet)";
+    }catch(e){
+      lastOutput="Error: "+e.message;
+      if(els.output)els.output.textContent=lastOutput;
+    }
+  }
+  function editorHtml(id,label){
+    return '<label for="'+id+'"><strong>'+esc(label)+'</strong></label><textarea class="editor" id="'+id+'" spellcheck="false" aria-label="'+esc(label)+'"></textarea>';
+  }
+  function wireTab(ta){
+    ta.addEventListener("keydown",function(e){
+      if(e.key==="Tab"){e.preventDefault();const s=ta.selectionStart;ta.setRangeText("  ",s,ta.selectionEnd,"end");}
+    });
+  }
+  function previewHtml(track){
+    let h="";
+    if(track==="web")h='<iframe class="preview" id="preview-frame" title="Website preview" sandbox="allow-scripts"></iframe>';
+    else if(track==="python")h='<pre class="output" id="output" aria-live="polite">Press Run to see output.</pre>';
+    else{
+      h='<canvas class="game" id="game-canvas" width="480" height="320" tabindex="0" aria-label="'+(track==="chess"?"Chess board - click or tap a piece, then a highlighted square":"Game canvas")+'"></canvas>'
+        +'<pre class="output" id="output" aria-live="polite"></pre>';
+      if(track==="game")h+='<div class="touch" aria-label="Touch controls"><div class="dpad">'
+        +'<span></span><button type="button" data-key="ArrowUp" aria-label="Up">&#8593;</button><span></span>'
+        +'<button type="button" data-key="ArrowLeft" aria-label="Left">&#8592;</button><span></span><button type="button" data-key="ArrowRight" aria-label="Right">&#8594;</button>'
+        +'<span></span><button type="button" data-key="ArrowDown" aria-label="Down">&#8595;</button><span></span></div>'
+        +'<button type="button" class="jumpbtn" data-key="ArrowUp">JUMP</button></div>'
+        +'<p class="muted">Touch: D-pad moves, JUMP jumps. Keyboard: arrows / WASD / Space.</p>';
+      if(track==="chess")h+='<p class="muted">Tap or click a white piece, then a highlighted square. The BOT replies.</p>';
+    }
+    return h;
+  }
+  function wireTouch(){
+    app.querySelectorAll("[data-key]").forEach(function(btn){
+      const k=btn.getAttribute("data-key");
+      const on=function(e){e.preventDefault();keys[k]=true;keys[" "]=k==="ArrowUp"?true:keys[" "];};
+      const off=function(e){e.preventDefault();keys[k]=false;if(k==="ArrowUp")keys[" "]=false;};
+      btn.addEventListener("pointerdown",on);btn.addEventListener("pointerup",off);
+      btn.addEventListener("pointerleave",off);btn.addEventListener("pointercancel",off);
+    });
+  }
+  function getEls(){
+    return{frame:document.getElementById("preview-frame"),output:document.getElementById("output"),canvas:document.getElementById("game-canvas")};
+  }
+  function showHome(){
+    stopLoop();renderHeader();
+    const next=LESSONS.find(function(l){return!state.done[l.id];});
+    let h='<h1>Learn to code</h1><p class="muted">32 lessons in 4 tracks. Edit real code, run it, pass the checks, earn XP. Progress saves in this browser only.</p>';
+    if(next)h+='<p><button class="primary" id="continue-btn" type="button">Continue: '+esc(next.title)+' ('+next.xp+' XP)</button></p>';
+    else h+='<p class="done">All 32 lessons finished. Nice work - try the Playground.</p>';
+    h+='<div class="grid">';
+    TRACKS.forEach(function(t){
+      const lessons=LESSONS.filter(function(l){return l.track===t.id;});
+      const done=lessons.filter(function(l){return state.done[l.id];}).length;
+      h+='<section class="card"><h2>'+esc(t.name)+'</h2><p class="muted">'+esc(t.blurb)+'</p>'
+        +'<div class="bar" role="progressbar" aria-label="'+esc(t.name)+' progress" aria-valuemin="0" aria-valuemax="8" aria-valuenow="'+done+'"><div style="width:'+(done/8*100)+'%"></div></div>'
+        +'<p class="muted">'+done+' / 8 lessons done</p><ul class="lesson-list">';
+      lessons.forEach(function(l,i){
+        h+='<li><button type="button" data-lesson="'+l.id+'"><span>'+(i+1)+'. '+esc(l.title)+'</span><span>'+(state.done[l.id]?'<span class="done">&#10003; done</span>':l.xp+' XP')+'</span></button></li>';
+      });
+      h+='</ul></section>';
+    });
+    h+='</div>';
+    app.innerHTML=h;
+    const cb=document.getElementById("continue-btn");
+    if(cb)cb.addEventListener("click",function(){showLesson(next.id);});
+    app.querySelectorAll("[data-lesson]").forEach(function(b){b.addEventListener("click",function(){showLesson(b.getAttribute("data-lesson"));});});
+    window.scrollTo(0,0);
+  }
+  function showLesson(id){
+    stopLoop();renderHeader();
+    const lesson=LESSONS.find(function(l){return l.id===id;});
+    const idx=LESSONS.indexOf(lesson);
+    const track=TRACKS.find(function(t){return t.id===lesson.track;});
+    const inTrack=LESSONS.filter(function(l){return l.track===lesson.track;});
+    const num=inTrack.indexOf(lesson)+1;
+    app.innerHTML=
+      '<p><button type="button" id="back-btn">&larr; All tracks</button></p>'
+      +'<h1>'+esc(track.name)+' '+num+': '+esc(lesson.title)+'</h1>'
+      +'<p class="muted">'+lesson.xp+' XP'+(state.done[lesson.id]?' &middot; <span class="done">&#10003; finished</span>':'')+'</p>'
+      +'<div class="teach">'+esc(lesson.teach)+'</div>'
+      +'<div class="split" style="margin-top:16px"><div>'
+      +editorHtml("code-editor","Your code")
+      +'<div class="row"><button class="primary" id="run-btn" type="button">Run</button>'
+      +'<button id="check-btn" type="button">Check</button>'
+      +'<button id="hint-btn" type="button">Hint</button>'
+      +'<button id="solution-btn" type="button">Show solution</button></div>'
+      +'<div id="hint-box" class="teach" hidden></div>'
+      +'<div id="solution-box" hidden><pre class="snippet" id="solution-pre"></pre>'
+      +'<button id="load-solution-btn" type="button">Load solution into editor</button></div>'
+      +'<div id="check-box" aria-live="polite"></div>'
+      +'</div><div><strong>Preview / output</strong><div style="margin-top:8px">'+previewHtml(lesson.track)+'</div></div></div>'
+      +'<section class="card" style="margin-top:16px"><h2>Quick quiz</h2><p>'+esc(lesson.quiz.q)+'</p><div id="quiz-box">'
+      +lesson.quiz.options.map(function(o,i){return '<button type="button" class="quiz-opt" data-quiz="'+i+'">'+esc(o)+'</button>';}).join("")
+      +'</div><p id="quiz-feedback" aria-live="polite"></p></section>'
+      +'<div class="row" style="margin-top:16px"><button class="good" id="finish-btn" type="button">'
+      +(state.done[lesson.id]?"Next lesson":"Finish lesson (+"+lesson.xp+" XP)")+'</button>'
+      +'<span id="finish-feedback" aria-live="polite"></span></div>';
+    const ta=document.getElementById("code-editor");
+    ta.value=state.code[lesson.id]!==undefined?state.code[lesson.id]:lesson.starter;
+    wireTab(ta);wireTouch();
+    ta.addEventListener("input",function(){state.code[lesson.id]=ta.value;save();});
+    document.getElementById("back-btn").addEventListener("click",showHome);
+    function doRun(){state.code[lesson.id]=ta.value;save();runCode(lesson.track,ta.value,getEls());}
+    function doCheck(){
+      doRun();
+      const results=checkLesson(lesson,ta.value,lastOutput);
+      const passed=results.filter(function(r){return r.ok;}).length;
+      document.getElementById("check-box").innerHTML='<h3>Checks: '+passed+' / '+results.length+' passed</h3><ul>'
+        +results.map(function(r){return '<li class="'+(r.ok?"check-pass":"check-fail")+'">'+(r.ok?"&#10003;":"&#10007;")+' '+esc(r.label)+(r.ok?"":" - not yet, check the hint")+'</li>';}).join("")
+        +'</ul>'+(passed===results.length?'<p class="check-pass">All checks pass. Hit Finish to earn '+lesson.xp+' XP.</p>':"");
+      return passed===results.length;
+    }
+    document.getElementById("run-btn").addEventListener("click",doRun);
+    document.getElementById("check-btn").addEventListener("click",doCheck);
+    document.getElementById("hint-btn").addEventListener("click",function(){
+      const box=document.getElementById("hint-box");box.hidden=!box.hidden;box.textContent="Hint: "+lesson.hint;
+    });
+    document.getElementById("solution-btn").addEventListener("click",function(){
+      const box=document.getElementById("solution-box");box.hidden=!box.hidden;
+      document.getElementById("solution-pre").textContent=lesson.solution;
+    });
+    document.getElementById("load-solution-btn").addEventListener("click",function(){
+      ta.value=lesson.solution;state.code[lesson.id]=ta.value;save();doRun();
+    });
+    app.querySelectorAll("[data-quiz]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        const pick=Number(btn.getAttribute("data-quiz"));
+        const fb=document.getElementById("quiz-feedback");
+        if(pick===lesson.quiz.answer){fb.innerHTML='<span class="check-pass">&#10003; Correct.</span> '+esc(lesson.quiz.explain);state.quiz[lesson.id]=true;save();}
+        else fb.innerHTML='<span class="check-fail">&#10007; Not quite.</span> '+esc(lesson.quiz.explain)+" Try again.";
+      });
+    });
+    document.getElementById("finish-btn").addEventListener("click",function(){
+      if(!state.done[lesson.id]){
+        if(!doCheck()){
+          document.getElementById("finish-feedback").innerHTML='<span class="check-fail">Pass all the checks first - see the list above.</span>';
+          return;
+        }
+        state.done[lesson.id]=true;state.xp+=lesson.xp;save();renderHeader();
+      }
+      const nextLesson=LESSONS[idx+1];
+      if(nextLesson)showLesson(nextLesson.id);else showHome();
+    });
+    doRun();
+    window.scrollTo(0,0);
+  }
+  function showPlayground(){
+    stopLoop();renderHeader();
+    let current="web";
+    app.innerHTML='<h1>Playground</h1><p class="muted">Free coding - nothing here affects XP. Code saves in this browser.</p>'
+      +'<div class="tabs" role="tablist">'+TRACKS.map(function(t){return '<button type="button" role="tab" data-tab="'+t.id+'" aria-selected="'+(t.id===current)+'">'+esc(t.name)+'</button>';}).join("")+'</div>'
+      +'<div class="split"><div>'+editorHtml("pg-editor","Playground code")
+      +'<div class="row"><button class="primary" id="pg-run" type="button">Run</button></div></div>'
+      +'<div><strong>Preview / output</strong><div id="pg-preview" style="margin-top:8px"></div></div></div>';
+    const ta=document.getElementById("pg-editor");wireTab(ta);
+    function setTab(id){
+      current=id;stopLoop();
+      app.querySelectorAll("[data-tab]").forEach(function(b){b.setAttribute("aria-selected",b.getAttribute("data-tab")===id?"true":"false");});
+      ta.value=state.playground[id]!==undefined?state.playground[id]:PLAYGROUND_STARTERS[id];
+      document.getElementById("pg-preview").innerHTML=previewHtml(id);
+      wireTouch();
+      runCode(id,ta.value,getEls());
+    }
+    ta.addEventListener("input",function(){state.playground[current]=ta.value;save();});
+    app.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("click",function(){setTab(b.getAttribute("data-tab"));});});
+    document.getElementById("pg-run").addEventListener("click",function(){state.playground[current]=ta.value;save();runCode(current,ta.value,getEls());});
+    setTab("web");
+    window.scrollTo(0,0);
+  }
+  function showCheats(){
+    stopLoop();renderHeader();
+    app.innerHTML='<h1>Cheat Sheets</h1><p class="muted">Copy a snippet, paste it into a lesson or the Playground, make it yours.</p>'
+      +CHEATS.map(function(c,i){
+        return '<section class="card" style="margin-bottom:16px"><h2>'+esc(c.title)+'</h2><pre class="snippet">'+esc(c.code)+'</pre>'
+          +'<button type="button" data-copy="'+i+'">Copy snippet</button> <span data-copy-msg="'+i+'" aria-live="polite"></span></section>';
+      }).join("");
+    app.querySelectorAll("[data-copy]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        const i=Number(btn.getAttribute("data-copy"));
+        const msg=app.querySelector('[data-copy-msg="'+i+'"]');
+        function done(){msg.textContent="Copied.";}
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(CHEATS[i].code).then(done,function(){msg.textContent="Copy failed - select the text manually.";});
+        else msg.textContent="Select the text and copy manually.";
+      });
+    });
+    window.scrollTo(0,0);
+  }
+  document.getElementById("nav-home").addEventListener("click",showHome);
+  document.getElementById("nav-playground").addEventListener("click",showPlayground);
+  document.getElementById("nav-cheats").addEventListener("click",showCheats);
+  showHome();
+}
+if (typeof window !== "undefined") window.CodingPlatform={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp};
+if (typeof module !== "undefined" && module.exports) module.exports={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp};
+</script>
+</body>
+</html>
