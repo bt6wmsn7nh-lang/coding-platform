@@ -47,7 +47,7 @@ function makeGlitchLesson(track,title,i){
       {label:"Draws on canvas",kind:"code",pattern:"rect\\("},
       {label:"Prints score",kind:"code",pattern:"print\\("}];
   }
-  return {id:"glitch-"+track+"-"+(i+1),track:track,title:"Glitch "+track+": "+title,xp:200,glitch:true,
+  return {id:"glitch-"+track+"-"+(i+1),track:track,title:"Glitch "+track+": "+title,xp:1000,glitch:true,
     teach:teach,starter:starter,solution:solution,
     hint:"Build "+title+" in small pieces: structure first, then the function/handler, then Run and check.",
     quiz:{q:"What is the best way to learn this Glitch lesson?",

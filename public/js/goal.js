@@ -36,12 +36,12 @@ function buildGoalPath(goal,lessons){
   const pickedSupport=support.slice(0,4);
   const path=[];
   pickedMain.forEach(function(l,i){
-    path.push({lessonId:l.id,title:l.title,track:l.track,xp:200,
+    path.push({lessonId:l.id,title:l.title,track:l.track,xp:1000,
       why:i===0?"Start here: the first building block for "+meta.build
         :(i===pickedMain.length-1?"Final build lesson before you publish "+meta.build
         :"Step "+(i+1)+" toward "+meta.build)});
     if(i===3)pickedSupport.forEach(function(sl){
-      path.push({lessonId:sl.id,title:sl.title,track:sl.track,xp:200,
+      path.push({lessonId:sl.id,title:sl.title,track:sl.track,xp:1000,
         why:"Support skill that makes "+meta.build+" better"});});
   });
   path.push({lessonId:null,title:"Publish "+meta.build+" as a project",track:meta.track,xp:0,

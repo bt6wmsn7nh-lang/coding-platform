@@ -1,2 +1,2 @@
 "use strict";
-LESSONS.forEach(function(l){l.xp=200;});
+LESSONS.forEach(function(l){l.xp=1000;});
