@@ -1,0 +1,54 @@
+/* Coding Platform css/responsive.css (split from style.css, order matters) */
+@media (max-width:820px){
+  .vscode{grid-template-columns:1fr}
+  .vs-explorer{max-height:300px;border-right:none;border-bottom:1px solid var(--border)}
+  .vs-explorer.vs-hidden{display:none}
+  .vs-editor-wrap{min-height:300px}
+}
+.nav-active{background:var(--accent2)!important;color:#fff!important;border-color:var(--accent2)!important;font-weight:700}
+nav button#nav-projects{background:#713f12;border-color:#facc15;color:#fde68a;font-weight:800}
+nav button#nav-projects.nav-active{background:#a16207!important;color:#fff!important}
+.section-head{margin:28px 0 12px}
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:16px 0}
+.quick-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.quick-card h3{margin:0 0 6px}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.proj-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px}
+.proj-card h3{margin:0}
+.profile-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.profile-avatar{width:84px;height:84px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;color:#0b1220;flex:none}
+.profile-avatar svg{width:46px;height:46px}
+.author-link{color:var(--accent);font-weight:700;text-decoration:none}
+.owner-shield{display:inline-flex;vertical-align:-4px;margin-left:5px;line-height:0}
+.owner-shield svg{width:19px;height:19px}
+.author-link:hover{text-decoration:underline}
+.ban-banner{border:1px solid #f87171;background:rgba(248,113,113,.14);border-radius:12px;padding:12px 14px;margin:12px 0}
+.badge.banned{background:#7f1d1d;color:#fecaca}
+.verify-banner{border:1px solid #facc15;background:rgba(250,204,21,.12);border-radius:12px;padding:12px 14px;margin:12px 0}
+.badge{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--muted)}
+.badge.hosted{color:#6ee7b7;border-color:#065f46}
+.badge.local{color:#fcd34d;border-color:#92400e}
+.proj-meta{color:var(--muted);font-size:13px}
+.publish-form{display:grid;gap:10px}
+.publish-form label{font-weight:700}
+.publish-form input,.publish-form select,.publish-form textarea{width:100%}
+.fs-btn{white-space:nowrap}
+#fs-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:100;max-width:min(560px,92vw);background:#16223c;color:var(--text);border:1px solid var(--accent);border-radius:14px;padding:14px 18px;box-shadow:0 12px 32px rgba(0,0,0,.55);text-align:center}
+#fs-toast[hidden]{display:none}
+.settings-card{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.settings-card label{font-weight:700;display:flex;gap:8px;align-items:center;cursor:pointer}
+.settings-card input[type="checkbox"]{width:20px;height:20px;accent-color:var(--accent2)}
+html:fullscreen,html:-webkit-full-screen{background:var(--bg);color:var(--text);width:100vw;height:100vh;height:100dvh;overflow:hidden}
+:fullscreen,:-webkit-full-screen{background:var(--bg);color:var(--text)}
+body.fs-on,body.fs-fill{height:100vh;height:100dvh;overflow:hidden}
+body.fs-on header,body.fs-on footer,body.fs-fill header,body.fs-fill footer{display:none}
+body.fs-on main,body.fs-fill main{max-width:none;width:100vw;height:100vh;height:100dvh;overflow:auto;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));scrollbar-width:none;-ms-overflow-style:none}
+body.fs-on main::-webkit-scrollbar,body.fs-fill main::-webkit-scrollbar{display:none;width:0;height:0}
+body.fs-on .split,body.fs-fill .split{min-height:calc(100dvh - 24px)}
+.fs-fill-target{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:900;background:var(--bg);overflow:auto;padding:12px;scrollbar-width:none}
+.fs-fill-target::-webkit-scrollbar{display:none;width:0;height:0}
+#fs-exit{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:1000;display:none;opacity:.88}
+body.fs-on #fs-exit,body.fs-fill #fs-exit{display:block}
+:fullscreen canvas.game,body.fs-on canvas.game,body.fs-fill canvas.game{width:min(96vw,1100px);max-width:none;max-height:calc(100dvh - 90px)}
+:fullscreen iframe.preview,body.fs-on iframe.preview,body.fs-fill iframe.preview{height:calc(100dvh - 130px)}
+

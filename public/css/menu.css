@@ -1,0 +1,17 @@
+/* Coding Platform css/menu.css (split from style.css, order matters) */
+/* ---- v2.16.0 hamburger (3-line) menu ---- */
+#menu-btn{flex:none;width:46px;height:46px;min-height:46px;padding:0;border-radius:12px;font-size:24px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+#menu-backdrop{position:fixed;inset:0;z-index:1190;background:rgba(2,6,16,.62)}
+#menu-backdrop[hidden],#menu-drawer[hidden]{display:none}
+#menu-drawer{position:fixed;top:0;right:0;bottom:0;z-index:1200;width:min(320px,88vw);background:#0d1526;border-left:1px solid var(--border);box-shadow:-14px 0 36px rgba(0,0,0,.6);padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 14px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+#menu-drawer .menu-head{display:flex;align-items:center;gap:10px;padding:4px 2px 12px;border-bottom:1px solid var(--border);margin-bottom:8px}
+#menu-user{font-weight:800;font-size:17px;overflow-wrap:anywhere}
+#menu-user .muted{font-weight:400;font-size:13px;display:block}
+#menu-close{margin-left:auto;flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:18px}
+#menu-drawer .menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;border:none;background:none;border-radius:12px;text-align:left;font-weight:600;color:var(--text)}
+#menu-drawer .menu-item:hover,#menu-drawer .menu-item:focus-visible{background:var(--panel2)}
+#menu-drawer .menu-item[hidden]{display:none}
+#menu-drawer .menu-sep{border-top:1px solid var(--border);margin:8px 0}
+body.fs-on #menu-btn,body.fs-fill #menu-btn,body.fs-on #menu-drawer,body.fs-fill #menu-drawer,body.fs-on #menu-backdrop,body.fs-fill #menu-backdrop{display:none}
+@media (max-width:700px){#menu-btn{width:44px;height:44px;min-height:44px}}
+

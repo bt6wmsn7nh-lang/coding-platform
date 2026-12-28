@@ -1,0 +1,30 @@
+/* Coding Platform css/goal-levelup.css (split from style.css, order matters) */
+/* ---- v2.17.0 goal path + glitch + level-up ---- */
+.goal-form{display:grid;gap:10px}.goal-form label{font-weight:700;display:grid;gap:5px}
+.goal-form select,.goal-form input{min-height:46px}
+.goal-step{display:flex;gap:10px;align-items:center;width:100%;text-align:left}
+.glitch-card{border:2px solid #22d3ee;background:linear-gradient(135deg,#0f172a,#2e1065 55%,#500724)}
+body.glitch-mode{--accent:#22d3ee}
+body.glitch-mode header{box-shadow:0 0 0 2px #e879f9,0 0 24px rgba(34,211,238,.45)}
+.glitch-title{letter-spacing:.04em;text-shadow:2px 0 #e879f9,-2px 0 #22d3ee}
+#levelup-overlay{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;
+ background:rgba(2,6,16,.72);padding:18px}
+#levelup-overlay[hidden]{display:none}
+.levelup-card{position:relative;overflow:hidden;text-align:center;background:#0d1526;border:2px solid var(--accent);
+ border-radius:22px;padding:28px 24px;max-width:420px;width:100%;animation:levelup-pop .55s ease both}
+.levelup-badge{font-size:64px;line-height:1;animation:levelup-spin 1s ease both}
+.levelup-card h2{font-size:34px;margin:8px 0}
+.levelup-bar{height:14px;border-radius:99px;background:#1e293b;overflow:hidden;margin:14px 0}
+.levelup-bar div{height:100%;background:var(--accent);animation:levelup-fill 1.1s ease both}
+.confetti{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:confetti-fall 1.6s ease-in both}
+@keyframes levelup-pop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes levelup-spin{0%{transform:rotate(-18deg) scale(.5)}100%{transform:rotate(0) scale(1)}}
+@keyframes levelup-fill{from{width:0}to{width:100%}}
+@keyframes confetti-fall{to{transform:translateY(430px) rotate(540deg);opacity:0}}
+#levelup-overlay.glitch .levelup-card{border-color:#e879f9;animation:glitch-shake .5s steps(2) 3,levelup-pop .55s ease both}
+@keyframes glitch-shake{0%{transform:translate(0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,-3px)}100%{transform:translate(0)}}
+@media (prefers-reduced-motion:reduce){
+ .levelup-card,.levelup-badge,.levelup-bar div,.confetti,#levelup-overlay.glitch .levelup-card{animation:none!important}
+ .confetti{display:none}
+}
+
