@@ -4,11 +4,11 @@
     stopLoop();renderHeader();setActiveNav("lessons");
     const lesson=findAnyLesson(id);
     if(!lesson){showHome();return;}
-    if(lesson.glitch&&!worldUnlocked(state.xp)){showNotFound();return;}
-    if(lesson.glitch&&currentWorld()!==2){state.world=2;save();renderHeader();}
+    if((lesson.world||1)>highestUnlockedWorld(state.xp)){showNotFound();return;}
+    if(currentWorld()!==(lesson.world||1)){state.world=lesson.world||1;save();renderHeader();}
     const idx=LESSONS.indexOf(lesson);
     const track=TRACKS.find(function(t){return t.id===lesson.track;});
-    const inTrack=(lesson.glitch?GLITCH_LESSONS:LESSONS).filter(function(l){return l.track===lesson.track;});
+    const inTrack=worldLessons(lesson.world||1).filter(function(l){return l.track===lesson.track;});
     const num=inTrack.indexOf(lesson)+1;
     app.innerHTML=
       '<p><button type="button" id="back-btn">&larr; All tracks</button></p>'
@@ -38,7 +38,7 @@
       +lesson.quiz.options.map(function(o,i){return '<button type="button" class="quiz-opt" data-quiz="'+i+'">'+esc(o)+'</button>';}).join("")
       +'</div><p id="quiz-feedback" aria-live="polite"></p></section>'
       +'<div class="row" style="margin-top:16px"><button class="good" id="finish-btn" type="button">'
-      +(state.done[lesson.id]?"Practice again (+1,000 XP)":"Finish lesson")+'</button>'
+      +(state.done[lesson.id]?"Practice again (0 XP)":"Finish lesson")+'</button>'
       +(state.done[lesson.id]?'<button id="next-lesson-btn" type="button">Next lesson</button>':"")
       +'<span id="finish-feedback" aria-live="polite"></span></div>';
     const ta=document.getElementById("code-editor");
@@ -118,7 +118,7 @@
       });
     });
     function goNextLesson(){
-      const list=lesson.glitch?GLITCH_LESSONS:LESSONS;
+      const list=worldLessons(lesson.world||1);
       const nextLesson=list[list.indexOf(lesson)+1];
       if(nextLesson)showLesson(nextLesson.id);else showHome();
     }
@@ -130,13 +130,13 @@
         return;
       }
       const wasDone=!!state.done[lesson.id];
-      const earned=wasDone?1000:xpForLesson(lesson,(state.help||{})[lesson.id],false);
+      const earned=xpForLesson(lesson,(state.help||{})[lesson.id],wasDone);
       const oldXp=state.xp;
       state.done[lesson.id]=true;
-      if(lesson.glitch)state.glitchXp=(state.glitchXp||0)+earned;
+      if((lesson.world||1)>=2)state.glitchXp=(state.glitchXp||0)+earned;
       state.xp+=earned;save();renderHeader();
       document.getElementById("finish-feedback").innerHTML='<span class="check-pass">+'+earned
-        +" XP"+(wasDone?" practice":"")+'</span>';
+        +" XP"+(wasDone?" practice - replays earn 0 XP, new lessons earn "+lesson.xp.toLocaleString():"")+'</span>';
       const info=levelUpInfo(oldXp,state.xp);
       if(info.leveledUp)showLevelUp(info);
       else if(!wasDone)goNextLesson();

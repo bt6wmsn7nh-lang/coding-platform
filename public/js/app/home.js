@@ -1,6 +1,6 @@
 "use strict";
 /* Coding Platform app/home.js - classic script, shared scope, load order matters (see public/index.html) */
-  let homeQuery="",selectedTrack="web",trackTouched=false;
+  let homeQuery="",selectedTrack="web",trackTouched=false,lessonShowCount=80;
   function tierName(num){return num<=8?"Beginner":num<=26?"Intermediate":num<=44?"Advanced":num<=62?"Expert":"Master";}
 
   function xpBadge(l){
@@ -13,7 +13,7 @@
       +'<span class="lesson-num">'+num+'</span>'
       +'<span class="lesson-title">'+esc(l.title)+'</span>'+xpBadge(l)+'</button></li>';
   }
-  function trackLessons(t){return LESSONS.filter(function(l){return l.track===t.id;});}
+  function trackLessons(t){return worldLessons(currentWorld()).filter(function(l){return l.track===t.id;});}
   function lessonMatches(l,q){
     return !q||(l.title+" "+l.teach).toLowerCase().indexOf(q)>=0;
   }
@@ -21,7 +21,7 @@
     const q=homeQuery.trim().toLowerCase();
     let h='<h2 class="section-head" id="lessons-heading">Lessons</h2>'
       +'<div class="lesson-search"><input type="search" id="lesson-search" '
-      +'placeholder="Search 400 lessons..." aria-label="Search lessons" value="'+esc(homeQuery)+'">'
+      +'placeholder="Search '+worldLessonCount(currentWorld()).toLocaleString()+' lessons..." aria-label="Search lessons" value="'+esc(homeQuery)+'">'
       +(q?'<button type="button" class="clear-search" data-clear-search="1">Clear</button>':"")
       +'</div>'
       +'<div class="track-tabs" role="tablist" aria-label="Lesson tracks">'
@@ -47,7 +47,7 @@
         return '<section class="tier-group"><div class="tier-head-row"><h4>'+esc(t.name)
           +'</h4><span class="muted">'+visible.length+' match'+(visible.length===1?"":"es")
           +'</span></div><ul class="lesson-grid">'
-          +visible.map(function(l){return lessonRow(l,lessons.indexOf(l)+1);}).join("")
+          +visible.slice(0,100).map(function(l){return lessonRow(l,lessons.indexOf(l)+1);}).join("")+(visible.length>100?'<li class="muted">Showing first 100 matches - keep typing to narrow it down.</li>':"")
           +'</ul></section>';
       }).join("");
       h+='<section class="lesson-panel"><p class="search-count"><strong>'+total
@@ -71,7 +71,10 @@
       +'aria-valuemin="0" aria-valuemax="'+lessons.length+'" aria-valuenow="'+done+'">'
       +'<div style="width:'+(done/lessons.length*100)+'%"></div></div>'
       +'<p class="muted">'+done+' / '+lessons.length+' lessons done</p>';
-    [[1,8],[9,26],[27,44],[45,62],[63,80]].forEach(function(range){
+    const ranges=[[1,8],[9,26],[27,44],[45,62],[63,80]];
+    for(let start=81;start<=Math.min(lessonShowCount,lessons.length);start+=80)
+      ranges.push([start,Math.min(start+79,lessons.length)]);
+    ranges.forEach(function(range){
       const slice=lessons.slice(range[0]-1,range[1]);
       const tierDone=slice.filter(function(l){return state.done[l.id];}).length;
       h+='<section class="tier-group"><div class="tier-head-row"><h4>'+tierName(range[0])
@@ -81,6 +84,16 @@
         +slice.map(function(l,i){return lessonRow(l,range[0]+i);}).join("")
         +'</ul></section>';
     });
+    if(lessons.length>lessonShowCount)h+='<p><button type="button" data-show-more-lessons="1">Show more lessons ('
+      +(lessons.length-lessonShowCount).toLocaleString()+' more in this track)</button></p>';
+    if(lessons.length>lessonShowCount)h+='<p><button type="button" data-show-more-lessons="1">Show more lessons ('
+      +(lessons.length-lessonShowCount).toLocaleString()+' more in this track)</button></p>';
+    if(lessons.length>lessonShowCount)h+='<p><button type="button" data-show-more-lessons="1">Show more lessons ('
+      +(lessons.length-lessonShowCount).toLocaleString()+' more in this track)</button></p>';
+    if(lessons.length>lessonShowCount)h+='<p><button type="button" data-show-more-lessons="1">Show more lessons ('
+      +(lessons.length-lessonShowCount).toLocaleString()+' more in this track)</button></p>';
+    if(lessons.length>lessonShowCount)h+='<p><button type="button" data-show-more-lessons="1">Show more lessons ('
+      +(lessons.length-lessonShowCount).toLocaleString()+' more in this track)</button></p>';
     return h+'</section>';
   }
   function goalHomeHtml(){
@@ -138,29 +151,17 @@
       b.addEventListener("click",function(){goNav("projects");});});
   }
   function glitchHomeHtml(){
-    if(currentWorld()!==2)return "";
-    const done=GLITCH_LESSONS.filter(function(l){return state.done[l.id];}).length;
-    let h='<section class="card glitch-card" id="world2-section"><h2 class="glitch-title">WORLD 2</h2>';
-    h+='<p>200 new lessons appeared here. '+done+' / 200 done &middot; '
-      +(state.glitchXp||0).toLocaleString()+' Glitch XP.</p>'
-      +'<div class="grid">'+TRACKS.map(function(t){
-        const lessons=GLITCH_LESSONS.filter(function(l){return l.track===t.id;});
-        const d=lessons.filter(function(l){return state.done[l.id];}).length;
-        return '<section class="card"><h3>'+esc(t.name)+' World 2</h3><p class="muted">'+d+' / 40 done</p>'
-          +'<ul class="lesson-list">'+lessons.map(function(l,i){
-            return '<li><button type="button" data-glitch-lesson="'+l.id+'"><span>'+(i+1)+'. '+esc(l.title)
-              +'</span><span>'+(state.done[l.id]?'<span class="xp-badge done-badge">&#10003; done</span>':'<span class="xp-badge">1,000 XP</span>')+'</span></button></li>';
-          }).join("")+'</ul></section>';
-      }).join("")+'</div></section>';
-    return h;
+    const w=currentWorld();if(w<2)return "";
+    const lessons=worldLessons(w);
+    const done=lessons.filter(function(l){return state.done[l.id];}).length;
+    return '<section class="card glitch-card" id="world2-section"><h2 class="glitch-title">WORLD '+w+'</h2>'
+      +'<p>'+lessons.length.toLocaleString()+' lessons here, '+xpForWorld(w).toLocaleString()
+      +' XP each. '+done.toLocaleString()+' / '+lessons.length.toLocaleString()+' done.</p></section>';
   }
-  function wireGlitchHome(){
-    app.querySelectorAll("[data-glitch-lesson]").forEach(function(b){
-      b.addEventListener("click",function(){showLesson(b.getAttribute("data-glitch-lesson"));});});
-  }
+  function wireGlitchHome(){}
   function showLevelUp(info){
-    if(info.world2&&!state.world2Seen){
-      playWorldTransform(function(){showLevelUp(Object.assign({},info,{world2:false,glitch:true}));});
+    if(info.newWorld&&(state.worldsSeen||[]).indexOf(info.newWorld)<0){
+      playWorldTransform(function(){showLevelUp(Object.assign({},info,{newWorld:0,world2:false,glitch:true}));},info.newWorld);
       return;
     }
     playUiSound("levelup");
@@ -170,10 +171,10 @@
     overlay.classList.toggle("glitch",!!info.glitch);
     document.getElementById("levelup-badge").innerHTML=info.glitch?"&#128126;":"&#11088;";
     document.getElementById("levelup-title").textContent=info.glitch&&info.to>=100
-      ?"LEVEL 100 - WORLD 2!":"Level "+info.to+"!";
+      ?"LEVEL "+info.to+" - WORLD "+highestUnlockedWorld(state.xp)+"!":"Level "+info.to+"!";
     document.getElementById("levelup-text").textContent="You leveled up from Level "+info.from
       +" to Level "+info.to+". "+xpIntoLevel(state.xp).toLocaleString()+" / 30,000 XP into this level."
-      +(info.glitch?" The site glitched into World 2 - 200 new lessons are here. Use the World 1 / World 2 switcher up top to go back.":"");
+      +(info.glitch?" The site transformed into World "+highestUnlockedWorld(state.xp)+" - new lessons are here at "+xpForWorld(highestUnlockedWorld(state.xp)).toLocaleString()+" XP each. Use the world switcher up top to go back.":"");
     const card=document.getElementById("levelup-card");
     card.querySelectorAll(".confetti").forEach(function(c){c.remove();});
     if(!reduced){
@@ -194,28 +195,30 @@
   }
   function showHome(){
     stopLoop();renderHeader();setActiveNav("home");
-    const totalXp=LESSONS.reduce(function(a,l){return a+l.xp;},0);
-    const next=(currentWorld()===2?GLITCH_LESSONS:LESSONS).find(function(l){return!state.done[l.id];});
+    const totalXp=worldXpTotal(currentWorld());
+    const next=worldLessons(currentWorld()).find(function(l){return!state.done[l.id];});
     if(!trackTouched&&typeof currentSiteConfig!=="undefined"&&currentSiteConfig.featuredTrack)
       selectedTrack=currentSiteConfig.featuredTrack;
     const heroText=(typeof currentSiteConfig!=="undefined"&&currentSiteConfig.heroText)?currentSiteConfig.heroText:"";
     let h='<div class="home-hero">'+logoSvg()+'<div><h1>'+(currentWorld()===2?'World 2':'Learn to code')+'</h1>'
       +(heroText?'<p style="margin:4px 0 0"><strong>'+esc(heroText)+'</strong></p>':"")
-      +'<p class="muted" style="margin:4px 0 0">'+(currentWorld()===2?GLITCH_LESSONS.length:LESSONS.length)+' lessons in '+TRACKS.length+' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone. Log in to save progress on the server and keep it on any device.</p></div></div>'
-      +'<p class="card"><strong>Level 100 goal:</strong> each lesson is <strong>1,000 XP</strong> and each level is <strong>30,000 XP</strong> ('
+      +'<p class="muted" style="margin:4px 0 0">'+worldLessonCount(currentWorld()).toLocaleString()+' lessons in '+TRACKS.length+' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone. Log in to save progress on the server and keep it on any device.</p></div></div>'
+      +'<p class="card"><strong>'+worldName(currentWorld())+':</strong> each new lesson is <strong>'
+      +xpForWorld(currentWorld()).toLocaleString()+' XP</strong> and each level is <strong>30,000 XP</strong> ('
       +xpIntoLevel(state.xp).toLocaleString()+' / 30,000 XP into Level '+levelForXp(state.xp)+'). '
-      +'All 400 lessons = '+totalXp.toLocaleString()+' XP; Level 100 needs 2,970,000 XP. '
-      +'Replay finished lessons for practice XP (+1,000 each) - it is a long grind, honestly.</p>';
+      +'There are '+worldLessonCount(currentWorld()).toLocaleString()+' lessons here ('
+      +totalXp.toLocaleString()+' XP in total), so you never have to replay a lesson to keep leveling - '
+      +'practice replays earn 0 XP. Peeking at a solution first earns half XP.</p>';
     if(next)h+='<p><button class="primary" id="continue-btn" type="button">Continue: '+esc(next.title)+' ('+next.xp.toLocaleString()+' XP)</button></p>';
-    else h+='<p class="done">All '+LESSONS.length+' lessons finished. Nice work - try the Playground.</p>';
-    h+=currentWorld()===2?glitchHomeHtml():goalHomeHtml();
+    else h+='<p class="done">All '+worldLessonCount(currentWorld()).toLocaleString()+' lessons here finished. Nice work - try the Playground.</p>';
+    h+=currentWorld()>=2?glitchHomeHtml():goalHomeHtml();
     h+='<h2 class="section-head">Start here</h2><div class="quick-grid">'
-      +'<section class="quick-card"><h3>1. Learn</h3><p class="muted">400 step-by-step lessons in 5 tracks, code in every lesson.</p><button type="button" data-nav-go="lessons">Go to Lessons</button></section>'
+      +'<section class="quick-card"><h3>1. Learn</h3><p class="muted">Step-by-step lessons in 5 tracks, code in every lesson - new ones keep coming as you level.</p><button type="button" data-nav-go="lessons">Go to Lessons</button></section>'
       +'<section class="quick-card"><h3>2. Build</h3><p class="muted">Free-code in the Playground, or use the VS Code-style Files workspace.</p><button type="button" data-nav-go="playground">Playground</button> <button type="button" data-nav-go="files">Files</button></section>'
       +'<section class="quick-card"><h3>3. Host &amp; share</h3><p class="muted">Publish a project you made so everyone can open, run and remix it. You need a free account to host.</p><button type="button" data-nav-go="projects">&#9733; Projects</button> <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener"><button type="button">CodeQuest Discord</button></a></section>'
       +'<section class="quick-card"><h3>4. Play</h3><p class="muted">Latest projects people have made.</p><div id="latest-projects">'+latestProjectsHtml()+'</div></section>'
       +'</div>';
-    if(currentWorld()===1){h+=lessonsHtml();}
+    h+=lessonsHtml();
     app.innerHTML=h;
     const cb=document.getElementById("continue-btn");
     if(cb)cb.addEventListener("click",function(){showLesson(next.id);});
@@ -223,6 +226,8 @@
       b.addEventListener("click",function(){goNav(b.getAttribute("data-nav-go"));});
     });
     wireGoalHome();wireGlitchHome();
+    app.querySelectorAll("[data-show-more-lessons]").forEach(function(b){
+      b.addEventListener("click",function(){lessonShowCount+=160;showHome();});});
     wireProjectCards(app);
     fetchHostedProjects().then(function(res){
       const el=document.getElementById("latest-projects");

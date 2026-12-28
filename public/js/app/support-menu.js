@@ -81,7 +81,7 @@
       keyEl.value="";keyMsg.textContent="Key removed. Built-in helper only.";
     });
     function askAi(saved,question){
-      const system="You are the support helper for Coding Platform (CodeQuest): 400 free lessons (Websites, Python, Game Dev, Chess, 3D Games), 1,000 XP per lesson, 30,000 XP per level, projects with own links, login saves progress, profiles with picture upload, settings for light/dark/device layout, /status page, everything free. Answer coding and site questions briefly and kindly for a beginner, with a short example when it helps. Never ask for passwords or API keys, and never reveal admin routes or PINs.";
+      const system="You are the support helper for Coding Platform (CodeQuest): 400 free lessons (Websites, Python, Game Dev, Chess, 3D Games), 30,000 XP per level, lessons pay 1,000 XP times the world number (World 1 = 1,000), replays earn 0 XP, a new world unlocks every 100 levels with enough generated lessons to cross it without replaying, projects with own links, login saves progress, profiles with picture upload, settings for light/dark/device layout, /status page, everything free. Answer coding and site questions briefly and kindly for a beginner, with a short example when it helps. Never ask for passwords or API keys, and never reveal admin routes or PINs.";
       if(saved.provider==="gemini"){
         return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(saved.key),{
           method:"POST",headers:{"Content-Type":"application/json"},
@@ -209,6 +209,7 @@
         const action=item.getAttribute("data-menu-item");
         setMenu(false);
         if(action==="profile")openMyProfileOrAccount();
+        else if(action==="members")goNav("members");
         else if(action==="settings")goNav("settings");
         else if(action==="login")goNav("account");
         else if(action==="status")goNav("status");

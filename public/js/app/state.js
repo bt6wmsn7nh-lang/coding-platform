@@ -1,8 +1,9 @@
 "use strict";
 /* Coding Platform app/state.js - classic script, shared scope, load order matters (see public/index.html) */
   const app=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("app"):null;
-  let state={xp:0,glitchXp:0,world:1,world2Seen:false,goal:null,done:{},code:{},quiz:{},help:{},playground:{},files:null,projectsLocal:[],projectOwners:{},likedProjects:{},reportedProjects:{},reportedProfiles:{},authorName:"",avatar:"",avatarUpdatedAt:0};
+  let state={xp:0,glitchXp:0,world:1,world2Seen:false,worldsSeen:[1],worldsSeen:[1],worldsSeen:[1],worldsSeen:[1],worldsSeen:[1],goal:null,done:{},code:{},quiz:{},help:{},playground:{},files:null,projectsLocal:[],projectOwners:{},likedProjects:{},reportedProjects:{},reportedProfiles:{},authorName:"",avatar:"",avatarUpdatedAt:0,friendsLocal:[],collabsLocal:[],codeRequestsLocal:[]};
   try{const saved=JSON.parse(localStorage.getItem("codingPlatformV1")||"null");if(saved&&typeof saved==="object")state=Object.assign(state,saved);}catch(e){}
+  if(state.world2Seen&&(!Array.isArray(state.worldsSeen)||state.worldsSeen.indexOf(2)<0))state.worldsSeen=[1,2];
   function save(){try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){} if(typeof queueCloudSync==="function")queueCloudSync();}
   function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function copyText(text,msgEl){

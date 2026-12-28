@@ -2,17 +2,21 @@
 /* Coding Platform app/world-header.js - classic script, shared scope, load order matters (see public/index.html) */
   function currentWorld(){return normalizeWorld(state.world,state.xp);}
   let worldTransforming=false;
-  function playWorldTransform(done){
+  function playWorldTransform(done,world){
+    world=Math.max(2,Math.floor(world)||highestUnlockedWorld(state.xp));
     if(worldTransforming)return;
     worldTransforming=true;
     const overlay=document.getElementById("world-transform");
     const reduced=(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)
       ||(typeof loadSettings==="function"&&loadSettings().reduceMotion);
     if(document.body&&document.body.classList)document.body.classList.add("world-transforming");
-    if(overlay)overlay.hidden=false;
+    const wt=document.getElementById("wt-title"),ws2=document.getElementById("wt-sub");
+    if(wt)wt.textContent="WORLD "+world;
+    if(ws2)ws2.textContent=worldLessonCount(world).toLocaleString()+" NEW LESSONS \u00b7 "+xpForWorld(world).toLocaleString()+" XP EACH";
+    if(overlay){overlay.hidden=false;overlay.setAttribute("aria-label","World "+world+" unlocked");}
     playUiSound("levelup");
     setTimeout(function(){
-      state.world=2;state.world2Seen=true;save();
+      state.world=world;if(world===2)state.world2Seen=true;state.worldsSeen=Array.from(new Set([].concat(state.worldsSeen||[1],world)));save();
       if(document.body&&document.body.classList)document.body.classList.remove("world-transforming");
       if(overlay)overlay.hidden=true;
       worldTransforming=false;
@@ -21,10 +25,12 @@
     },reduced?350:2400);
   }
   function maybeTransformWorld(){
-    if(worldUnlocked(state.xp)&&!state.world2Seen&&!worldTransforming)playWorldTransform();
+    const top=highestUnlockedWorld(state.xp);
+    const seen=state.worldsSeen||(state.world2Seen?[1,2]:[1]);
+    if(top>=2&&seen.indexOf(top)<0&&!worldTransforming)playWorldTransform(null,top);
   }
   function setWorld(world){
-    if(!worldUnlocked(state.xp))return;
+    if(Number(world)>highestUnlockedWorld(state.xp))return;
     state.world=normalizeWorld(world,state.xp);save();
     pushHash("#/world/"+state.world);
     showHome();window.scrollTo(0,0);
@@ -32,14 +38,24 @@
   function renderHeader(){
     document.getElementById("xp-label").textContent=state.xp.toLocaleString()+" / 30,000 XP";
     document.getElementById("level-label").textContent="Level "+levelForXp(state.xp)
-      +(worldUnlocked(state.xp)?" \u00b7 "+worldName(currentWorld()):"");
+      +(highestUnlockedWorld(state.xp)>=2?" \u00b7 "+worldName(currentWorld()):"");
     const into=xpIntoLevel(state.xp);
     document.getElementById("xp-bar").style.width=(into/XP_PER_LEVEL*100)+"%";
     if(document.body&&document.body.classList){
-      document.body.classList.toggle("glitch-mode",currentWorld()===2);
-      document.body.classList.toggle("world-2",currentWorld()===2);}
+      document.body.classList.toggle("glitch-mode",currentWorld()>=2);
+      document.body.classList.toggle("world-2",currentWorld()>=2);
+      document.body.setAttribute("data-world",String(currentWorld()));}
     const ws=document.getElementById("world-switcher");
-    if(ws){ws.hidden=!worldUnlocked(state.xp);
+    if(ws){const top=highestUnlockedWorld(state.xp);
+      ws.hidden=top<2;
+      if(top>=2&&ws.getAttribute("data-built")!==String(top)){
+        ws.setAttribute("data-built",String(top));
+        let btns="";
+        for(let w=1;w<=top;w++)btns+='<button type="button" data-world="'+w+'">World '+w+'</button>';
+        ws.innerHTML=btns;
+        (ws.querySelectorAll?ws.querySelectorAll("[data-world]"):[]).forEach(function(b){
+          b.addEventListener("click",function(){setWorld(Number(b.getAttribute("data-world")));});});
+      }
       (ws.querySelectorAll?ws.querySelectorAll("[data-world]"):[]).forEach(function(b){
         const on=Number(b.getAttribute("data-world"))===currentWorld();
         b.classList.toggle("world-active",on);b.setAttribute("aria-pressed",on?"true":"false");});}
