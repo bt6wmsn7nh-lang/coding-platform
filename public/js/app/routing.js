@@ -6,6 +6,7 @@
     if(route.name==="project")return openProjectFromHash();
     if(route.name==="adminpanel"){showAdminPanel();return true;}
     if(route.name==="user"){showProfile(route.username);return true;}
+    if(route.name==="account-recovery"){showAccountRecovery();return true;}
     if(route.name==="world"){
       if(route.world===2&&!worldUnlocked(state.xp)){showNotFound();return true;}
       state.world=normalizeWorld(route.world,state.xp);save();showHome();return true;}

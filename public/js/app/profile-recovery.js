@@ -171,6 +171,39 @@
     document.getElementById("profile-signup").addEventListener("click",function(){pushHash("#/account");showAccount();});
     window.scrollTo(0,0);
   }
+  function showAccountRecovery(){
+    stopLoop();renderHeader();setActiveNav("account");
+    if(!auth){
+      app.innerHTML='<h1>Recovery info</h1><section class="card">'
+        +'<p class="muted">Log in first to add or change your private recovery info.</p>'
+        +'<div class="row"><a href="#/account">Log in / Sign up</a></div></section>';
+      window.scrollTo(0,0);return;
+    }
+    app.innerHTML='<h1>Recovery info</h1>'
+      +'<p class="muted">Private - never shown on your profile. Only used to recover your account if you get locked out.</p>'
+      +'<section class="card"><div class="publish-form">'
+      +'<p>Account created: <strong>'+esc(formatAccountDate((cloudUser&&cloudUser.createdAt)||Date.now()))+'</strong> <span class="muted">(remember this date - account recovery asks for it)</span></p>'
+      +'<label>Full name (private) <input type="text" id="rec-fullname" maxlength="80" autocomplete="name" value="'+esc((cloudUser&&cloudUser.fullName)||"")+'"></label>'
+      +'<label>Birthday (private) <input type="date" id="rec-birthday" autocomplete="bday" value="'+esc((cloudUser&&cloudUser.birthday)||"")+'"></label>'
+      +'<div class="row"><button class="primary" type="button" id="rec-save">Save recovery info</button>'
+      +'<a href="#/account">Back to account</a></div>'
+      +'<p id="rec-msg" aria-live="polite"></p></div></section>';
+    document.getElementById("rec-save").addEventListener("click",function(){
+      const msg=document.getElementById("rec-msg");
+      const fnCheck=validateFullName(document.getElementById("rec-fullname").value);
+      const bdCheck=validateBirthday(document.getElementById("rec-birthday").value);
+      if(!fnCheck.ok||!bdCheck.ok){
+        msg.innerHTML='<span class="check-fail">'
+          +esc([fnCheck.ok?"":fnCheck.error,bdCheck.ok?"":bdCheck.error].filter(Boolean).join(" "))+'</span>';
+        return;
+      }
+      if(!cloudUser)cloudUser={};
+      cloudUser.fullName=fnCheck.clean;cloudUser.birthday=bdCheck.clean;
+      msg.textContent="Saving...";
+      syncProgress().then(function(){msg.textContent="Recovery info saved.";});
+    });
+    window.scrollTo(0,0);
+  }
   function showRecover(){
     stopLoop();renderHeader();setActiveNav("account");
     app.innerHTML='<h1>Recover your account</h1>'

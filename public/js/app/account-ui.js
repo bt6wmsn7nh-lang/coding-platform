@@ -269,10 +269,7 @@
         +'<section class="card">'
         +'<p>'+authorLinkHtml(myName,false)+' &middot; '+esc(auth.email)+'</p>'
         +'<p class="muted">Level '+levelForXp(state.xp)+' &middot; '+state.xp+' XP &middot; '+done+' lessons done. Progress saves to the server and follows you to any device.</p>'
-        +'<p>Account created: <strong>'+esc(formatAccountDate((cloudUser&&cloudUser.createdAt)||Date.now()))+'</strong> <span class="muted">(remember this date - account recovery asks for it)</span></p>'
-        +((cloudUser&&cloudUser.fullName)?'':'<div class="verify-banner"><strong>Add your recovery info.</strong><p class="muted">Full name and birthday are private (never on your profile) and are used only to recover your account.</p></div>')
-        +'<label>Full name (private, recovery only) <input type="text" id="acct-fullname" maxlength="80" autocomplete="name" value="'+esc((cloudUser&&cloudUser.fullName)||"")+'"></label>'
-        +'<label>Birthday (private, recovery only) <input type="date" id="acct-birthday" value="'+esc((cloudUser&&cloudUser.birthday)||"")+'"></label>'
+        +'<p>Account created: <strong>'+esc(formatAccountDate((cloudUser&&cloudUser.createdAt)||Date.now()))+'</strong></p>'
         +'<p><a class="author-link" href="'+profileHash(myName)+'">View your profile: '+esc(profileHash(myName))+'</a></p>'
         +'<p id="sync-msg" aria-live="polite">'+esc(syncMsg)+'</p>'
         +'<label>Username <input type="text" id="acct-username" maxlength="30" value="'+esc(myName==="Coder"?"":myName)+'"></label>'
@@ -289,7 +286,7 @@
         +'</select></label>'
         +'<div class="row"><button class="primary" type="button" id="acct-save">Save profile + sync now</button>'
         +'<button type="button" id="acct-logout">Log out</button></div>'
-        +'<p class="muted"><a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a></p></section>';
+        +'<p class="muted"><a href="#/account/recovery">Recovery info</a> &middot; <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a></p></section>';
       const rv=document.getElementById("acct-resend-verify");
       if(rv)rv.addEventListener("click",function(){sendVerificationEmail(document.getElementById("verify-msg"));});
       const cv=document.getElementById("acct-check-verify");
@@ -312,14 +309,6 @@
             +esc([nameCheck.ok?"":nameCheck.message,bioCheck.ok?"":bioCheck.error].filter(Boolean).join(" "))+'</span>';
           return;
         }
-        const fnCheck=validateFullName(document.getElementById("acct-fullname").value);
-        const bdCheck=validateBirthday(document.getElementById("acct-birthday").value);
-        if(!fnCheck.ok||!bdCheck.ok){
-          document.getElementById("sync-msg").innerHTML='<span class="check-fail">'
-            +esc([fnCheck.ok?"":fnCheck.error,bdCheck.ok?"":bdCheck.error].filter(Boolean).join(" "))+'</span>';
-          return;
-        }
-        cloudUser.fullName=fnCheck.clean;cloudUser.birthday=bdCheck.clean;
         if(/^[A-Za-z0-9_-]{2,30}$/.test(name)){state.authorName=name;cloudUser.username=name;}
         cloudUser.bio=bioCheck.clean;
         cloudUser.color=document.getElementById("acct-color").value;

@@ -31,6 +31,7 @@
     else if(name==="playground")showPlayground();
     else if(name==="cheats")showCheats();
     else if(name==="account")showAccount();
+    else if(name==="account-recovery")showAccountRecovery();
     else if(name==="recover")showRecover();
     else if(name==="status")showStatus();
     else if(name==="settings")showSettings();
