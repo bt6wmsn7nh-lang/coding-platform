@@ -76,11 +76,87 @@
     document.getElementById("admin-pin-go").addEventListener("click",attempt);
     if(input)input.addEventListener("keydown",function(e){if(e.key==="Enter")attempt();});
   }
+
+  let adminThemeSaved=null,adminThemePreview=null;
+  function adminThemeHtml(){
+    if(!isOwnerUsername(myUsername()))
+      return '<section class="card" style="margin-top:16px"><h2>Site theme</h2>'
+        +'<p class="muted">Only the owner (Codequest) can change the site theme.</p></section>';
+    adminThemeSaved=currentSiteTheme;adminThemePreview=null;
+    const groups=["Default","Season","Holiday"];
+    let h='<section class="card" style="margin-top:16px"><h2>Site theme</h2>'
+      +'<p class="muted">Pick a holiday or season theme for the whole site. '
+      +'Clicking one previews it right away - then Apply to keep it for everyone, '
+      +'or Cancel to go back. Normal turns decorations off.</p>';
+    groups.forEach(function(g){
+      h+='<h3>'+g+(g==="Default"?"":"s")+'</h3><div class="theme-grid">'
+        +SITE_THEMES.filter(function(t){return t.group===g;}).map(function(t){
+          const vars=t.dark||{bg:"#0b1220",accent:"#38bdf8",accent2:"#2563eb"};
+          return '<button type="button" class="theme-pick" data-theme-pick="'+t.id+'" '
+            +'aria-pressed="'+(currentSiteTheme===t.id)+'">'
+            +'<span class="theme-icon" aria-hidden="true">'+t.icon+'</span>'
+            +'<span class="theme-name">'+esc(t.name)+'</span>'
+            +'<span class="theme-swatches" aria-hidden="true"><i style="background:'+vars.bg
+            +'"></i><i style="background:'+vars.accent+'"></i><i style="background:'
+            +vars.accent2+'"></i></span>'
+            +(currentSiteTheme===t.id?'<span class="theme-current">&#10003; current</span>':"")
+            +'</button>';
+        }).join("")+'</div>';
+    });
+    h+='<div class="row"><button type="button" class="primary" id="theme-apply" disabled>'
+      +'Apply theme for everyone</button>'
+      +'<button type="button" id="theme-cancel" disabled>Cancel preview</button></div>'
+      +'<p id="theme-msg" aria-live="polite"></p></section>';
+    return h;
+  }
+  function wireAdminTheme(){
+    const applyBtn=document.getElementById("theme-apply");
+    if(!applyBtn)return;
+    const cancelBtn=document.getElementById("theme-cancel");
+    const msg=document.getElementById("theme-msg");
+    app.querySelectorAll("[data-theme-pick]").forEach(function(b){
+      b.addEventListener("click",function(){
+        adminThemePreview=b.getAttribute("data-theme-pick");
+        applySiteTheme(adminThemePreview,false);
+        app.querySelectorAll("[data-theme-pick]").forEach(function(x){
+          x.setAttribute("aria-pressed",String(x===b));});
+        applyBtn.disabled=false;cancelBtn.disabled=false;
+        msg.textContent="Previewing "+siteThemeById(adminThemePreview).name
+          +" - Apply to keep it, or Cancel to go back.";
+      });
+    });
+    cancelBtn.addEventListener("click",function(){
+      applySiteTheme(adminThemeSaved||"normal",false);
+      adminThemePreview=null;renderAdminPanel();
+    });
+    applyBtn.addEventListener("click",function(){
+      const id=adminThemePreview||currentSiteTheme;
+      applySiteTheme(id,true);
+      adminThemeSaved=id;adminThemePreview=null;
+      applyBtn.disabled=true;cancelBtn.disabled=true;
+      msg.textContent="Saving "+siteThemeById(id).name+" for everyone...";
+      cloudFetch("/codingStatus/public?updateMask.fieldPaths=siteTheme"
+          +"&updateMask.fieldPaths=themeUpdatedAt",
+          {method:"PATCH",headers:{"Content-Type":"application/json"},
+           body:JSON.stringify(encodeSiteThemeDoc(id))})
+        .then(function(){
+          msg.textContent=siteThemeById(id).name
+            +" theme is live for everyone. Visitors get it on their next page load.";
+        })
+        .catch(function(e){
+          msg.textContent=siteThemeById(id).name+" theme is applied on this device, "
+            +"but the server save failed ("+((e&&e.message)||e)+"). Other visitors "
+            +"will not see it yet - publish the updated Firestore rules and make sure "
+            +"your codingAdmins doc exists, then Apply again.";
+        });
+    });
+  }
   function renderAdminPanel(){
     document.title="Admin - Coding Platform";
     app.innerHTML='<h1>Admin panel</h1>'
       +'<p class="muted">Hidden page, owner/admin only. The hidden link and PIN are extra locks - '
       +'real protection is your account + server rules.</p>'
+      +adminThemeHtml()
       +'<div class="quick-grid" id="admin-counts"><section class="quick-card"><h3>Loading</h3><p>...</p></section></div>'
       +'<section class="card" style="margin-top:16px"><h2>Users</h2>'
       +'<div class="publish-form"><label>Search username '
@@ -160,6 +236,7 @@
             .catch(function(e){m.textContent="Failed ("+(e&&e.message||e)+"). Admin project delete needs the rules update published.";});
         });});
     }
+    wireAdminTheme();
     const search=document.getElementById("admin-user-search");
     if(search)search.addEventListener("input",drawUsers);
     const aggP=fsFetch("/codingStatus/public").then(function(doc){

@@ -5,25 +5,91 @@
     const color=PROFILE_COLORS.indexOf(profile.color)>=0?profile.color:avatarColor(name);
     const badges=profileBadges(profile);
     const joined=profile.joinedAt?new Date(profile.joinedAt).toLocaleDateString():"";
-    return '<section class="card"><div class="profile-head">'
-      +'<div class="profile-avatar" style="background:'+esc(color)+'" aria-hidden="true">'+esc(name.charAt(0).toUpperCase())+'</div>'
-      +'<div><h1 style="margin:0">'+usernameHtml(name)+'</h1>'
-      +'<p class="muted" style="margin:4px 0">Level '+levelForXp(profile.xp||0)+' &middot; '+(profile.xp||0)+' XP &middot; '
-      +(profile.lessonsDone||0)+' lessons done'+(joined?' &middot; joined '+esc(joined):"")+'</p>'
-      +(profile.banned?'<p><span class="badge banned">Banned</span></p><p class="muted">This account is banned for breaking the rules.</p>'
-        :(profile.bio?'<p>'+esc(profile.bio)+'</p>':'<p class="muted">No bio yet.</p>'))
-      +(badges.length?'<p>'+badges.map(function(b){return '<span class="badge">'+esc(b)+'</span>';}).join(" ")+'</p>':"")
-      +'<p class="proj-link">Profile link: <a href="'+profileHash(name)+'">'+esc((typeof location!=="undefined"?location.href.split("#")[0]:"")+profileHash(name))+'</a></p>'
-      +(isMe?'<div class="row"><button type="button" id="profile-edit">Edit profile / account</button>'
+    const xp=profile.xp||0,level=levelForXp(xp),into=xpIntoLevel(xp);
+    const lessonsDone=profile.lessonsDone||0;
+    const owner=isOwnerUsername(name);
+    const avatar=validateAvatarDataUrl(profile.avatar).clean;
+    const badgeIcons={"Verified email":"\u2713","First lesson":"\u25b6","50 lessons":"\u2605",
+      "200 lessons":"\u2605\u2605","All 400 lessons":"\u2605\u2605\u2605",
+      "Level 10+":"\u25b2","Level 50+":"\u25b2\u25b2","Level 100":"\u2605\u2605\u2605",
+      "Project host":"\u25c6","5 projects hosted":"\u25c6\u25c6"};
+    function stat(value,label){
+      return '<div class="profile-stat"><strong>'+value+'</strong><span>'+label+'</span></div>';
+    }
+    let h='<section class="card profile-card" style="--profile-color:'+esc(color)+'">'
+      +'<div class="profile-banner'+(owner?" owner":"")+(profile.banned?" banned-banner-art":"")
+      +'" aria-hidden="true"></div>'
+      +'<div class="profile-body"><div class="profile-top">'
+      +'<div class="profile-avatar-wrap">'
+      +(avatar?'<img class="profile-avatar" src="'+avatar+'" alt="'+esc(name)+' profile picture">'
+              :'<div class="profile-avatar" style="background:'+esc(color)+'" aria-hidden="true">'
+               +esc(name.charAt(0).toUpperCase())+'</div>')
+      +'<span class="profile-level-chip">Lv '+level+'</span></div>'
+      +'<div class="profile-id"><h1>'+usernameHtml(name)+'</h1>'
+      +'<p class="profile-sub"><span>@'+esc(name)+'</span>'
+      +(owner?'<span class="owner-pill">Owner</span>':"")
+      +(profile.emailVerified?'<span class="verified-pill">&#10003; Verified email</span>':"")
+      +(profile.banned?'<span class="badge banned">Banned</span>':"")
+      +(joined?'<span>Joined '+esc(joined)+'</span>':"")
+      +'</p></div></div>'
+      +(profile.banned?'<p class="muted">This account is banned for breaking the rules.</p>'
+        :(profile.bio?'<p class="profile-bio">'+esc(profile.bio)+'</p>'
+                     :'<p class="profile-bio muted">No bio yet.</p>'))
+      +'<div class="profile-xp"><div class="profile-xp-row"><span>Level '+level+'</span>'
+      +'<span>'+into.toLocaleString()+' / 30,000 XP to Level '+(level+1)+'</span></div>'
+      +'<div class="bar" role="progressbar" aria-label="XP progress to next level" '
+      +'aria-valuemin="0" aria-valuemax="30000" aria-valuenow="'+into+'">'
+      +'<div style="width:'+(into/XP_PER_LEVEL*100)+'%"></div></div></div>'
+      +'<div class="profile-stats">'
+      +stat(level,"Level")+stat(xp.toLocaleString(),"Total XP")
+      +stat(lessonsDone+" / 400","Lessons done")
+      +stat(projects.length,"Projects")
+      +stat(badges.length,"Badges")
+      +'</div>'
+      +'<div class="profile-section"><h2>Badges</h2>'
+      +(badges.length?'<div class="profile-badges">'+badges.map(function(b){
+          return '<span class="profile-badge"><span class="badge-icon" aria-hidden="true">'
+            +(badgeIcons[b]||"\u2605")+'</span>'+esc(b)+'</span>';}).join("")+'</div>'
+        :'<p class="muted">No badges yet - finish a lesson or host a project to earn your first one.</p>')
+      +'</div>'
+      +'<div class="profile-section"><h2>Lessons</h2>';
+    if(isMe){
+      h+='<div class="track-progress">'+TRACKS.map(function(t){
+        const lessons=LESSONS.filter(function(l){return l.track===t.id;});
+        const done=lessons.filter(function(l){return state.done[l.id];}).length;
+        return '<div class="track-progress-row"><div class="tp-head"><span>'+esc(t.name)
+          +'</span><span>'+done+' / '+lessons.length+'</span></div>'
+          +'<div class="bar" role="progressbar" aria-label="'+esc(t.name)+' progress" '
+          +'aria-valuemin="0" aria-valuemax="'+lessons.length+'" aria-valuenow="'+done+'">'
+          +'<div style="width:'+(done/lessons.length*100)+'%"></div></div></div>';
+      }).join("")+'</div>';
+    }else{
+      h+='<div class="track-progress-row"><div class="tp-head"><span>All tracks</span>'
+        +'<span>'+lessonsDone+' / 400</span></div>'
+        +'<div class="bar" role="progressbar" aria-label="Lessons progress" '
+        +'aria-valuemin="0" aria-valuemax="400" aria-valuenow="'+Math.min(400,lessonsDone)+'">'
+        +'<div style="width:'+(Math.min(400,lessonsDone)/400*100)+'%"></div></div></div>';
+    }
+    h+='</div>'
+      +'<p class="proj-link">Profile link: <a href="'+profileHash(name)+'">'
+      +esc((typeof location!=="undefined"?location.href.split("#")[0]:"")+profileHash(name))+'</a></p>'
+      +(isMe?'<div class="row profile-actions"><button type="button" id="profile-edit">Edit profile / account</button>'
+             +'<button type="button" id="profile-avatar-btn">Change picture</button>'
+             +'<input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>'
+             +(avatar?'<button type="button" id="profile-avatar-remove">Remove picture</button>':"")
              +'<button type="button" id="profile-copy">Copy profile link</button></div>'
-             :'<div class="row"><button type="button" id="profile-report">Report profile</button>'
+             :'<div class="row profile-actions"><button type="button" id="profile-report">Report profile</button>'
              +(isAdminUser?'<button type="button" id="profile-ban">'+(profile.banned?"Unban account (admin)":"Ban account (admin)")+'</button>':"")
              +'</div>')
       +'<p id="profile-msg" aria-live="polite"></p>'
-      +'</div></div></section>'
-      +'<h2 class="section-head">Projects by '+usernameHtml(name)+'</h2>'
+      +'</div></section>'
+      +'<h2 class="section-head">Projects by '+usernameHtml(name)
+      +' <span class="muted">('+projects.length+')</span></h2>'
       +(projects.length?'<div class="proj-grid">'+projects.map(projectCardHtml).join("")+'</div>'
-                        :'<p class="muted">No hosted projects yet.</p>');
+        :'<div class="profile-empty"><p>No hosted projects yet.</p>'
+         +(isMe?'<button type="button" class="primary" id="profile-publish">Publish your first project</button>':"")
+         +'</div>');
+    return h;
   }
   function showProfile(username){
     stopLoop();renderHeader();setActiveNav("account");
@@ -62,6 +128,13 @@
           .then(function(){m.textContent=profile.banned?"Unbanned.":"Banned. They can no longer host projects.";showProfile(profile.username);})
           .catch(function(e){m.textContent="Failed ("+(e&&e.message||e)+"). Admin needs a codingAdmins doc + published rules.";});
       });
+      const pab=document.getElementById("profile-avatar-btn");
+      if(pab)pab.addEventListener("click",function(){
+        const f=document.getElementById("profile-avatar-file");if(f)f.click();});
+      wireAvatarPicker("profile-avatar-file","profile-avatar-remove","profile-msg",
+        function(){showProfile(profile.username);});
+      const pp=document.getElementById("profile-publish");
+      if(pp)pp.addEventListener("click",function(){goNav("projects");});
       const cp=document.getElementById("profile-copy");
       if(cp)cp.addEventListener("click",function(){
         copyText((typeof location!=="undefined"?location.href.split("#")[0]:"")+profileHash(profile.username),
@@ -71,7 +144,8 @@
     fetchHostedProjects().then(function(){
       if(isMe){
         const snap=progressSnapshot();
-        finish({username:myUsername(),uid:auth.uid,bio:snap.bio,color:snap.color,xp:state.xp||0,
+        finish({username:myUsername(),uid:auth.uid,bio:snap.bio,color:snap.color,
+          avatar:state.avatar||"",xp:state.xp||0,
           lessonsDone:Object.keys(state.done||{}).length,
           projectsCount:Object.keys(state.projectOwners||{}).length,
           emailVerified:!!auth.emailVerified,banned:!!snap.banned,joinedAt:snap.createdAt});

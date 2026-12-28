@@ -37,6 +37,7 @@
     return {username:(cloudUser&&cloudUser.username)||state.authorName||"",email:auth?auth.email:"",
       fullName:(cloudUser&&cloudUser.fullName)||"",birthday:(cloudUser&&cloudUser.birthday)||"",
       bio:(cloudUser&&cloudUser.bio)||"",color:(cloudUser&&cloudUser.color)||avatarColor((cloudUser&&cloudUser.username)||state.authorName),
+      avatar:state.avatar||"",avatarUpdatedAt:state.avatarUpdatedAt||0,
       emailVerified:!!(auth&&auth.emailVerified),
       xp:state.xp||0,done:state.done||{},code:state.code||{},quiz:state.quiz||{},help:state.help||{},playground:state.playground||{},
       files:state.files||[],projectsCount:Object.keys(state.projectOwners||{}).length,
@@ -56,6 +57,7 @@
     if(!snap.username)return Promise.resolve(false);
     return cloudFetch("/codingProfiles/"+encodeURIComponent(snap.username.toLowerCase()),{method:"PATCH",
       body:JSON.stringify(encodeCodingProfile({username:snap.username,uid:auth.uid,bio:snap.bio,color:snap.color,
+        avatar:snap.avatar,avatarUpdatedAt:snap.avatarUpdatedAt,
         xp:snap.xp,lessonsDone:Object.keys(state.done||{}).length,projectsCount:snap.projectsCount,
         emailVerified:snap.emailVerified,banned:snap.banned,joinedAt:snap.createdAt,updatedAt:Date.now()}))})
       .then(function(){return true;}).catch(function(){return false;});
@@ -100,6 +102,7 @@
         const merged=mergeProgress(state,cloudUser);
         state.xp=merged.xp;state.done=merged.done;state.code=merged.code;state.quiz=merged.quiz;state.help=merged.help||state.help||{};
         state.playground=merged.playground;if(merged.files.length)state.files=merged.files;
+        state.avatar=merged.avatar||"";state.avatarUpdatedAt=merged.avatarUpdatedAt||0;
         if(cloudUser.username){state.authorName=cloudUser.username;if(auth&&auth.username!==cloudUser.username){auth.username=cloudUser.username;saveAuth();}}
         try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){}
         renderHeader();
@@ -163,11 +166,12 @@
   function updateAccountNav(){
     const name=auth?(myUsername()||"Account"):"Log in";
     const el=document.getElementById("nav-account");
-    if(el){el.innerHTML=auth?usernameHtml(name):esc(name);el.title=auth?"Your profile":"Log in / Sign up";}
+    const av=auth&&validateAvatarDataUrl(state.avatar).clean;
+    if(el){el.innerHTML=auth?(av?'<img class="nav-avatar" src="'+av+'" alt="">':"")+usernameHtml(name):esc(name);el.title=auth?"Your profile":"Log in / Sign up";}
     const bn=document.getElementById("bn-account");
-    if(bn)bn.innerHTML='<span class="bn-icon" aria-hidden="true">&#128100;</span>'+(auth?usernameHtml(myUsername()||"Account"):"Account");
+    if(bn)bn.innerHTML=(av?'<img class="nav-avatar" src="'+av+'" alt="">':'<span class="bn-icon" aria-hidden="true">&#128100;</span>')+(auth?usernameHtml(myUsername()||"Account"):"Account");
     const mu=document.getElementById("menu-user");
-    if(mu)mu.innerHTML=auth?usernameHtml(myUsername()||"Account")+'<span class="muted">'+esc(auth.email||"")+'</span>'
+    if(mu)mu.innerHTML=auth?(av?'<img class="menu-avatar" src="'+av+'" alt="">':"")+usernameHtml(myUsername()||"Account")+'<span class="muted">'+esc(auth.email||"")+'</span>'
       :'Guest<span class="muted">Log in to save progress everywhere</span>';
     const ml=document.getElementById("menu-login"),mo=document.getElementById("menu-logout");
     if(ml)ml.hidden=!!auth; if(mo)mo.hidden=!auth;
@@ -177,6 +181,76 @@
     else goNav("account");
   }
   function initAuth(){updateAccountNav();if(auth)checkEmailVerified().then(function(){return pullProgress();}).then(function(){return checkAdmin();}).then(updateAccountNav);}
+
+  function avatarPreviewHtml(name,color){
+    const av=validateAvatarDataUrl(state.avatar).clean;
+    if(av)return '<img class="profile-avatar" src="'+av+'" alt="Your profile picture">';
+    return '<div class="profile-avatar" style="background:'+esc(color||avatarColor(name))
+      +'" aria-hidden="true">'+esc(String(name||"C").charAt(0).toUpperCase())+'</div>';
+  }
+  function setAvatar(dataUrl,msgEl,done){
+    state.avatar=dataUrl||"";state.avatarUpdatedAt=Date.now();
+    if(cloudUser){cloudUser.avatar=state.avatar;cloudUser.avatarUpdatedAt=state.avatarUpdatedAt;}
+    save();updateAccountNav();
+    if(!auth){
+      if(msgEl)msgEl.textContent=dataUrl
+        ?"Profile picture saved in this browser. Log in so it saves to your profile for everyone."
+        :"Profile picture removed on this device.";
+      if(done)done(true);return;
+    }
+    if(msgEl)msgEl.textContent="Saving profile picture...";
+    syncProgress().then(function(ok){
+      if(msgEl)msgEl.textContent=ok
+        ?(dataUrl?"Profile picture saved - it shows on your profile and in the header."
+                 :"Profile picture removed everywhere.")
+        :"Saved on this device, but the server save failed - other people may not see "
+          +"the change yet. Publish the updated Firestore rules, then save again.";
+      if(done)done(ok);
+    });
+  }
+  function handleAvatarFile(file,msgEl,done){
+    if(!file)return;
+    if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type||"")){
+      if(msgEl)msgEl.textContent="Pick a JPG, PNG, WebP or GIF picture.";return;}
+    if(file.size>12*1024*1024){
+      if(msgEl)msgEl.textContent="That picture is over 12 MB - pick a smaller one.";return;}
+    if(msgEl)msgEl.textContent="Shrinking your picture...";
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=function(){
+      try{
+        let size=AVATAR_SIZE,quality=0.82,dataUrl="";
+        for(let attempt=0;attempt<4;attempt++){
+          const rect=avatarCropRect(img.naturalWidth,img.naturalHeight,size);
+          const canvas=document.createElement("canvas");
+          canvas.width=size;canvas.height=size;
+          const ctx=canvas.getContext("2d");
+          ctx.drawImage(img,rect.sx,rect.sy,rect.side,rect.side,0,0,size,size);
+          dataUrl=canvas.toDataURL("image/jpeg",quality);
+          if(dataUrl.length<=AVATAR_MAX_CHARS)break;
+          quality-=0.17;size=Math.round(size*0.75);
+        }
+        URL.revokeObjectURL(url);
+        const v=validateAvatarDataUrl(dataUrl);
+        if(!v.ok){if(msgEl)msgEl.textContent=v.error;return;}
+        setAvatar(v.clean,msgEl,done);
+      }catch(e){
+        URL.revokeObjectURL(url);
+        if(msgEl)msgEl.textContent="Could not read that picture - try another one.";
+      }
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);
+      if(msgEl)msgEl.textContent="Could not read that picture - try another one.";};
+    img.src=url;
+  }
+  function wireAvatarPicker(inputId,removeId,msgId,after){
+    const input=document.getElementById(inputId);
+    const msg=document.getElementById(msgId);
+    if(input)input.addEventListener("change",function(){
+      handleAvatarFile(input.files&&input.files[0],msg,after);});
+    const rm=document.getElementById(removeId);
+    if(rm)rm.addEventListener("click",function(){setAvatar("",msg,after);});
+  }
   function showAccount(){
     stopLoop();renderHeader();setActiveNav("account");
     if(auth){
@@ -202,6 +276,13 @@
         +'<p><a class="author-link" href="'+profileHash(myName)+'">View your profile: '+esc(profileHash(myName))+'</a></p>'
         +'<p id="sync-msg" aria-live="polite">'+esc(syncMsg)+'</p>'
         +'<label>Username <input type="text" id="acct-username" maxlength="30" value="'+esc(myName==="Coder"?"":myName)+'"></label>'
+        +'<div class="avatar-picker">'+avatarPreviewHtml(myName,(cloudUser&&cloudUser.color)||avatarColor(myName))
+        +'<div><strong>Profile picture</strong><p class="muted">Public - shows on your profile and in the header. '
+        +'It gets shrunk to a small square automatically.</p>'
+        +'<div class="row"><label class="button-like"><button type="button" id="acct-avatar-btn">Upload picture</button></label>'
+        +'<input type="file" id="acct-avatar-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>'
+        +(validateAvatarDataUrl(state.avatar).clean?'<button type="button" id="acct-avatar-remove">Remove picture</button>':"")
+        +'</div><p id="acct-avatar-msg" aria-live="polite"></p></div></div>'
         +'<label>Bio (public, 200 chars) <textarea id="acct-bio" maxlength="200" rows="3" placeholder="Hi! I make games...">'+esc((cloudUser&&cloudUser.bio)||"")+'</textarea></label>'
         +'<label>Profile color <select id="acct-color">'
         +PROFILE_COLORS.map(function(c){return '<option value="'+c+'"'+(((cloudUser&&cloudUser.color)||avatarColor(myName))===c?" selected":"")+'>'+c+'</option>';}).join("")
@@ -216,6 +297,11 @@
         checkEmailVerified().then(function(ok){
           if(ok)showAccount();
           else document.getElementById("verify-msg").textContent="Not verified yet - click the link in your email first.";});});
+      const avBtn=document.getElementById("acct-avatar-btn");
+      if(avBtn)avBtn.addEventListener("click",function(){
+        const f=document.getElementById("acct-avatar-file");if(f)f.click();});
+      wireAvatarPicker("acct-avatar-file","acct-avatar-remove","acct-avatar-msg",
+        function(){showAccount();});
       document.getElementById("acct-save").addEventListener("click",function(){
         const name=document.getElementById("acct-username").value.trim();
         if(!cloudUser)cloudUser={};
