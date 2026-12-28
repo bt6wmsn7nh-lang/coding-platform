@@ -25,16 +25,14 @@
 <link rel="stylesheet" href="css/site-themes.css">
 <link rel="stylesheet" href="css/profile.css">
 <link rel="stylesheet" href="css/members.css">
-<link rel="stylesheet" href="css/showcase.css">
 <script src="js/device.js"></script>
 <script src="js/site-theme.js"></script>
 <script src="js/site-config.js"></script>
 </head>
 <body>
 <header>
-  <button class="brand" id="brand-home" type="button" title="Coding Platform home" aria-label="Coding Platform home"><svg class="cp-logo" aria-hidden="true" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="92" height="92" rx="22" fill="#0b1220" stroke="#24365c" stroke-width="3"/><path d="M37 29 L20 50 L37 71" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 25 L43 75" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/><path d="M63 29 L80 50 L63 71" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Coding Platform</span></button>
+  <button class="brand" id="brand-home" type="button" title="Coding Platform lessons" aria-label="Coding Platform lessons"><svg class="cp-logo" aria-hidden="true" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="92" height="92" rx="22" fill="#0b1220" stroke="#24365c" stroke-width="3"/><path d="M37 29 L20 50 L37 71" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 25 L43 75" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/><path d="M63 29 L80 50 L63 71" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Coding Platform</span></button>
   <nav aria-label="Main">
-    <button id="nav-home" type="button">Home</button>
     <button id="nav-lessons" type="button">Lessons</button>
     <button id="nav-projects" type="button">&#9733; Projects</button>
     <button id="nav-files" type="button">Files</button>
@@ -64,7 +62,6 @@
     <button id="menu-close" type="button" aria-label="Close menu" title="Close">&#10005;</button></div>
   <div class="menu-device" data-device-label>Detecting device...</div>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="profile">&#128100; Profile</button>
-  <button type="button" class="menu-item" role="menuitem" data-menu-item="showcase">&#10024; Showcase</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="members">&#128101; Members</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="settings">&#9881; Settings</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="status">&#128202; Status</button>
@@ -82,7 +79,6 @@
 </div>
 <main id="app"></main>
 <nav id="bottom-nav" aria-label="Main mobile">
-  <button type="button" id="bn-home" data-bottom-nav="home"><span class="bn-icon" aria-hidden="true">&#8962;</span>Home</button>
   <button type="button" id="bn-lessons" data-bottom-nav="lessons"><span class="bn-icon" aria-hidden="true">&#9998;</span>Lessons</button>
   <button type="button" id="bn-projects" data-bottom-nav="projects"><span class="bn-icon" aria-hidden="true">&#9733;</span>Projects</button>
   <button type="button" id="bn-playground" data-bottom-nav="playground"><span class="bn-icon" aria-hidden="true">&#9654;</span>Play</button>
@@ -144,7 +140,7 @@
   </form>
 </section>
 <footer>
-  Coding Platform <span id="version-label">v2.29.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
+  Coding Platform <span id="version-label">v2.30.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
   Progress saves in this browser, and to your account on the server if you log in.
   BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.
 </footer>
@@ -204,7 +200,6 @@
 <script src="js/admin-ai.js"></script>
 <script src="js/members.js"></script>
 <script src="js/code-access.js"></script>
-<script src="js/showcase.js"></script>
 <script src="js/app/state.js"></script>
 <script src="js/app/fullscreen-ui.js"></script>
 <script src="js/app/world-header.js"></script>
@@ -220,7 +215,6 @@
 <script src="js/app/admin-ui.js"></script>
 <script src="js/app/settings-status.js"></script>
 <script src="js/app/members.js"></script>
-<script src="js/app/showcase.js"></script>
 <script src="js/app/support-menu.js"></script>
 <script src="js/app/boot.js"></script>
 <script src="js/app/exports.js"></script>
