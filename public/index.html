@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/profile.css">
 <script src="js/device.js"></script>
 <script src="js/site-theme.js"></script>
+<script src="js/site-config.js"></script>
 </head>
 <body>
 <header>
@@ -91,7 +92,7 @@
 <button id="support-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Get help">&#128172; AI Support</button>
 <section id="support-panel" role="dialog" aria-label="AI support helper" hidden>
   <div class="support-head">
-    <div><h2>CodeQuest Support</h2><p class="muted">Built-in helper &mdash; knows the 428-entry Code Dictionary, all 400 lessons, common errors and site help. Not a live person.</p></div>
+    <div><h2>CodeQuest Support</h2><p class="muted">Built-in helper &mdash; knows the 428-entry Code Dictionary, all 400 lessons, common errors and site help, and can review your code. Not a live person.</p></div>
     <div class="spacer"></div>
     <button id="support-gear" type="button" title="AI settings" aria-label="AI settings">&#9881;</button>
     <button id="support-close" type="button" title="Close" aria-label="Close support">&#10005;</button>
@@ -115,13 +116,32 @@
     <button id="support-key-clear" type="button">Remove key</button>
     <span id="support-key-msg" aria-live="polite"></span></div>
   </div>
+  <details id="support-review">
+    <summary>&#128269; Review my code</summary>
+    <p class="muted">Paste code, or use the code in your current lesson / Playground / file. The built-in checker looks for common mistakes, explains what went wrong line by line, and teaches you how to fix it. It runs in your browser and never sends your code anywhere &mdash; and it is not perfect, so treat it as a second pair of eyes.</p>
+    <label>Language
+      <select id="review-lang">
+        <option value="auto">Auto-detect</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+      </select>
+    </label>
+    <textarea id="review-code" rows="7" spellcheck="false" placeholder="Paste your HTML, CSS, JavaScript or Python code here..." aria-label="Code to review"></textarea>
+    <div class="review-btns">
+      <button id="review-current" type="button">Use my current code</button>
+      <button id="review-go" type="button" class="primary">Review it</button>
+    </div>
+    <div id="review-result" aria-live="polite"></div>
+  </details>
   <form id="support-form">
     <input id="support-input" type="text" placeholder="Ask about code, lessons, login..." aria-label="Ask support" maxlength="500">
     <button id="support-send" type="submit">Send</button>
   </form>
 </section>
 <footer>
-  Coding Platform <span id="version-label">v2.24.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
+  Coding Platform <span id="version-label">v2.25.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
   Progress saves in this browser, and to your account on the server if you log in.
   BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.
 </footer>
@@ -176,6 +196,8 @@
 <script src="js/support/knowledge-coding.js"></script>
 <script src="js/support.js"></script>
 <script src="js/support/engine.js"></script>
+<script src="js/support/code-review.js"></script>
+<script src="js/admin-ai.js"></script>
 <script src="js/app/state.js"></script>
 <script src="js/app/fullscreen-ui.js"></script>
 <script src="js/app/world-header.js"></script>
