@@ -286,7 +286,8 @@
         +'</select></label>'
         +'<div class="row"><button class="primary" type="button" id="acct-save">Save profile + sync now</button>'
         +'<button type="button" id="acct-logout">Log out</button></div>'
-        +'<p class="muted"><a href="#/account/recovery">Recovery info</a> &middot; <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a></p></section>';
+        +'<p class="muted"><a href="#/account/recovery">Recovery info</a> &middot; <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a></p></section>'
+        +'<section class="card" id="code-notifications"><h2>Notifications</h2></section>';
       const rv=document.getElementById("acct-resend-verify");
       if(rv)rv.addEventListener("click",function(){sendVerificationEmail(document.getElementById("verify-msg"));});
       const cv=document.getElementById("acct-check-verify");
@@ -316,6 +317,7 @@
       });
       document.getElementById("acct-logout").addEventListener("click",function(){
         auth=null;cloudUser=null;saveAuth();updateAccountNav();showAccount();});
+      renderCodeNotifications();
       window.scrollTo(0,0);return;
     }
     app.innerHTML='<h1>Log in / Sign up</h1>'

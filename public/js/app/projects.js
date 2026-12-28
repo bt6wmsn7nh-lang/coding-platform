@@ -32,6 +32,7 @@
     else if(name==="cheats")showCheats();
     else if(name==="account")showAccount();
     else if(name==="account-recovery")showAccountRecovery();
+    else if(name==="members")showMembers();
     else if(name==="recover")showRecover();
     else if(name==="status")showStatus();
     else if(name==="settings")showSettings();
@@ -65,11 +66,10 @@
     return '<article class="proj-card"><h3><a href="'+projectHash(p.id)+'" data-proj-link="'+esc(p.id)+'">'+esc(p.title)+'</a></h3>'
       +'<div><span class="badge">'+esc(PROJECT_TYPE_NAMES[p.type]||p.type)+'</span> '+projectBadge(p)+'</div>'
       +'<p class="muted">'+esc(p.description||"No description.")+'</p>'
-      +'<p class="proj-meta">by '+authorLinkHtml(p.author,p.example)+(projectDate(p)?" &middot; "+esc(projectDate(p)):"")
+      +'<p class="proj-meta">by '+authorLinkHtml(p.author,p.example)+(p.coAuthor?' &amp; '+authorLinkHtml(p.coAuthor,p.example):"")+(projectDate(p)?" &middot; "+esc(projectDate(p)):"")
       +' &middot; &#10084; '+(p.likes||0)+' &middot; &#128065; '+(p.views||0)+'</p>'
       +'<div class="row"><button class="primary" type="button" data-proj-open="'+esc(p.id)+'">Open / Run</button>'
-      +'<button type="button" data-proj-copy="'+esc(p.id)+'">Copy code</button>'
-      +'<button type="button" data-proj-remix="'+esc(p.id)+'">Remix to Files</button>'
+      +codeAccessButtonsHtml(p)
       +'<button type="button" data-proj-like="'+esc(p.id)+'">Like</button>'
       +'<button type="button" data-proj-share="'+esc(p.id)+'">Copy link</button>'
       +'<button type="button" data-proj-report="'+esc(p.id)+'">Report</button>'
@@ -142,16 +142,19 @@
         if(p)showProject(p);
       });
     });
+    wireCodeRequestButtons(root);
     root.querySelectorAll("[data-proj-copy]").forEach(function(b){
       b.addEventListener("click",function(){
         const p=projectCache[b.getAttribute("data-proj-copy")];
-        if(p)copyText(p.code,null),msg(p.id,"Code copied.");
+        if(p&&canSeeCode(p))copyText(p.code,null),msg(p.id,"Code copied.");
+        else if(p)msg(p.id,"This code is private - request to see it first.");
       });
     });
     root.querySelectorAll("[data-proj-remix]").forEach(function(b){
       b.addEventListener("click",function(){
         const p=projectCache[b.getAttribute("data-proj-remix")];
         if(!p)return;
+        if(!canSeeCode(p)){msg(p.id,"This code is private - request to see it first.");return;}
         const ext={web:"html",python:"py",game:"js",chess:"js","3d":"js"}[p.type]||"txt";
         const name=p.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"project";
         saveCodeToFiles(name+"."+ext,p.code,null);
@@ -262,6 +265,7 @@
     }
     renderList();renderStatus();
     fetchHostedProjects().then(function(){renderStatus();renderList();});
+    loadCodeRequests().then(function(){renderList();});
     document.getElementById("proj-search").addEventListener("input",function(e){projQuery=e.target.value;renderList();});
     document.getElementById("proj-type-filter").addEventListener("change",function(e){projType=e.target.value;renderList();});
     document.getElementById("proj-sort").addEventListener("change",function(e){projSort=e.target.value;renderList();});
@@ -352,20 +356,18 @@
     }
     app.innerHTML='<p><button type="button" id="back-projects">&larr; All projects</button></p>'
       +'<h1>'+esc(p.title)+'</h1>'
-      +'<p class="proj-meta">by '+authorLinkHtml(p.author,p.example)+' &middot; '+esc(PROJECT_TYPE_NAMES[p.type]||p.type)
+      +'<p class="proj-meta">by '+authorLinkHtml(p.author,p.example)+(p.coAuthor?' &amp; '+authorLinkHtml(p.coAuthor,p.example):"")+' &middot; '+esc(PROJECT_TYPE_NAMES[p.type]||p.type)
       +(projectDate(p)?" &middot; "+esc(projectDate(p)):"")+' &middot; &#10084; '+(p.likes||0)+' &middot; &#128065; '+(p.views||0)+'</p>'
       +'<p>'+projectBadge(p)+'</p><p class="muted">'+esc(p.description||"No description.")+'</p>'
-      +'<p class="proj-link">Project link: <a href="'+projectHash(p.id)+'">'+esc(shareUrl(p.id))+'</a></p>'
       +'<div class="split" id="proj-work"><div><strong>Preview / output</strong><div style="margin-top:8px">'+previewHtml(p.type)+'</div>'
       +'<div class="row"><button class="primary" id="proj-run" type="button">Run again</button>'
-      +'<button type="button" data-proj-copy="'+esc(p.id)+'">Copy code</button>'
-      +'<button type="button" data-proj-remix="'+esc(p.id)+'">Remix to Files</button>'
+      +codeAccessButtonsHtml(p)
       +'<button type="button" data-proj-like="'+esc(p.id)+'">Like</button>'
       +'<button type="button" data-proj-share="'+esc(p.id)+'">Copy link</button>'
       +'<button type="button" data-proj-report="'+esc(p.id)+'">Report</button>'
       +'<button type="button" id="proj-fs-btn" class="fs-btn" data-fs-btn data-fs-target="#proj-work" data-fs-landscape="1" aria-pressed="false" title="Fullscreen project (Esc to exit)">&#9974; Fullscreen</button></div>'
       +'<p data-proj-msg="'+esc(p.id)+'" aria-live="polite"></p></div>'
-      +'<div><strong>Code</strong><pre class="snippet">'+esc(p.code)+'</pre></div>'
+      +codePaneHtml(p)
       +'<button type="button" id="proj-home-logo" title="Coding Platform home" aria-label="Coding Platform home">'+logoSvg()+'</button></div>';
     wireTouch();wireProjectCards(app);
     document.getElementById("back-projects").addEventListener("click",function(){pushHash("#/projects");showProjects();});
@@ -375,6 +377,8 @@
     });
     document.getElementById("proj-run").addEventListener("click",function(){runCode(p.type,p.code,getEls());});
     runCode(p.type,p.code,getEls());
+    if(!canSeeCode(p))loadCodeRequests().then(function(){
+      if(canSeeCode(p)&&parseProjectHash(location.hash)===p.id)showProject(p,{skipHash:true});});
     window.scrollTo(0,0);
   }
   function openProjectFromHash(){
