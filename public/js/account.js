@@ -28,6 +28,21 @@ function validateBio(bio){
   if(!m.ok)return {ok:false,error:m.message,clean:b};
   return {ok:true,error:"",clean:b};
 }
+const AVATAR_MAX_CHARS=60000;
+const AVATAR_SIZE=256;
+function validateAvatarDataUrl(v){
+  if(!v)return {ok:true,clean:""};
+  const s=String(v);
+  if(s.length>AVATAR_MAX_CHARS)return {ok:false,error:"Profile picture is too big after shrinking - try a simpler picture.",clean:""};
+  if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s))
+    return {ok:false,error:"Profile picture must be a JPG, PNG or WebP image.",clean:""};
+  return {ok:true,error:"",clean:s};
+}
+function avatarCropRect(width,height,size){
+  const w=Math.max(1,Number(width)||1),h=Math.max(1,Number(height)||1);
+  const side=Math.min(w,h),out=size||AVATAR_SIZE;
+  return {sx:Math.round((w-side)/2),sy:Math.round((h-side)/2),side:side,out:out};
+}
 function profileBadges(p){
   p=p||{};const out=[];
   if(p.emailVerified)out.push("Verified email");
@@ -46,6 +61,8 @@ function encodeCodingProfile(p){
   function s(v){return {stringValue:String(v==null?"":v)};}
   return {fields:{username:s(p.username),uid:s(p.uid),bio:s(p.bio),
     color:s(PROFILE_COLORS.indexOf(p.color)>=0?p.color:avatarColor(p.username)),
+    avatar:s(validateAvatarDataUrl(p.avatar).clean),
+    avatarUpdatedAt:{integerValue:String(p.avatarUpdatedAt||0)},
     xp:{integerValue:String(p.xp||0)},lessonsDone:{integerValue:String(p.lessonsDone||0)},
     projectsCount:{integerValue:String(p.projectsCount||0)},
     emailVerified:{booleanValue:p.emailVerified===true},banned:{booleanValue:p.banned===true},
@@ -57,6 +74,7 @@ function decodeCodingProfile(doc){
   function s(k){return f[k]&&f[k].stringValue!=null?f[k].stringValue:"";}
   function n(k){return f[k]?Number(f[k].integerValue||f[k].doubleValue||0):0;}
   return {username:s("username"),uid:s("uid"),bio:s("bio"),color:s("color")||avatarColor(s("username")),
+    avatar:validateAvatarDataUrl(s("avatar")).clean,avatarUpdatedAt:n("avatarUpdatedAt"),
     xp:n("xp"),lessonsDone:n("lessonsDone"),projectsCount:n("projectsCount"),
     emailVerified:!!(f.emailVerified&&f.emailVerified.booleanValue),
     banned:!!(f.banned&&f.banned.booleanValue),
@@ -154,7 +172,9 @@ function mergeProgress(local,cloud){
     help:mergeHelp(cloud.help,local.help),
     playground:mergeObj(cloud.playground,local.playground),
     files:Object.keys(filesById).map(function(k){return filesById[k];}),
-    authorName:local.authorName||cloud.authorName||""
+    authorName:local.authorName||cloud.authorName||"",
+    avatar:(local.avatarUpdatedAt||0)>=(cloud.avatarUpdatedAt||0)?(local.avatar||""):(cloud.avatar||""),
+    avatarUpdatedAt:Math.max(local.avatarUpdatedAt||0,cloud.avatarUpdatedAt||0)
   };
 }
 function encodeCodingUser(u){
@@ -166,7 +186,10 @@ function encodeCodingUser(u){
     doneJson:j(u.done),codeJson:j(u.code),quizJson:j(u.quiz),helpJson:j(u.help),playgroundJson:j(u.playground),
     filesJson:{stringValue:JSON.stringify(u.files||[])},
     projectsCount:{integerValue:String(u.projectsCount||0)},
-    bio:s(u.bio),color:s(u.color||avatarColor(u.username)),emailVerified:{booleanValue:u.emailVerified===true},
+    bio:s(u.bio),color:s(u.color||avatarColor(u.username)),
+    avatar:s(validateAvatarDataUrl(u.avatar).clean),
+    avatarUpdatedAt:{integerValue:String(u.avatarUpdatedAt||0)},
+    emailVerified:{booleanValue:u.emailVerified===true},
     strikes:{integerValue:String(u.strikes||0)},banned:{booleanValue:u.banned===true},
     banReason:s(u.banReason),bannedAt:{integerValue:String(u.bannedAt||0)},
     agreedAt:{integerValue:String(u.agreedAt||0)},termsVersion:s(u.termsVersion||TERMS_VERSION),
@@ -183,6 +206,7 @@ function decodeCodingUser(doc){
   return {uid:id,username:s("username"),email:s("email"),fullName:s("fullName"),birthday:s("birthday"),xp:n("xp"),
     done:j("doneJson",{}),code:j("codeJson",{}),quiz:j("quizJson",{}),help:j("helpJson",{}),playground:j("playgroundJson",{}),
     files:j("filesJson",[]),projectsCount:n("projectsCount"),bio:s("bio"),color:s("color"),
+    avatar:validateAvatarDataUrl(s("avatar")).clean,avatarUpdatedAt:n("avatarUpdatedAt"),
     emailVerified:!!(f.emailVerified&&f.emailVerified.booleanValue),
     strikes:n("strikes"),banned:!!(f.banned&&f.banned.booleanValue),banReason:s("banReason"),bannedAt:n("bannedAt"),
     agreedAt:n("agreedAt"),termsVersion:s("termsVersion"),createdAt:n("createdAt"),updatedAt:n("updatedAt")};
