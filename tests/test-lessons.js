@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.29.0<'), "footer version v2.25.0 visible");
-assert(extract.includes('const VERSION = "v2.29.0"'), "JS VERSION constant v2.26.0 identical");
+assert(html.includes('id="version-label">v2.30.0<'), "footer version v2.25.0 visible");
+assert(extract.includes('const VERSION = "v2.30.0"'), "JS VERSION constant v2.26.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.29.0", "exported VERSION");
+assert(VERSION === "v2.30.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -309,7 +309,7 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
 
 // ---- v2.2.0 Projects hosting + organized nav ----
 (function projectTests() {
-  for (const id of ["nav-home","nav-lessons","nav-projects","nav-files","nav-playground","nav-cheats"])
+  for (const id of ["nav-lessons","nav-projects","nav-files","nav-playground","nav-cheats"])
     assert(html.includes('id="' + id + '"'), "nav button present: " + id);
   assert(html.includes("★ Projects") || html.includes("&#9733; Projects"), "Projects button on top");
   for (const needle of ["What people have made","Publish your project","Host &amp; share","latest-projects",
@@ -362,15 +362,16 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
   assert(parseProjectHash("") === null && parseProjectHash("#/") === null, "empty hash no project");
   assert(parseRouteHash("#/project/x").name === "project" && parseRouteHash("#/project/x").id === "x", "route project");
   assert(parseRouteHash("#/projects").name === "projects", "route projects");
-  assert(parseRouteHash("").name === "home" && parseRouteHash("#/").name === "home", "route home");
+  assert(parseRouteHash("").name === "lessons" && parseRouteHash("#/").name === "lessons", "default route is lessons (homepage)");
+  assert(parseRouteHash("#/home").name === "lessons", "old #/home lands on lessons");
   assert(parseRouteHash("#nonsense") === null, "unknown route null");
   assert(LOGO_SVG.includes('viewBox="0 0 100 100"') && LOGO_SVG.includes("#38bdf8")
       && LOGO_SVG.includes("#facc15") && LOGO_SVG.includes("#34d399"), "custom logo colours");
   assert(!/gradient/i.test(LOGO_SVG), "logo has no gradient");
   assert(logoSvg().includes('class="cp-logo"'), "logoSvg class");
-  // v2.29.0 showcase
-  assert(html.includes('data-menu-item="showcase"') && extract.includes("showShowcase"), "showcase menu+page");
-  assert(extract.includes("SHOWCASE_CARDS") && extract.includes("Host your projects"), "showcase cards");
+  // v2.30.0 showcase is Discord-only: no site page/menu
+  assert(!html.includes('data-menu-item="showcase"') && !extract.includes("showShowcase"), "no showcase menu/page on site");
+  assert(!extract.includes("SHOWCASE_CARDS"), "no showcase cards on site");
   // v2.29.0 logo match: exact same design as CodeQuest Discord icon everywhere
   assert(html.includes("assets/coding-platform-logo.png") && html.includes("apple-touch-icon"), "PNG favicon/apple logo");
   assert(extract.includes('logoSvg()') && html.includes('class="cp-logo"'), "header/hero/badge same logoSvg");
@@ -479,9 +480,9 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
 // ---- v2.9.0 compact mobile ----
 (function mobileTests(){
   assert(isCompactMobile(390)===true && isCompactMobile(700)===true && isCompactMobile(701)===false && isCompactMobile(0)===false,"isCompactMobile breakpoint");
-  for(const n of ['id="bottom-nav"','data-bottom-nav="home"','data-bottom-nav="lessons"','data-bottom-nav="projects"','data-bottom-nav="playground"','data-bottom-nav="files"','data-bottom-nav="account"','@media (max-width:700px)','overflow-x:clip','env(safe-area-inset-bottom)','min-height:44px','min-height:52px','grid-template-columns:1fr','font-size:16px','currentDevice.layout!=="phone"','body.fs-on #bottom-nav'])
+  for(const n of ['id="bottom-nav"','data-bottom-nav="lessons"','data-bottom-nav="projects"','data-bottom-nav="playground"','data-bottom-nav="files"','data-bottom-nav="account"','@media (max-width:700px)','overflow-x:clip','env(safe-area-inset-bottom)','min-height:44px','min-height:52px','grid-template-columns:1fr','font-size:16px','currentDevice.layout!=="phone"','body.fs-on #bottom-nav'])
     assert(html.includes(n)||extract.includes(n),"mobile: "+n);
-  assert((html.match(/data-bottom-nav=/g)||[]).length===6,"bottom nav has 6 destinations");
+  assert((html.match(/data-bottom-nav=/g)||[]).length===5,"bottom nav has 5 destinations (no Home)");
 })();
 
 // ---- v2.9.0 hints + solutions ----
@@ -938,8 +939,8 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(scriptSrcs.length >= 50, "50+ js modules (" + scriptSrcs.length + ")");
   assert(scriptSrcs.filter(s => s.startsWith("js/lessons/")).length === 20,
     "lessons split 20 files (4 per track)");
-  assert(scriptSrcs.filter(s => s.startsWith("js/app/")).length === 19,
-    "app split into 19 files, no giant app.js");
+  assert(scriptSrcs.filter(s => s.startsWith("js/app/")).length === 18,
+    "app split into 18 files, no giant app.js");
   assert(!fs.existsSync(path.join(pub, "js/app.js")), "public/js/app.js gone (split)");
   const biggest = Math.max(...scriptSrcs.map(s => fs.statSync(path.join(pub, s)).size));
   assert(biggest < 90000, "biggest js file < 90KB (" + biggest + ")");
@@ -1434,3 +1435,63 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(/0 XP/.test(ans) && /3,300/.test(ans) && /2,000/.test(ans), "support honest world math: " + ans);
 })();
 
+// ---- v2.30.0 Lessons is the homepage, no Home button ----
+(function lessonsHomepageTests(){
+  assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"')
+      && !shell.includes('data-bottom-nav="home"'), "no Home button top or bottom nav");
+  assert(!/>Home<\/button>/.test(shell), "no Home-labelled button in shell");
+  assert(shell.includes('id="nav-lessons"') && shell.includes('data-bottom-nav="lessons"'),
+    "Lessons in top + bottom nav");
+  assert(parseRouteHash("").name==="lessons" && parseRouteHash("#/").name==="lessons"
+      && parseRouteHash("#/home").name==="lessons" && parseRouteHash("#/lessons").name==="lessons",
+    "default + old home route = lessons");
+  assert(extract.includes('document.getElementById("brand-home").addEventListener("click",function(){goNav("lessons");});'),
+    "logo goes to Lessons");
+  assert(extract.includes('function goHome(){goNav("lessons");}'),
+    "lesson back / project badge go to Lessons");
+  assert(extract.includes('if(name==="home")name="lessons";'), "goNav home alias -> lessons");
+  assert(extract.includes('if(name==="home")name="lessons";\n    ["lessons"'),
+    "active nav maps home -> lessons");
+  assert(css.includes("grid-template-columns:repeat(5,1fr)"), "phone bottom nav 5 columns");
+  // Members etc still reachable from hamburger menu; Showcase Discord-only
+  assert(shell.includes('data-menu-item="members"')
+      && shell.includes('data-menu-item="settings"') && shell.includes('data-menu-item="status"'),
+    "members/settings/status in hamburger menu");
+  assert(!shell.includes('data-menu-item="showcase"') && !extract.includes("showShowcase")
+      && !extract.includes("SHOWCASE_CARDS"), "showcase removed from site");
+  assert(!api.hamburgerMenuItems(false,"").items.includes("showcase"), "showcase not in menu items list");
+  assert(parseRouteHash("#/showcase")===null, "showcase route gone (Discord only)");
+  const discordShowcase = fs.readFileSync(path.join(dir,"discord-showcase-post.txt"),"utf8");
+  assert(discordShowcase.includes("Coding Platform Showcase") && !discordShowcase.includes("#/showcase"),
+    "Discord showcase post kept, no site showcase link");
+})();
+
+// ---- v2.30.0 owner max level / max world ----
+(function ownerMaxTests(){
+  assert(api.MAX_LEVEL===1000 && api.MAX_WORLD===11, "cap Level 1000 / World 11");
+  assert(api.worldUnlockLevel(11)===1000, "World 11 unlocks exactly at Level 1000");
+  // owner override: display + worlds, XP untouched
+  assert(api.ownerMaxActive("Codequest")===true && api.ownerMaxActive("codequest")===true,
+    "exact owner username active");
+  assert(api.ownerMaxActive("coder123")===false && api.ownerMaxActive("")===false
+      && api.ownerMaxActive("Codequest1")===false, "non-owner no override");
+  assert(api.displayLevelFor("Codequest",0)===1000, "owner displays max level at 0 XP");
+  assert(api.displayLevelFor("Codequest",123456)===1000, "owner displays max level");
+  assert(api.highestUnlockedWorld(0,"Codequest")===11, "owner all worlds unlocked");
+  assert(api.normalizeWorldFor("Codequest",11,0)===11
+      && api.normalizeWorldFor("Codequest",99,0)===11, "owner world clamp at max world");
+  // others normal, cap consistent
+  assert(api.displayLevelFor("coder123",0)===1, "other level normal");
+  assert(api.displayLevelFor("coder123",29999)===1 && api.displayLevelFor("coder123",30000)===2,
+    "other leveling normal");
+  assert(api.highestUnlockedWorld(0,"coder123")===1, "other worlds normal");
+  assert(api.normalizeWorldFor("coder123",11,0)===1, "other cannot jump to World 11");
+  assert(api.levelForXp(30000*5000)===1000, "level caps at 1000 for everyone");
+  assert(api.highestUnlockedWorld(30000*5000,"coder123")===11, "world caps at 11 for everyone");
+  assert(api.highestUnlockedWorld((1000-1)*30000,"coder123")===11, "Level 1000 earns World 11");
+  // UI wiring (lesson page untouched: its highestUnlockedWorld check inherits owner)
+  for(const n of ["MAX_LEVEL","MAX_WORLD","ownerMaxActive","displayLevelFor",
+                   "Level \"\n      +displayLevelFor(null,state.xp)","MAX"])
+    assert(extract.includes(n), "owner max UI: "+n);
+  assert(extract.includes("if(ownerMaxActive())return;"), "no transform spam for owner");
+})();
