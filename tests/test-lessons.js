@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.23.0<'), "footer version v2.23.0 visible");
-assert(extract.includes('const VERSION = "v2.23.0"'), "JS VERSION constant v2.23.0 identical");
+assert(html.includes('id="version-label">v2.24.0<'), "footer version v2.24.0 visible");
+assert(extract.includes('const VERSION = "v2.24.0"'), "JS VERSION constant v2.24.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.23.0", "exported VERSION");
+assert(VERSION === "v2.24.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -1056,4 +1056,76 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   const rulesA = fs.readFileSync(path.join(dir,"firestore-coding-projects.rules.txt"),"utf8");
   assert(rulesA.includes("'avatar','avatarUpdatedAt'"), "rules allow avatar fields");
   assert(rulesA.includes("avatar', '').size() <= 60000"), "rules cap avatar size");
+})();
+
+
+// ---- v2.24.0 AI Support knowledge expansion ----
+(function aiKnowledgeTests(){
+  for (const src of ["js/support/dictionary-html.js","js/support/dictionary-css.js",
+      "js/support/dictionary-javascript.js","js/support/dictionary-python.js",
+      "js/support/dictionary-game.js","js/support/dictionary-chess.js",
+      "js/support/dictionary-3d.js","js/support/knowledge-site.js",
+      "js/support/knowledge-debug.js","js/support/knowledge-coding.js",
+      "js/support/engine.js"])
+    assert(shell.includes('src="' + src + '"'), "support script wired: " + src);
+  const stats = api.supportKnowledgeStats();
+  assert(stats.dictionary === 428, "dictionary has 428 entries (got " + stats.dictionary + ")");
+  assert(stats.categories.html === 60 && stats.categories.css === 63
+    && stats.categories.javascript === 84 && stats.categories.python === 69
+    && stats.categories.game === 53 && stats.categories.chess === 46
+    && stats.categories["3d"] === 53, "dictionary category counts");
+  assert(stats.topics >= 120, "120+ curated help topics (got " + stats.topics + ")");
+  assert(api.SUPPORT_DICTIONARY.every(e => e.length === 4 && e[0] && e[1] && e[2]),
+    "every dictionary entry has term/definition/example");
+  // dictionary answers: exact, fuzzy typo, synonyms, category hint
+  const br = supportAnswer("What does border-radius do?", LESSONS);
+  assert(br.source === "dictionary" && br.text.includes("border-radius")
+    && br.text.includes("Example:"), "dictionary: border-radius");
+  assert(supportAnswer("what is flexbox", LESSONS).text.toLowerCase().includes("flex"),
+    "dictionary/topic: flexbox");
+  assert(supportAnswer("explain bordr-radius plz", LESSONS).text.includes("border-radius"),
+    "fuzzy typo still finds border-radius");
+  assert(supportAnswer("what does print() do in python", LESSONS).text.includes("print"),
+    "dictionary: python print()");
+  assert(supportAnswer("js array push meaning", LESSONS).text.toLowerCase().includes("push"),
+    "synonym js + dictionary push");
+  assert(supportAnswer("what is castling in chess", LESSONS).text.toLowerCase().includes("castl"),
+    "dictionary: castling");
+  assert(supportAnswer("gravity meaning", LESSONS).text.toLowerCase().includes("gravity"),
+    "dictionary: gravity");
+  // site help expansion
+  assert(supportAnswer("how do i upload a profile picture", LESSONS).text.includes("256px"),
+    "site help: profile picture");
+  assert(supportAnswer("where is dark mode", LESSONS).nav === "settings",
+    "site help: dark mode -> settings");
+  assert(supportAnswer("how do hints work", LESSONS).text.includes("half XP"),
+    "site help: hints half XP");
+  assert(supportAnswer("what can you answer", LESSONS).text.includes("428"),
+    "honest knowledge scope");
+  // debugging expansion
+  assert(supportAnswer("IndexError: list index out of range", LESSONS).text.includes("index 0"),
+    "debug: IndexError");
+  assert(supportAnswer("my button does nothing when i click", LESSONS).text.includes("addEventListener"),
+    "debug: button not working");
+  assert(supportAnswer("why is my canvas blank", LESSONS).text.includes("getContext"),
+    "debug: blank canvas");
+  assert(supportAnswer("unexpected token in json", LESSONS).text.includes("JSON"),
+    "debug: JSON parse");
+  // follow-ups + context
+  assert(Array.isArray(br.followups) && br.followups.length >= 2, "answers carry follow-ups");
+  const ex = supportAnswer("show me an example", LESSONS, br);
+  assert(ex.text.includes("Example of border-radius"), "context follow-up: example");
+  const simpler = supportAnswer("explain it simpler", LESSONS, br);
+  assert(simpler.text.startsWith("Simpler:"), "context follow-up: simpler");
+  const lessonFollow = supportAnswer("which lesson teaches this?", LESSONS, br);
+  assert(lessonFollow.lessonId || lessonFollow.nav === "lessons",
+    "context follow-up: lesson");
+  // honest fallback + no spoilers + suggestions
+  const fb2 = supportAnswer("what is the capital of mars zqxjkv", LESSONS);
+  assert(fb2.topic === "fallback" && fb2.text.includes("428"), "fallback states knowledge");
+  assert(!supportAnswer("what is glitch mode", LESSONS).text.toLowerCase().includes("glitch lessons"),
+    "support still does not spoil World 2");
+  assert(supportSuggestions().length >= 6, "expanded suggestion chips");
+  for (const n of ["addFollowups","support-followups","lastAnswer","428-entry"])
+    assert(extract.includes(n) || shell.includes(n), "support UI follow-ups: " + n);
 })();
