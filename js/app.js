@@ -1578,7 +1578,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
         const merged=mergeProgress(state,cloudUser);
         state.xp=merged.xp;state.done=merged.done;state.code=merged.code;state.quiz=merged.quiz;state.help=merged.help||state.help||{};
         state.playground=merged.playground;if(merged.files.length)state.files=merged.files;
-        if(cloudUser.username)state.authorName=cloudUser.username;
+        if(cloudUser.username){state.authorName=cloudUser.username;if(auth&&auth.username!==cloudUser.username){auth.username=cloudUser.username;saveAuth();}}
         try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){}
         renderHeader();
       }
@@ -1589,7 +1589,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
       return false;});
   }
   function setSession(data,username,agreedAt,privateInfo){
-    auth={uid:data.localId,email:data.email,idToken:data.idToken,refreshToken:data.refreshToken,
+    auth={uid:data.localId,email:data.email,username:username||"",idToken:data.idToken,refreshToken:data.refreshToken,
       emailVerified:data.emailVerified===true,
       expiresAt:Date.now()+Number(data.expiresIn||3600)*1000};
     saveAuth();
@@ -1597,7 +1597,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     updateAccountNav();
     return pullProgress();
   }
-  function myUsername(){return (cloudUser&&cloudUser.username)||state.authorName||"";}
+  function myUsername(){return (cloudUser&&cloudUser.username)||(auth&&auth.username)||state.authorName||"";}
   let isAdminUser=false;
   function checkAdmin(){
     if(!auth)return Promise.resolve(false);
@@ -1915,18 +1915,27 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
   let adminPinOk=false;
   function showAdminPanel(){
     stopLoop();renderHeader();setActiveNav("");
-    document.title="404 - Coding Platform";
-    app.innerHTML='<h1>404</h1><p class="muted">That page does not exist.</p>'
-      +'<p><a href="#/">Go to the homepage</a></p>';
-    if(!auth)return;
-    const ready=(cloudUser&&cloudUser.username)?Promise.resolve():pullProgress();
-    ready.then(function(){return checkAdmin();}).then(function(admin){
+    /* Neutral checking state first: 404 is only for guests/non-admins AFTER
+       the auth check. Painting 404 up front left the owner stuck on 404
+       whenever the async username/admin check raced or failed. */
+    document.title="Coding Platform";
+    app.innerHTML='<p class="muted" id="admin-checking">Checking...</p>';
+    window.scrollTo(0,0);
+    if(!auth){showNotFound();return;}
+    const settle=function(p){return Promise.resolve(p).catch(function(){return false;});};
+    const checks=Promise.all([settle(pullProgress()),settle(checkAdmin())]);
+    const timeout=new Promise(function(res){setTimeout(function(){res(null);},8000);});
+    Promise.race([checks,timeout]).then(function(results){
       if(!isAdminPanelHash(location.hash))return;
-      if(!canAccessAdminPanel(!!auth,myUsername(),admin||isAdminUser))return;
+      const admin=!!(results&&results[1])||isAdminUser;
+      if(!canAccessAdminPanel(!!auth,myUsername(),admin)){showNotFound();return;}
       if(adminPinOk){renderAdminPanel();return;}
       renderAdminPin();
-    }).catch(function(){});
-    window.scrollTo(0,0);
+    }).catch(function(){
+      if(!isAdminPanelHash(location.hash))return;
+      if(canAccessAdminPanel(!!auth,myUsername(),isAdminUser))renderAdminPin();
+      else showNotFound();
+    });
   }
   function renderAdminPin(){
     document.title="Admin - Coding Platform";
