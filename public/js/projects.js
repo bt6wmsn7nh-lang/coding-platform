@@ -13,6 +13,7 @@ function publishGateText(authLike,userLike){
 function encodeFirestoreProject(p){
   return {fields:{
     title:{stringValue:p.title},author:{stringValue:p.author},authorUid:{stringValue:p.authorUid||""},
+    coAuthor:{stringValue:p.coAuthor||""},coAuthorUid:{stringValue:p.coAuthorUid||""},
     description:{stringValue:p.description||""},type:{stringValue:p.type},
     code:{stringValue:p.code},createdAt:{integerValue:String(Math.floor(p.createdAt||Date.now()))},
     likes:{integerValue:"0"},views:{integerValue:"0"},
@@ -27,6 +28,7 @@ function decodeFirestoreDoc(doc){
   const name=String(doc.name||"");
   return {
     id:name.split("/").pop(),title:str("title"),author:str("author"),authorUid:str("authorUid"),
+    coAuthor:str("coAuthor"),coAuthorUid:str("coAuthorUid"),
     description:str("description"),type:PROJECT_TYPES.indexOf(str("type"))>=0?str("type"):"web",
     code:str("code"),createdAt:num("createdAt"),likes:num("likes"),views:num("views"),
     reports:num("reports"),deleted:!!(f.deleted&&f.deleted.booleanValue),hosted:true

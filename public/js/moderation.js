@@ -25,7 +25,7 @@ function usernameHtml(username){
   return safe+ownerBadgeHtml(name);
 }
 function hamburgerMenuItems(loggedIn,username){
-  const items=["profile","settings","status","terms","privacy","discord","support"];
+  const items=["profile","members","settings","status","terms","privacy","discord","support"];
   items.push(loggedIn?"logout":"login");
   return {items:items,username:loggedIn?String(username||"Account"):"Guest",
     ownerShield:!!(loggedIn&&isOwnerUsername(username))};
