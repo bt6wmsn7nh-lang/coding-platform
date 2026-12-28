@@ -57,7 +57,7 @@ body.layout-phone .vscode{grid-template-columns:1fr;min-height:0;border-radius:1
 body.layout-phone .vs-explorer{max-height:240px;border-right:none;border-bottom:1px solid var(--border);padding:8px}
 body.layout-phone .vs-editor-wrap{grid-template-columns:38px 1fr;min-height:280px}
 body.layout-phone .vs-highlight,body.layout-phone .vs-code textarea{padding:10px;font-size:16px}
-body.layout-phone #bottom-nav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:1050;background:rgba(13,21,38,.98);border-top:1px solid var(--border);padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+body.layout-phone #bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:1050;background:rgba(13,21,38,.98);border-top:1px solid var(--border);padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));box-shadow:0 -8px 24px rgba(0,0,0,.45)}
 body.layout-phone #bottom-nav button{border:none;background:none;border-radius:10px;min-height:52px;padding:4px 2px;font-size:11px;line-height:1.15;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 body.layout-phone #bottom-nav button .bn-icon{font-size:19px;line-height:1;color:var(--text)}
 body.layout-phone #bottom-nav button.nav-active{background:var(--accent2)!important;color:#fff!important}
