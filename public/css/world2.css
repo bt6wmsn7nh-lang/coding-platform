@@ -26,3 +26,7 @@ body.world-transforming main,body.world-transforming header{animation:wt-shake .
  body.world-transforming main,body.world-transforming header{animation:none!important}
 }
 
+body[data-world="3"]{--accent:#34d399}body[data-world="4"]{--accent:#a78bfa}
+body[data-world="5"]{--accent:#f472b6}body[data-world="6"]{--accent:#facc15}
+body[data-world="7"]{--accent:#7dd3fc}body[data-world="8"]{--accent:#fb923c}
+#world-switcher{flex-wrap:wrap;justify-content:flex-end}
