@@ -194,6 +194,25 @@
     const overlay=document.getElementById("levelup-overlay");
     if(overlay)overlay.hidden=true;
   }
+
+  function worldEventCardHtml(){
+    const w=currentWorld(),ev=worldEvent(w);
+    const entries=worldLessons(w).filter(function(l){return state.done[l.id];})
+      .map(function(l){return {track:l.track,peeked:!!((state.help||{})[l.id]||{}).solution};});
+    const prog=worldEventProgress(ev,entries);
+    if(!state.eventBonus)state.eventBonus={};
+    let claimed=!!state.eventBonus[w];
+    if(prog.complete&&!claimed){
+      state.eventBonus[w]=true;state.xp+=ev.bonusXp;claimed=true;save();renderHeader();
+      if(typeof celebrateFx==="function")celebrateFx("levelup");
+    }
+    return '<section class="world-event-card"><h3>'+esc(worldName(w))+' event: '+esc(ev.name)+'</h3>'
+      +'<p class="muted" style="margin:0 0 6px">'+esc(ev.challenge)
+      +' Reward: <strong>+'+ev.bonusXp.toLocaleString()+' XP</strong> bonus (one time). '
+      +'(Generated event - every world has its own.)</p>'
+      +'<p style="margin:0"><strong>Progress: '+prog.done.toLocaleString()+' / '+prog.goal.toLocaleString()+'</strong>'
+      +(claimed?' - bonus claimed. Nice work!':prog.complete?'':' - keep going!')+'</p></section>';
+  }
   function showHome(){
     stopLoop();renderHeader();setActiveNav("home");
     const totalXp=worldXpTotal(currentWorld());
@@ -209,7 +228,8 @@
       +xpIntoLevel(state.xp).toLocaleString()+' / 30,000 XP into Level '+levelForXp(state.xp)+'). '
       +'There are '+worldLessonCount(currentWorld()).toLocaleString()+' lessons here ('
       +totalXp.toLocaleString()+' XP in total), so you never have to replay a lesson to keep leveling - '
-      +'practice replays earn 0 XP. Peeking at a solution first earns half XP.</p>';
+      +'practice replays earn 0 XP. Peeking at a solution first earns half XP.</p>'
+      +worldEventCardHtml();
     if(next)h+='<p><button class="primary" id="continue-btn" type="button">Continue: '+esc(next.title)+' ('+next.xp.toLocaleString()+' XP)</button></p>';
     else h+='<p class="done">All '+worldLessonCount(currentWorld()).toLocaleString()+' lessons here finished. Nice work - try the Playground.</p>';
     h+=currentWorld()>=2?glitchHomeHtml():goalHomeHtml();

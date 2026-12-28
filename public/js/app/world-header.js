@@ -12,7 +12,7 @@
     if(document.body&&document.body.classList)document.body.classList.add("world-transforming");
     const wt=document.getElementById("wt-title"),ws2=document.getElementById("wt-sub");
     if(wt)wt.textContent="WORLD "+world;
-    if(ws2)ws2.textContent=worldLessonCount(world).toLocaleString()+" NEW LESSONS \u00b7 "+xpForWorld(world).toLocaleString()+" XP EACH";
+    if(ws2)ws2.textContent=worldLessonCount(world).toLocaleString()+" NEW LESSONS \u00b7 "+xpForWorld(world).toLocaleString()+" XP EACH \u00b7 EVENT: "+worldEvent(world).name.toUpperCase();
     if(overlay){overlay.hidden=false;overlay.setAttribute("aria-label","World "+world+" unlocked");}
     playUiSound("levelup");
     setTimeout(function(){
@@ -53,12 +53,22 @@
       ws.hidden=top<2;
       if(top>=2&&ws.getAttribute("data-built")!==String(top)){
         ws.setAttribute("data-built",String(top));
-        let btns="";
-        for(let w=1;w<=top;w++)btns+='<button type="button" data-world="'+w+'">World '+w+'</button>';
-        ws.innerHTML=btns;
-        (ws.querySelectorAll?ws.querySelectorAll("[data-world]"):[]).forEach(function(b){
-          b.addEventListener("click",function(){setWorld(Number(b.getAttribute("data-world")));});});
+        if(top>12){ /* many worlds: tidy dropdown instead of 100 buttons */
+          let opts="";
+          for(let w=1;w<=top;w++)opts+='<option value="'+w+'">World '+w+'</option>';
+          ws.innerHTML='<label>World <select id="world-select" aria-label="World">'+opts+'</select></label>';
+          const sel=document.getElementById("world-select");
+          if(sel)sel.addEventListener("change",function(){setWorld(Number(sel.value));});
+        }else{
+          let btns="";
+          for(let w=1;w<=top;w++)btns+='<button type="button" data-world="'+w+'">World '+w+'</button>';
+          ws.innerHTML=btns;
+          (ws.querySelectorAll?ws.querySelectorAll("[data-world]"):[]).forEach(function(b){
+            b.addEventListener("click",function(){setWorld(Number(b.getAttribute("data-world")));});});
+        }
       }
+      const selNow=document.getElementById("world-select");
+      if(selNow)selNow.value=String(currentWorld());
       (ws.querySelectorAll?ws.querySelectorAll("[data-world]"):[]).forEach(function(b){
         const on=Number(b.getAttribute("data-world"))===currentWorld();
         b.classList.toggle("world-active",on);b.setAttribute("aria-pressed",on?"true":"false");});}
