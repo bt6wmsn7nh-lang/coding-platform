@@ -16,8 +16,19 @@
       d.innerHTML=esc(text).replace(/`([^`]+)`/g,"<code>$1</code>");
       msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
     }
+    let lastAnswer=null;
+    function addFollowups(ans){
+      if(!ans||!ans.followups||!ans.followups.length)return;
+      const row=document.createElement("div");row.className="support-actions support-followups";
+      ans.followups.slice(0,3).forEach(function(q){
+        const b=document.createElement("button");b.type="button";b.textContent=q;
+        b.addEventListener("click",function(){ask(q);});row.appendChild(b);
+      });
+      msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;
+    }
     function addActions(ans){
-      if(!ans||(!ans.lessonId&&!ans.nav&&!ans.discord))return;
+      if(!ans)return;
+      if(!ans.lessonId&&!ans.nav&&!ans.discord){addFollowups(ans);return;}
       const row=document.createElement("div");row.className="support-actions";
       if(ans.lessonId){
         const b=document.createElement("button");b.type="button";b.textContent="Open lesson: "+(ans.lessonTitle||"lesson");
@@ -33,13 +44,14 @@
         row.appendChild(a);
       }
       msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;
+      addFollowups(ans);
     }
     let greeted=false;
     function toggle(open){
       panel.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");
       if(open){
         if(!greeted){greeted=true;
-          addMsg("Hi, I am the CodeQuest support helper. Ask me about code, lessons, errors, your account, or publishing a project.","bot");
+          addMsg("Hi, I am the CodeQuest support helper. I know the 428-entry Code Dictionary, all 400 lessons, common errors and site help. Ask me what a code word does, paste an error, or ask about XP, accounts or publishing.","bot");
           supportSuggestions().forEach(function(s){
             const c=document.createElement("button");c.type="button";c.className="support-chip";c.textContent=s;
             c.addEventListener("click",function(){ask(s);});chips.appendChild(c);
@@ -69,7 +81,7 @@
       keyEl.value="";keyMsg.textContent="Key removed. Built-in helper only.";
     });
     function askAi(saved,question){
-      const system="You are the support helper for Coding Platform (CodeQuest): 400 free lessons (Websites, Python, Game Dev, Chess, 3D Games), projects with own links, login saves progress, /status page, everything free. Answer coding and site questions briefly and kindly for a beginner. Never ask for passwords or API keys.";
+      const system="You are the support helper for Coding Platform (CodeQuest): 400 free lessons (Websites, Python, Game Dev, Chess, 3D Games), 1,000 XP per lesson, 30,000 XP per level, projects with own links, login saves progress, profiles with picture upload, settings for light/dark/device layout, /status page, everything free. Answer coding and site questions briefly and kindly for a beginner, with a short example when it helps. Never ask for passwords or API keys, and never reveal admin routes or PINs.";
       if(saved.provider==="gemini"){
         return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(saved.key),{
           method:"POST",headers:{"Content-Type":"application/json"},
@@ -91,13 +103,13 @@
         const thinking=addMsg("Thinking...","bot");
         askAi(saved,q).then(function(text){thinking.innerHTML=esc(text).replace(/`([^`]+)`/g,"<code>$1</code>");msgs.scrollTop=msgs.scrollHeight;})
         .catch(function(){
-          const ans=supportAnswer(q,LESSONS);
+          const ans=supportAnswer(q,LESSONS,lastAnswer);lastAnswer=ans;
           thinking.innerHTML=esc("Your AI key did not work just now, so here is the built-in helper:\n"+ans.text).replace(/`([^`]+)`/g,"<code>$1</code>");
           addActions(ans);msgs.scrollTop=msgs.scrollHeight;
         });
         return;
       }
-      const ans=supportAnswer(q,LESSONS);
+      const ans=supportAnswer(q,LESSONS,lastAnswer);lastAnswer=ans;
       addMsg(ans.text,"bot");addActions(ans);
     }
     form.addEventListener("submit",function(e){e.preventDefault();ask(input.value);});
