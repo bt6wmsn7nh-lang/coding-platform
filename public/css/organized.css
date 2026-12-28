@@ -95,3 +95,28 @@ body.layout-phone #bottom-nav button.nav-active{font-weight:800}
 @media (max-width:640px){main{padding:16px 12px 40px}.footer-inner{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body.reduce-motion{scroll-behavior:auto}
+
+/* v2.39.0 account form: tidy grid, dark bio, aligned color row */
+.account-form{display:grid;gap:14px;max-width:760px;margin-top:14px}
+.account-field{display:grid;gap:6px;font-weight:700;align-content:start}
+.account-field>span:first-child{line-height:1.3}
+.account-hint{font-weight:400;font-size:13px}
+.account-field input,.account-field select,.account-field textarea{
+  width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;
+  background:#0a0f1e;color:var(--text);border:1px solid var(--border);
+  border-radius:11px;font:inherit}
+.account-field textarea{min-height:96px;resize:vertical;line-height:1.45}
+.account-field textarea::placeholder{color:var(--muted)}
+html[data-theme="light"] .account-field input,
+html[data-theme="light"] .account-field select,
+html[data-theme="light"] .account-field textarea{background:#fff;color:var(--text)}
+.account-form-grid{display:grid;grid-template-columns:minmax(0,1fr) 220px;
+  gap:14px;align-items:start}
+.account-color-row{display:flex;align-items:center;gap:10px}
+.account-color-row select{flex:1;min-width:0}
+.account-color-dot{flex:none;width:26px;height:26px;border-radius:50%;
+  border:2px solid var(--border)}
+.account-form .avatar-picker{margin:0}
+.account-form .row{margin:0}
+body.layout-phone .account-form-grid{grid-template-columns:1fr}
+@media (max-width:640px){.account-form-grid{grid-template-columns:1fr}}
