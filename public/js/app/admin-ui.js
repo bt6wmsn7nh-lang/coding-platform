@@ -17,20 +17,33 @@
     app.innerHTML='<p class="muted" id="admin-checking">Checking...</p>';
     window.scrollTo(0,0);
     if(!auth){showNotFound();return;}
+    /* Already-known owner/admin goes straight to the PIN gate. */
+    if(canAccessAdminPanel(!!auth,myUsername(),isAdminUser)){
+      if(adminPinOk){renderAdminPanel();return;}
+      renderAdminPin();
+      pullProgress();checkAdmin();
+      return;
+    }
     const settle=function(p){return Promise.resolve(p).catch(function(){return false;});};
     const checks=Promise.all([settle(pullProgress()),settle(checkAdmin())]);
-    const timeout=new Promise(function(res){setTimeout(function(){res(null);},8000);});
-    Promise.race([checks,timeout]).then(function(results){
-      if(!isAdminPanelHash(location.hash))return;
+    let adminGateSettled=false;
+    function decide(results){
+      if(adminGateSettled||!isAdminPanelHash(location.hash))return;
+      adminGateSettled=true;
       const admin=!!(results&&results[1])||isAdminUser;
       if(!canAccessAdminPanel(!!auth,myUsername(),admin)){showNotFound();return;}
       if(adminPinOk){renderAdminPanel();return;}
       renderAdminPin();
-    }).catch(function(){
-      if(!isAdminPanelHash(location.hash))return;
-      if(canAccessAdminPanel(!!auth,myUsername(),isAdminUser))renderAdminPin();
-      else showNotFound();
-    });
+    }
+    /* A slow check must never 404 the owner: on timeout keep waiting
+       for the real result instead of deciding on missing identity. */
+    setTimeout(function(){
+      if(adminGateSettled||!isAdminPanelHash(location.hash))return;
+      if(canAccessAdminPanel(!!auth,myUsername(),isAdminUser)){decide(null);return;}
+      const el=document.getElementById("admin-checking");
+      if(el)el.textContent="Still checking your account...";
+    },8000);
+    checks.then(decide).catch(function(){decide(null);});
   }
   function renderAdminPin(){
     document.title="Admin - Coding Platform";
