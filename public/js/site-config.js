@@ -90,7 +90,7 @@ function applySiteConfig(config, persist) {
   /* maintenance mode: covers the site for visitors, never the admin
      panel route, so the owner can always get back in to turn it off */
   let maint = document.getElementById ? document.getElementById("site-maintenance") : null;
-  const onAdminRoute = typeof location !== "undefined" && /adminpanelcodequest/.test(String(location.hash || ""));
+  const onAdminRoute = typeof location !== "undefined" && /^#\/?adminpanelcodequest(\/|#404)?$/i.test(String(location.hash || ""));
   if (clean.maintenanceOn && !onAdminRoute) {
     if (!maint) {
       maint = document.createElement("div");
@@ -106,13 +106,9 @@ function applySiteConfig(config, persist) {
     h.textContent = "🛠️ Maintenance";
     const p = document.createElement("p");
     p.textContent = clean.maintenanceText;
-    const small = document.createElement("p");
-    small.className = "muted";
-    const a = document.createElement("a");
-    a.href = "#/adminpanelcodequest";
-    a.textContent = "Owner? Open the admin panel";
-    small.appendChild(a);
-    card.appendChild(h); card.appendChild(p); card.appendChild(small);
+    /* Admin panel is typed-address only: never linked, not even here.
+       The exact admin route still bypasses maintenance above. */
+    card.appendChild(h); card.appendChild(p);
     maint.appendChild(card);
     maint.hidden = false;
   } else if (maint) maint.hidden = true;

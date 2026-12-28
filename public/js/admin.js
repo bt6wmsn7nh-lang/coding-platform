@@ -1,7 +1,12 @@
 "use strict";
-function adminPanelHash(){return "#/adminpanelcodequest";}
+const ADMIN_PANEL_HASH="#/adminpanelcodequest";
+function adminPanelHash(){return ADMIN_PANEL_HASH;}
 function isAdminPanelHash(hash){
   return /^#\/?adminpanelcodequest(\/|#404)?$/.test(String(hash||"").trim().toLowerCase());
+}
+function isExactAdminPanelHash(hash){return String(hash||"")===ADMIN_PANEL_HASH;}
+function canonicalAdminPanelHash(hash){
+  return isAdminPanelHash(hash)?ADMIN_PANEL_HASH:null;
 }
 function canAccessAdminPanel(loggedIn,username,isAdmin){
   return !!(loggedIn&&(isAdmin||isOwnerUsername(username)));
