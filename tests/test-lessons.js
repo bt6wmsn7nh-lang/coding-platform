@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.30.0<'), "footer version v2.25.0 visible");
-assert(extract.includes('const VERSION = "v2.30.0"'), "JS VERSION constant v2.26.0 identical");
+assert(html.includes('id="version-label">v2.32.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.32.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.30.0", "exported VERSION");
+assert(VERSION === "v2.32.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -1494,4 +1494,61 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "Level \"\n      +displayLevelFor(null,state.xp)","MAX"])
     assert(extract.includes(n), "owner max UI: "+n);
   assert(extract.includes("if(ownerMaxActive())return;"), "no transform spam for owner");
+})();
+
+// ---- v2.31.0 organized cool/fun redesign ----
+(function funRedesignTests(){
+  const fun = fs.readFileSync(path.join(pub,"css","fun.css"),"utf8");
+  assert(shell.includes('href="css/fun.css"'), "fun.css linked");
+  assert(shell.indexOf("css/fun.css") > shell.indexOf("css/members.css"), "fun.css loads last");
+  assert((shell.match(/css\/fun\.css/g)||[]).length===1, "fun.css linked once");
+  for(const n of ["--fun-grad","data-track-tab=\"web\"","data-track-tab=\"python\"",
+                   "data-track-tab=\"game\"","data-track-tab=\"chess\"","data-track-tab=\"3d\"",
+                   ".home-hero",".section-head::after",".xp-badge","prefers-reduced-motion",
+                   "body.reduce-motion","data-theme=\"light\"","layout-phone","layout-tablet",
+                   "layout-computer","data-site-theme"])
+    assert(fun.includes(n), "fun redesign: "+n);
+  assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
+  assert(shell.includes("v2.32.0"), "footer v2.32.0");
+})();
+
+// ---- v2.32.0 lots of effects + exact Discord logo visible ----
+(function effectsTests(){
+  const fx = fs.readFileSync(path.join(pub,"css","effects.css"),"utf8");
+  const fxjs = fs.readFileSync(path.join(pub,"js","effects.js"),"utf8");
+  assert(shell.includes('href="css/effects.css"'), "effects.css linked");
+  assert(shell.indexOf("css/effects.css") > shell.indexOf("css/fun.css"), "effects.css after fun.css");
+  assert((shell.match(/css\/effects\.css/g)||[]).length===1, "effects.css linked once");
+  assert(shell.includes('src="js/effects.js"'), "effects.js linked");
+  assert(shell.indexOf("js/effects.js") < shell.indexOf("js/app/state.js"), "effects.js before app");
+  for(const n of ["fx-drift","#fx-particles","fx-grad-slide","fx-shine","fx-ripple",
+                   "fx-xp-shimmer","fx-xp-pop","fx-page-in","fx-rise","fx-confetti-fall",
+                   "prefers-reduced-motion","body.reduce-motion","layout-phone",
+                   "#brand-logo","width:44px","width:96px","width:38px","width:72px"])
+    assert(fx.includes(n), "effects css: "+n);
+  for(const n of ["celebrateFx","initEffects","fxPageTransition","lesson-work",
+                   "visibilitychange","saveData","requestAnimationFrame"])
+    assert(fxjs.includes(n), "effects js: "+n);
+  assert(api.fxConfettiCount("levelup",{})===90, "levelup confetti 90");
+  assert(api.fxConfettiCount("publish",{})===70, "publish confetti 70");
+  assert(api.fxConfettiCount("friend",{})===50, "friend confetti 50");
+  assert(api.fxConfettiCount("levelup",{reduced:true})===0, "no confetti reduce-motion");
+  assert(api.fxConfettiCount("levelup",{phone:true})<90, "less confetti phone");
+  assert(api.fxParticleCount({width:1400})===48, "particles computer");
+  assert(api.fxParticleCount({width:390})===22, "particles phone fewer");
+  assert(api.fxParticleCount({width:1400,reduced:true})===0, "no particles reduce-motion");
+  assert(api.fxParticleCount({width:1400,saveData:true})===0, "no particles save-data");
+  assert(api.fxEffectsEnabled({})===true && api.fxEffectsEnabled({reduced:true})===false,
+         "effects enabled flag");
+  for(const n of ['celebrateFx("levelup")','celebrateFx("publish")','celebrateFx("friend")',
+                   "initEffects()"])
+    assert(extract.includes(n), "confetti/init hook: "+n);
+  // exact Discord logo clearly visible, no Home button
+  assert(shell.includes('id="brand-logo"') &&
+         shell.includes('src="assets/coding-platform-logo.png"'), "header exact Discord logo PNG");
+  assert(api.LOGO_PNG==="assets/coding-platform-logo.png", "LOGO_PNG exact Discord icon");
+  assert(api.logoSvg().includes('src="assets/coding-platform-logo.png"') &&
+         api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
+  assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
+  assert(shell.includes("v2.32.0"), "footer v2.32.0");
 })();
