@@ -1,6 +1,6 @@
 "use strict";
 /* Coding Platform app/home.js - classic script, shared scope, load order matters (see public/index.html) */
-  let homeQuery="",selectedTrack="web";
+  let homeQuery="",selectedTrack="web",trackTouched=false;
   function tierName(num){return num<=8?"Beginner":num<=26?"Intermediate":num<=44?"Advanced":num<=62?"Expert":"Master";}
 
   function xpBadge(l){
@@ -29,9 +29,10 @@
         const lessons=trackLessons(t);
         const done=lessons.filter(function(l){return state.done[l.id];}).length;
         const matches=q?lessons.filter(function(l){return lessonMatches(l,q);}).length:null;
+        const featured=(typeof currentSiteConfig!=="undefined"&&currentSiteConfig.featuredTrack===t.id);
         return '<button type="button" role="tab" class="track-tab" data-track-tab="'+t.id+'" '
           +'aria-selected="'+(selectedTrack===t.id&&!q)+'">'
-          +'<span class="tab-name">'+esc(t.name)+'</span>'
+          +'<span class="tab-name">'+(featured?'&#11088; ':'')+esc(t.name)+(featured?' Featured':'')+'</span>'
           +'<span class="tab-progress">'+(q?matches+" match"+(matches===1?"":"es"):done+" / "+lessons.length+" done")+'</span>'
           +'<span class="tab-bar" aria-hidden="true"><div style="width:'
           +(lessons.length?done/lessons.length*100:0)+'%"></div></span></button>';
@@ -195,7 +196,12 @@
     stopLoop();renderHeader();setActiveNav("home");
     const totalXp=LESSONS.reduce(function(a,l){return a+l.xp;},0);
     const next=(currentWorld()===2?GLITCH_LESSONS:LESSONS).find(function(l){return!state.done[l.id];});
-    let h='<div class="home-hero">'+logoSvg()+'<div><h1>'+(currentWorld()===2?'World 2':'Learn to code')+'</h1><p class="muted" style="margin:4px 0 0">'+(currentWorld()===2?GLITCH_LESSONS.length:LESSONS.length)+' lessons in '+TRACKS.length+' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone. Log in to save progress on the server and keep it on any device.</p></div></div>'
+    if(!trackTouched&&typeof currentSiteConfig!=="undefined"&&currentSiteConfig.featuredTrack)
+      selectedTrack=currentSiteConfig.featuredTrack;
+    const heroText=(typeof currentSiteConfig!=="undefined"&&currentSiteConfig.heroText)?currentSiteConfig.heroText:"";
+    let h='<div class="home-hero">'+logoSvg()+'<div><h1>'+(currentWorld()===2?'World 2':'Learn to code')+'</h1>'
+      +(heroText?'<p style="margin:4px 0 0"><strong>'+esc(heroText)+'</strong></p>':"")
+      +'<p class="muted" style="margin:4px 0 0">'+(currentWorld()===2?GLITCH_LESSONS.length:LESSONS.length)+' lessons in '+TRACKS.length+' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone. Log in to save progress on the server and keep it on any device.</p></div></div>'
       +'<p class="card"><strong>Level 100 goal:</strong> each lesson is <strong>1,000 XP</strong> and each level is <strong>30,000 XP</strong> ('
       +xpIntoLevel(state.xp).toLocaleString()+' / 30,000 XP into Level '+levelForXp(state.xp)+'). '
       +'All 400 lessons = '+totalXp.toLocaleString()+' XP; Level 100 needs 2,970,000 XP. '
@@ -230,7 +236,7 @@
     });
     app.querySelectorAll("[data-track-tab]").forEach(function(b){
       b.addEventListener("click",function(){
-        selectedTrack=b.getAttribute("data-track-tab");homeQuery="";showHome();
+        selectedTrack=b.getAttribute("data-track-tab");trackTouched=true;homeQuery="";showHome();
         const el=document.getElementById("lessons-heading");
         if(el&&el.scrollIntoView)el.scrollIntoView();
       });

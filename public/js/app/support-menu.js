@@ -51,7 +51,7 @@
       panel.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");
       if(open){
         if(!greeted){greeted=true;
-          addMsg("Hi, I am the CodeQuest support helper. I know the 428-entry Code Dictionary, all 400 lessons, common errors and site help. Ask me what a code word does, paste an error, or ask about XP, accounts or publishing.","bot");
+          addMsg("Hi, I am the CodeQuest support helper. I know the 428-entry Code Dictionary, all 400 lessons, common errors and site help. Ask me what a code word does, paste an error, or open Review my code below and I will check your code and teach you how to fix what went wrong.","bot");
           supportSuggestions().forEach(function(s){
             const c=document.createElement("button");c.type="button";c.className="support-chip";c.textContent=s;
             c.addEventListener("click",function(){ask(s);});chips.appendChild(c);
@@ -97,6 +97,11 @@
     }
     function ask(question){
       const q=String(question||"").trim();if(!q)return;
+      if(/\b(review|check|fix)\b[^.]*\b(my )?code\b/i.test(q)){
+        addMsg(q,"me");input.value="";
+        addMsg("Open Review my code below: paste your code or tap Use my current code, then Review it. I will point at each line that went wrong and teach you how to fix it.","bot");
+        openReview();return;
+      }
       addMsg(q,"me");input.value="";
       const saved=savedKey();
       if(saved&&saved.key){
@@ -113,6 +118,74 @@
       addMsg(ans.text,"bot");addActions(ans);
     }
     form.addEventListener("submit",function(e){e.preventDefault();ask(input.value);});
+    /* ---- Review my code ---- */
+    const reviewBox=document.getElementById("support-review"),
+      reviewCodeEl=document.getElementById("review-code"),
+      reviewLangEl=document.getElementById("review-lang"),
+      reviewResult=document.getElementById("review-result");
+    function currentEditor(){
+      const ids=["code-editor","pg-editor","file-editor"];
+      for(let i=0;i<ids.length;i++){
+        const el=document.getElementById(ids[i]);
+        if(el&&typeof el.value==="string")return el;
+      }
+      return null;
+    }
+    function openReview(){
+      if(reviewBox){reviewBox.open=true;
+        if(reviewCodeEl&&reviewCodeEl.focus)reviewCodeEl.focus();}
+    }
+    const reviewCurrentBtn=document.getElementById("review-current");
+    if(reviewCurrentBtn)reviewCurrentBtn.addEventListener("click",function(){
+      const ed=currentEditor();
+      if(ed&&ed.value.trim()){
+        reviewCodeEl.value=ed.value;
+        reviewResult.innerHTML='<p class="muted">Got your current code. Tap Review it when ready.</p>';
+      }else{
+        reviewResult.innerHTML='<p class="muted">No code found in a lesson, Playground or file right now. Open one and write some code, or paste code into the box above.</p>';
+      }
+    });
+    const reviewGoBtn=document.getElementById("review-go");
+    if(reviewGoBtn)reviewGoBtn.addEventListener("click",function(){
+      const code=reviewCodeEl?reviewCodeEl.value:"";
+      const lang=reviewLangEl&&reviewLangEl.value!=="auto"?reviewLangEl.value:undefined;
+      const r=reviewCode(code,lang);
+      let h='<p><strong>'+esc(r.summary)+'</strong></p>';
+      r.issues.forEach(function(it){
+        h+='<div class="review-issue '+esc(it.severity)+'"><strong>'
+          +(it.severity==="error"?"&#10060;":"&#128161;")+' Line '+it.line+': '+esc(it.title)+'</strong>'
+          +'<p>'+esc(it.what)+'</p><p><strong>How to fix:</strong> '+esc(it.fix)+'</p></div>';
+      });
+      h+='<p>'+esc(r.encouragement)+'</p>';
+      if(r.corrected){
+        h+='<p><strong>Corrected snippet</strong> (safe fixes applied for you - read it and see what changed):</p>'
+          +'<pre class="review-fixed">'+esc(r.corrected)+'</pre>'
+          +'<div class="review-btns"><button type="button" id="review-copy">Copy corrected code</button>'
+          +(currentEditor()?'<button type="button" id="review-apply">Put it in my editor</button>':"")
+          +'</div><p class="muted" id="review-copy-msg" aria-live="polite"></p>';
+      }
+      if(r.checked&&r.checked.length)
+        h+='<p class="muted">Checked for: '+esc(r.checked.join(", "))+'.</p>';
+      h+='<p class="muted">'+esc(r.honest)+'</p>';
+      reviewResult.innerHTML=h;
+      const copyBtn=document.getElementById("review-copy");
+      if(copyBtn)copyBtn.addEventListener("click",function(){
+        const msg=document.getElementById("review-copy-msg");
+        function done(ok){if(msg)msg.textContent=ok?"Copied. Paste it into your editor and run it.":"Copy did not work here - select the corrected code and copy it manually.";}
+        if(navigator.clipboard&&navigator.clipboard.writeText)
+          navigator.clipboard.writeText(r.corrected).then(function(){done(true);}).catch(function(){done(false);});
+        else done(false);
+      });
+      const applyBtn=document.getElementById("review-apply");
+      if(applyBtn)applyBtn.addEventListener("click",function(){
+        const ed=currentEditor();
+        const msg=document.getElementById("review-copy-msg");
+        if(ed){ed.value=r.corrected;
+          ed.dispatchEvent(new Event("input",{bubbles:true}));
+          if(msg)msg.textContent="Done - the corrected code is in your editor. Run it and see!";}
+      });
+      msgs.scrollTop=msgs.scrollHeight;
+    });
   }
   /* ---- v2.16.0 hamburger (3-line) menu ---- */
   function initMenu(){

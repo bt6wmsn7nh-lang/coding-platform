@@ -151,11 +151,134 @@
         });
     });
   }
+  /* ---- Admin AI: owner tells it, safe changes with preview/confirm/undo ---- */
+  let adminAiPending=null;
+  function adminAiHtml(){
+    if(!isOwnerUsername(myUsername()))
+      return '<section class="card" style="margin-top:16px"><h2>Admin AI</h2>'
+        +'<p class="muted">Only the owner (Codequest) can use the Admin AI.</p></section>';
+    return '<section class="card" style="margin-top:16px"><h2>🤖 Admin AI</h2>'
+      +'<p class="muted">Tell it what to change and it makes the site better: themes, announcement banner, '
+      +'maintenance mode, featured track, hero text. It previews first and nothing applies until you tap Confirm. '
+      +'Undo reverses the last change. Safe settings only - it cannot deploy code or edit lessons.</p>'
+      +'<div id="admin-ai-msgs" aria-live="polite"></div>'
+      +'<div class="row" id="admin-ai-chips"></div>'
+      +'<form id="admin-ai-form" class="row"><input type="text" id="admin-ai-input" maxlength="300" '
+      +'placeholder="e.g. Make it Christmas and banner: New lessons!" aria-label="Tell the Admin AI what to change" style="flex:1;min-width:200px">'
+      +'<button type="submit" class="primary">Tell it</button>'
+      +'<button type="button" id="admin-ai-undo">Undo last change</button></form>'
+      +'<div id="admin-ai-preview"></div></section>';
+  }
+  function adminAiSavedState(){
+    return {config:normalizeSiteConfig(currentSiteConfig),theme:currentSiteTheme};
+  }
+  function adminAiApplyState(state,persist){
+    applySiteTheme(state.theme,persist);
+    applySiteConfig(state.config,persist);
+  }
+  function adminAiPersist(state,msgEl){
+    adminAiApplyState(state,true);
+    const fields=["siteTheme","themeUpdatedAt","bannerOn","bannerText","maintenanceOn",
+      "maintenanceText","featuredTrack","heroText","configUpdatedAt"];
+    const qs=fields.map(function(f){return "updateMask.fieldPaths="+f;}).join("&");
+    return cloudFetch("/codingStatus/public?"+qs,
+        {method:"PATCH",headers:{"Content-Type":"application/json"},
+         body:JSON.stringify(encodeSiteConfigDoc(state.config,state.theme))})
+      .then(function(){
+        if(msgEl)msgEl.textContent="Saved for everyone. Visitors get it on their next page load.";
+        return true;
+      }).catch(function(e){
+        if(msgEl)msgEl.textContent="Applied on this device, but the server save failed ("
+          +((e&&e.message)||e)+"). Other visitors will not see it yet - publish the updated "
+          +"Firestore rules and make sure your codingAdmins doc exists, then apply again.";
+        return false;
+      });
+  }
+  function wireAdminAi(){
+    const form=document.getElementById("admin-ai-form");
+    if(!form)return;
+    const msgs=document.getElementById("admin-ai-msgs"),
+      input=document.getElementById("admin-ai-input"),
+      preview=document.getElementById("admin-ai-preview"),
+      chips=document.getElementById("admin-ai-chips");
+    function say(text,who){
+      const d=document.createElement("div");
+      d.className="support-msg "+(who||"bot");
+      d.textContent=text;msgs.appendChild(d);
+      msgs.scrollTop=msgs.scrollHeight;return d;
+    }
+    say("Hi Jeffery. "+adminAiStatusText(currentSiteConfig,currentSiteTheme)
+      +" Tell me a change, or tap an example.");
+    ADMIN_AI_EXAMPLES.forEach(function(ex){
+      const b=document.createElement("button");b.type="button";
+      b.className="support-chip";b.textContent=ex;
+      b.addEventListener("click",function(){input.value=ex;handle();});
+      chips.appendChild(b);
+    });
+    function undoStack(){
+      try{return JSON.parse(localStorage.getItem("codingAdminAiUndo")||"[]");}catch(e){return [];}
+    }
+    function pushUndo(state){
+      try{
+        const stack=undoStack();stack.push(state);
+        localStorage.setItem("codingAdminAiUndo",JSON.stringify(stack.slice(-10)));
+      }catch(e){}
+    }
+    function doUndo(){
+      const stack=undoStack();
+      if(!stack.length){say("Nothing to undo yet.");return;}
+      const prev=stack.pop();
+      try{localStorage.setItem("codingAdminAiUndo",JSON.stringify(stack));}catch(e){}
+      adminAiPending=null;preview.innerHTML="";
+      const note=say("Undoing the last change...");
+      adminAiPersist(prev,note).then(function(){
+        say(adminAiStatusText(currentSiteConfig,currentSiteTheme));
+      });
+    }
+    document.getElementById("admin-ai-undo").addEventListener("click",doUndo);
+    function handle(){
+      const text=input.value.trim();if(!text)return;
+      say(text,"me");input.value="";
+      const parsed=parseAdminAiCommand(text);
+      if(!parsed.ok){say(parsed.error);return;}
+      if(parsed.action==="help"){say(ADMIN_AI_HELP);return;}
+      if(parsed.action==="status"){
+        say(adminAiStatusText(currentSiteConfig,currentSiteTheme));return;}
+      if(parsed.action==="undo"){doUndo();return;}
+      const before=adminAiSavedState();
+      const next=applyAdminAiChanges(before.config,before.theme,parsed.changes);
+      adminAiPending={before:before,next:next};
+      adminAiApplyState(next,false); /* live preview, not saved */
+      preview.innerHTML='<div class="review-issue tip"><strong>Preview - not applied yet</strong>'
+        +parsed.descriptions.map(function(d){return "<p>"+esc(d)+"</p>";}).join("")
+        +'<p class="muted">Look around: the site is showing the preview now. Confirm to keep it for everyone, or Cancel to go back.</p>'
+        +'<div class="row"><button type="button" class="primary" id="admin-ai-confirm">Confirm - apply for everyone</button>'
+        +'<button type="button" id="admin-ai-cancel">Cancel</button></div>'
+        +'<p class="muted" id="admin-ai-msg" aria-live="polite"></p></div>';
+      document.getElementById("admin-ai-cancel").addEventListener("click",function(){
+        adminAiApplyState(before,false);
+        adminAiPending=null;preview.innerHTML="";
+        say("Cancelled. Nothing changed.");
+      });
+      document.getElementById("admin-ai-confirm").addEventListener("click",function(){
+        pushUndo(before);
+        const note=document.getElementById("admin-ai-msg");
+        if(note)note.textContent="Applying...";
+        adminAiPersist(next,note).then(function(){
+          adminAiPending=null;preview.innerHTML="";
+          say("Done. "+adminAiStatusText(currentSiteConfig,currentSiteTheme)
+            +" Tap Undo last change any time to reverse it.");
+        });
+      });
+    }
+    form.addEventListener("submit",function(e){e.preventDefault();handle();});
+  }
   function renderAdminPanel(){
     document.title="Admin - Coding Platform";
     app.innerHTML='<h1>Admin panel</h1>'
       +'<p class="muted">Hidden page, owner/admin only. The hidden link and PIN are extra locks - '
       +'real protection is your account + server rules.</p>'
+      +adminAiHtml()
       +adminThemeHtml()
       +'<div class="quick-grid" id="admin-counts"><section class="quick-card"><h3>Loading</h3><p>...</p></section></div>'
       +'<section class="card" style="margin-top:16px"><h2>Users</h2>'
@@ -237,6 +360,7 @@
         });});
     }
     wireAdminTheme();
+    wireAdminAi();
     const search=document.getElementById("admin-user-search");
     if(search)search.addEventListener("input",drawUsers);
     const aggP=fsFetch("/codingStatus/public").then(function(doc){
