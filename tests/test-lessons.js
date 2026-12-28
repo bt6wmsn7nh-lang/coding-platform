@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.36.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.36.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.37.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.37.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.36.0", "exported VERSION");
+assert(VERSION === "v2.37.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -1450,7 +1450,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(extract.includes('function goHome(){goNav("lessons");}'),
     "lesson back / project badge go to Lessons");
   assert(extract.includes('if(name==="home")name="lessons";'), "goNav home alias -> lessons");
-  assert(extract.includes('if(name==="home")name="lessons";\n    ["lessons"'),
+  assert(extract.includes('if(name==="home"||name==="goal")name="lessons";'),
     "active nav maps home -> lessons");
   assert(css.includes("grid-template-columns:repeat(5,1fr)"), "phone bottom nav 5 columns");
   // Members etc still reachable from hamburger menu; Showcase Discord-only
@@ -1508,7 +1508,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.36.0"), "footer v2.36.0");
+  assert(shell.includes("v2.37.0"), "footer v2.37.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1549,7 +1549,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api.logoSvg().includes('src="assets/coding-platform-logo.png"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.36.0"), "footer v2.36.0");
+  assert(shell.includes("v2.37.0"), "footer v2.37.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1613,7 +1613,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.36.0"), "footer v2.36.0");
+  assert(shell.includes("v2.37.0"), "footer v2.37.0");
 })();
 
 // ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
@@ -1646,7 +1646,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.36.0"), "footer v2.36.0");
+  assert(shell.includes("v2.37.0"), "footer v2.37.0");
 })();
 
 
@@ -1712,7 +1712,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
     assert(extract.includes(n), "required-form UI: "+n);
   assert(css.includes(".known-topics"), "known topics css");
-  assert(shell.includes("v2.36.0"), "footer v2.36.0");
+  assert(shell.includes("v2.37.0"), "footer v2.37.0");
 })();
 
 // ---- v2.36.0 Lessons page upgrade: dashboard, path trail, toolbar ----
@@ -1748,5 +1748,44 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // no colors next to buttons: no per-track/button border colors return
   assert(!/data-track-tab="(web|python|game|chess|3d)"\]\{border-top-color/.test(lp+css),
     "no per-track tab colors");
-  assert(shell.includes("v2.36.0"), "footer v2.36.0");
+  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+})();
+
+// ---- v2.37.0 whole-site organization: grouped menu, tidy sections ----
+(function organizedSiteTests(){
+  const org = fs.readFileSync(path.join(pub,"css","organized.css"),"utf8");
+  assert(shell.includes('href="css/organized.css"'), "organized.css linked");
+  assert(shell.indexOf("css/organized.css") > shell.indexOf("css/lessons-page.css"),
+    "organized.css loads last");
+  assert((shell.match(/css\/organized\.css/g)||[]).length===1, "organized.css linked once");
+  for(const n of ["--org-max","main>h1","main>section.card",".publish-form",
+                   ".proj-card{display:flex",".settings-grid","header nav.main-nav",
+                   ".menu-group",".menu-active",".footer-inner",".footer-links",
+                   "layout-phone","layout-tablet","prefers-reduced-motion"])
+    assert(org.includes(n), "organized css: "+n);
+  // hamburger menu grouped, every item kept, Members still menu-only
+  for(const g of [">You<",">Community<","Help &amp; site",">Account<"])
+    assert(shell.includes(g), "menu group: "+g);
+  for(const item of ["profile","settings","members","discord","support","status",
+                      "terms","privacy","login","logout"])
+    assert(shell.includes('data-menu-item="'+item+'"'), "menu item kept: "+item);
+  assert(!shell.includes('id="nav-members"') && !shell.includes('data-bottom-nav="members"'),
+    "Members still only in hamburger menu");
+  assert(!shell.includes('data-menu-item="showcase"'), "no Showcase on site");
+  // organized footer: brand + links + notes, version kept
+  for(const n of ["footer-inner","footer-brand","footer-links","footer-notes",
+                   'href="#/lessons"','href="#/projects"','id="version-label">v2.37.0<'])
+    assert(shell.includes(n), "footer organized: "+n);
+  // current page marked in top nav, bottom nav and menu
+  for(const n of ["data-page","menu-active","menuFor","aria-current",
+                   'setActiveNav("members")','setActiveNav("settings")',
+                   'setActiveNav("status")',"setActiveNav(which)"])
+    assert(extract.includes(n), "active page wiring: "+n);
+  // features preserved: form gate, dashboard, admin route, no Home button
+  for(const n of ["First, fill this form to pick your lessons","Continue learning",
+                   "adminpanelcodequest","goalFormComplete(state.goal)"])
+    assert(extract.includes(n), "feature preserved: "+n);
+  assert(!shell.includes('id="nav-home"') && !shell.includes('data-bottom-nav="home"'),
+    "still no Home button");
+  assert(shell.includes("v2.37.0"), "footer v2.37.0");
 })();
