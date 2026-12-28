@@ -1,7 +1,7 @@
 "use strict";
 const SUPPORT_DISCORD_INVITE="https://discord.gg/VFmaDu8hnv";
 function supportDiscordUrl(){return /^https:\/\/discord\.gg\/[A-Za-z0-9-]+$/.test(SUPPORT_DISCORD_INVITE)?SUPPORT_DISCORD_INVITE:"";}
-function supportSuggestions(){return ["What does border-radius do?","Explain loops","My code has an error","How do I publish a project?","What does print() do in Python?","How do I upload a profile picture?","Forgot my password","What can you answer?"];}
+function supportSuggestions(){return ["What does border-radius do?","Explain loops","My code has an error","How do I publish a project?","What does print() do in Python?","How do I upload a profile picture?","Forgot my password","What can you answer?","Review my code"];}
 function validateAiKey(provider,key){
   const k=String(key||"").trim();
   if(!k)return {ok:false,error:"Paste a key first, or keep using the built-in helper with no key."};
