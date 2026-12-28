@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.24.0<'), "footer version v2.24.0 visible");
-assert(extract.includes('const VERSION = "v2.24.0"'), "JS VERSION constant v2.24.0 identical");
+assert(html.includes('id="version-label">v2.28.0<'), "footer version v2.25.0 visible");
+assert(extract.includes('const VERSION = "v2.28.0"'), "JS VERSION constant v2.26.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.24.0", "exported VERSION");
+assert(VERSION === "v2.28.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -197,7 +197,7 @@ for (const lesson of LESSONS.filter(l => l.track === "game" || l.track === "ches
   assert(sandbox.window.CodingPlatform && sandbox.window.CodingPlatform.LESSONS.length === 400,
     "window.CodingPlatform exposed");
   assert((els["app"].innerHTML || "").includes("Learn to code"), "home view rendered into #app");
-  assert((els["app"].innerHTML || "").includes("400 lessons in 5 tracks"), "home shows 400 lessons / 5 tracks");
+  assert((els["app"].innerHTML || "").includes("3,300 lessons in 5 tracks"), "home shows World 1 3,300 lessons / 5 tracks");
   assert((els["app"].innerHTML || "").includes("3D Games"), "home shows 3D Games track");
 })();
 
@@ -271,7 +271,7 @@ assert(html.includes("3D Games"), "3D Games in page");
   assert(totalXp === 400000, "400 lessons x 1000 XP = 400000 (got " + totalXp + ")");
   assert(levelForXp(2970000) === 100, "2,970,000 XP = level 100");
   assert(levelForXp(totalXp) === 14, "400 lessons = 400,000 XP = level 14");
-  assert(totalXp < 2970000, "level 100 needs practice replays (honest grind)");
+  assert(totalXp < 2970000, "core 400 alone is not Level 100 - generated quest lessons fill the gap, no replays");
   const uniq = key => new Set(LESSONS.map(l => l[key])).size;
   assert(uniq("id") === 400, "400 unique ids");
   assert(uniq("title") === 400, "400 unique titles");
@@ -287,7 +287,7 @@ assert(html.includes("3D Games"), "3D Games in page");
     const byNum = n => ls.find(l => l.id === t + "-" + n);
 assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
   }
-  assert(html.includes("Level 100 goal") || extract.includes("Level 100 goal"), "home shows Level 100 goal");
+  assert(extract.includes("never have to replay"), "home shows no-replay world card");
   assert(extract.includes("lesson-search"), "lesson search UI present");
   assert(extract.includes("data-track-tab"), "track tab selector present");
   assert(extract.includes("tierName"), "tier grouping present");
@@ -330,7 +330,7 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
          enc.fields.likes.integerValue === "0" && enc.fields.views.integerValue === "0" &&
          enc.fields.reports.integerValue === "0" && enc.fields.deleted.booleanValue === false,
     "Firestore encode matches rules initial fields");
-  assert(Object.keys(enc.fields).sort().join(",") === "author,authorUid,code,createdAt,deleted,description,likes,reports,title,type,views",
+  assert(Object.keys(enc.fields).sort().join(",") === "author,authorUid,coAuthor,coAuthorUid,code,createdAt,deleted,description,likes,reports,title,type,views",
     "Firestore encode has exactly the rule-allowed fields");
   const dec = decodeFirestoreDoc({name:"projects/blox-b273c/databases/(default)/documents/codingProjects/abc123",fields:enc.fields});
   assert(dec.id === "abc123" && dec.title === "T" && dec.hosted === true && dec.createdAt === 123, "Firestore decode round-trip");
@@ -350,7 +350,7 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
 // ---- v2.4.0 project links + custom logo ----
 (function projectLinkLogoTests() {
   for (const needle of ["proj-home-logo", "brand-home", "home-hero", "cp-logo",
-                        "Copy link", "Project link:", "data-proj-link",
+                        "Copy link", "data-proj-link",
                         "hashchange", "pushHash", "clearHash", "goHome",
                         "routeFromHash", "projectNotFound", "#/project/",
                         'rel="icon" type="image/svg+xml"'])
@@ -755,7 +755,7 @@ assert(api.levelUpInfo(2969990, 2970070).glitch, "level 100 glitch flag");
 assert(!api.levelUpInfo(100, 180).leveledUp, "no level up same level");
 for (const needle of ["goal-form","goal-type","goal-purpose","goal-experience","goal-text",
   "goal-section","world2-section","levelup-overlay","levelup-close","prefers-reduced-motion",
-  "Practice again (+1,000 XP)","30,000 XP","200 new lessons","What do you want to create?"])
+  "Practice again (0 XP)","30,000 XP","NEW LESSONS","What do you want to create?"])
   assert(html.includes(needle) || extract.includes(needle), "goal/glitch/levelup: " + needle);
 const path1 = api.buildGoalPath({type:"website",purpose:"Fan page",experience:"beginner",
   text:"fan site with leaderboard"}, LESSONS);
@@ -774,7 +774,7 @@ for (const tr of ["web","python","game","chess","3d"])
   assert(api.GLITCH_LESSONS.filter(l=>l.track===tr).length === 40, "40 glitch " + tr);
 assert(new Set(api.GLITCH_LESSONS.map(l=>l.id)).size === 200, "glitch ids unique");
 assert(new Set(api.GLITCH_LESSONS.map(l=>l.title)).size === 200, "glitch titles unique");
-assert(api.GLITCH_LESSONS.every(l=>l.xp===1000 && l.glitch), "glitch lessons 1000 XP");
+assert(api.GLITCH_LESSONS.every(l=>l.xp===2000 && l.glitch && l.world===2), "World 2 lessons 2000 XP");
 for (const lesson of api.GLITCH_LESSONS) {
   let output = lesson.solution;
   if (lesson.track === "python") {
@@ -901,11 +901,11 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     "support does not spoil World 2");
   for (const n of ["world-switcher", "data-world", "World 1", "World 2", "world-transform",
       "playWorldTransform", "maybeTransformWorld", "setWorld", "currentWorld",
-      "world2Seen", "body.world-2", "wt-shake", "200 NEW LESSONS"])
+      "world2Seen", "body.world-2", "wt-shake", "NEW LESSONS"])
     assert(html.includes(n) || extract.includes(n) || css.includes(n), "world2: " + n);
   assert(html.includes('id="world-switcher" hidden'), "switcher hidden before unlock");
-  assert(extract.includes('ws.hidden=!worldUnlocked(state.xp)'), "switcher only after Level 100");
-  assert(extract.includes('currentWorld()===2?glitchHomeHtml():goalHomeHtml()'),
+  assert(extract.includes('ws.hidden=top<2'), "switcher only shows unlocked worlds");
+  assert(extract.includes('currentWorld()>=2?glitchHomeHtml():goalHomeHtml()'),
     "World 2 lessons only in World 2");
 })();
 
@@ -932,8 +932,8 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(scriptSrcs.length >= 50, "50+ js modules (" + scriptSrcs.length + ")");
   assert(scriptSrcs.filter(s => s.startsWith("js/lessons/")).length === 20,
     "lessons split 20 files (4 per track)");
-  assert(scriptSrcs.filter(s => s.startsWith("js/app/")).length === 16,
-    "app split into 16 files, no giant app.js");
+  assert(scriptSrcs.filter(s => s.startsWith("js/app/")).length === 18,
+    "app split into 18 files, no giant app.js");
   assert(!fs.existsSync(path.join(pub, "js/app.js")), "public/js/app.js gone (split)");
   const biggest = Math.max(...scriptSrcs.map(s => fs.statSync(path.join(pub, s)).size));
   assert(biggest < 90000, "biggest js file < 90KB (" + biggest + ")");
@@ -950,7 +950,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // Lessons: tabs, one selected track, tier groups, nowrap XP badge
   for (const n of ["track-tabs","data-track-tab","selectedTrack","lessonsHtml",
       "lesson-panel","tier-group","lesson-grid","lesson-row","xp-badge",
-      "data-clear-search","Search 400 lessons","Beginner","Master"])
+      "data-clear-search","Search ","Beginner","Master"])
     assert(extract.includes(n) || css.includes(n), "organized lessons: " + n);
   assert(!extract.includes("data-track-toggle"), "no tall track columns toggle");
   assert(!extract.includes("lesson-track-filter"), "no track filter select (tabs instead)");
@@ -1129,3 +1129,302 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   for (const n of ["addFollowups","support-followups","lastAnswer","428-entry"])
     assert(extract.includes(n) || shell.includes(n), "support UI follow-ups: " + n);
 })();
+
+// ---- v2.25.0 AI code review + Admin AI ----
+(function reviewAdminAiTests(){
+  const { reviewCode, detectReviewLanguage, parseAdminAiCommand,
+    applyAdminAiChanges, adminAiStatusText, normalizeSiteConfig,
+    encodeSiteConfigDoc, decodeSiteConfigDoc } = api;
+  // language detection
+  assert(detectReviewLanguage("<div><p>hi</p></div>") === "html", "detect html");
+  assert(detectReviewLanguage(".card { color: red; }") === "css", "detect css");
+  assert(detectReviewLanguage("let x = 1; console.log(x);") === "javascript", "detect js");
+  assert(detectReviewLanguage("def hi():\n    print('hi')") === "python", "detect python");
+  // HTML review
+  const h = reviewCode("<div><p>Hi</div>", "html");
+  assert(h.issues.some(i => /wrong order/.test(i.title)), "html mismatched close caught");
+  const h2 = reviewCode('<buton>Play</buton><img src="x.png">', "html");
+  assert(h2.corrected.includes("<button>Play</button>"), "html typo tag corrected");
+  assert(h2.issues.some(i => /alt/.test(i.title)), "html img alt tip");
+  assert(reviewCode("<div><p>hi", "html").corrected.includes("</p>"), "html unclosed tags appended");
+  assert(reviewCode("<p>Hi</p>", "html").issues.length === 0, "clean html passes");
+  // CSS review
+  const c = reviewCode(".card { colr: red; width 10px; }", "css");
+  assert(c.corrected.includes("color: red") && c.corrected.includes("width: 10px"),
+    "css typo + missing colon corrected");
+  assert(reviewCode(".a{color:red background:blue}", "css")
+    .issues.some(i => /semicolon/.test(i.title)), "css missing semicolon caught");
+  assert(reviewCode(".a{color:red;}", "css").issues.length === 0, "clean css passes");
+  // JavaScript review
+  const j = reviewCode("let score=0; if (score = 10) { consol.log(score); }", "javascript");
+  assert(j.issues.some(i => /assigns, === compares/.test(i.title)), "js = in if caught");
+  assert(j.corrected.includes("score === 10") && j.corrected.includes("console.log"),
+    "js corrected snippet fixes = and typo");
+  assert(j.issues.every(i => i.what && i.fix && i.line >= 1), "issues teach what + fix + line");
+  const j2 = reviewCode("const x=1; x=2; console.log(y);", "javascript");
+  assert(j2.issues.some(i => /Cannot change const/.test(i.title)), "js const change caught");
+  assert(j2.issues.some(i => /might not exist/.test(i.title)), "js undefined var hint");
+  assert(reviewCode("function go() { return 1;", "javascript").corrected.trim().endsWith("}"),
+    "js unclosed brace appended");
+  assert(reviewCode("let a=1; console.log(a);", "javascript").issues.length === 0, "clean js passes");
+  // Python review
+  const p = reviewCode("if score = 10\n    prnit(score)", "python");
+  assert(p.issues.some(i => /Missing colon/.test(i.title)), "python missing colon caught");
+  assert(p.corrected.includes("if score == 10:") && p.corrected.includes("print(score)"),
+    "python corrected fixes ==, colon, typo");
+  const p2 = reviewCode("def hi()\nprint true", "python");
+  assert(p2.issues.some(i => /Indent the block/.test(i.title)), "python indent caught");
+  assert(p2.corrected.includes("print(True)"), "python print() + True corrected");
+  assert(reviewCode("x=1\nprint(x)", "python").issues.length === 0, "clean python passes");
+  // empty + honest scope
+  const empty = reviewCode("", "javascript");
+  assert(empty.issues.length === 1 && /No code/.test(empty.issues[0].title), "empty code handled");
+  assert(j.honest.includes("not perfect") && j.encouragement.length > 20,
+    "review is honest + encouraging");
+  // Admin AI parsing
+  const a1 = parseAdminAiCommand("Make it Christmas");
+  assert(a1.ok && a1.changes.theme === "christmas", "admin ai christmas theme");
+  const a2 = parseAdminAiCommand("Halloween theme and banner: Spooky lessons!");
+  assert(a2.ok && a2.changes.theme === "halloween" && a2.changes.bannerOn
+    && a2.changes.bannerText === "Spooky lessons!", "admin ai combined theme+banner");
+  assert(parseAdminAiCommand("Feature Python").changes.featuredTrack === "python",
+    "admin ai feature python");
+  assert(parseAdminAiCommand("Turn maintenance on").changes.maintenanceOn === true,
+    "admin ai maintenance on");
+  assert(parseAdminAiCommand("Maintenance: Back at 5pm").changes.maintenanceText === "Back at 5pm",
+    "admin ai maintenance text");
+  assert(parseAdminAiCommand("Remove the banner").changes.bannerOn === false,
+    "admin ai banner off");
+  assert(parseAdminAiCommand("undo").action === "undo", "admin ai undo");
+  assert(parseAdminAiCommand("help").action === "help", "admin ai help");
+  const refuse = parseAdminAiCommand("Deploy new code and add a lesson");
+  assert(!refuse.ok && /can't do that/.test(refuse.error), "admin ai refuses code deploy honestly");
+  assert(!parseAdminAiCommand("make the site purple and sparkly").ok
+    || parseAdminAiCommand("make the site purple and sparkly").changes,
+    "admin ai unknown handled without crash");
+  // apply + config round-trip
+  const next = applyAdminAiChanges(normalizeSiteConfig(null), "normal",
+    { theme: "winter", bannerOn: true, bannerText: "Hi", featuredTrack: "chess" });
+  assert(next.theme === "winter" && next.config.bannerText === "Hi"
+    && next.config.featuredTrack === "chess", "admin ai apply changes");
+  const doc = encodeSiteConfigDoc(next.config, next.theme, 123);
+  const back = decodeSiteConfigDoc(doc);
+  assert(back.bannerOn && back.bannerText === "Hi" && back.featuredTrack === "chess",
+    "site config firestore round-trip");
+  assert(normalizeSiteConfig({ bannerText: "x".repeat(500), featuredTrack: "nope" })
+    .bannerText.length === 200, "site config caps text + validates track");
+  assert(adminAiStatusText(next.config, next.theme).includes("Winter"),
+    "admin ai status text");
+  // UI wiring present, owner-only, preview/confirm/undo, no arbitrary code claim
+  for (const n of ["support-review","review-code","review-current","Use my current code",
+                   "admin-ai-form","admin-ai-confirm","admin-ai-undo","Preview - not applied yet",
+                   "Only the owner (Codequest) can use the Admin AI",
+                   "cannot deploy code","site-banner","site-maintenance"])
+    assert(extract.includes(n) || shell.includes(n), "v2.25 UI: " + n);
+})();
+
+// ---- v2.26.0 recovery page separate from account/profile ----
+(function(){
+  assert(parseRouteHash("#/account/recovery").name==="account-recovery","account recovery route");
+  assert(parseRouteHash("#/account").name==="account","account route still clean");
+  for(const n of ["showAccountRecovery","#/account/recovery","rec-fullname","rec-birthday","rec-save",
+                   "Save recovery info","Back to account","Recovery info</a>"])
+    assert(extract.includes(n),"v2.26 UI: "+n);
+  assert(!extract.includes("acct-fullname")&&!extract.includes("acct-birthday"),
+    "no recovery inputs on account/profile page");
+  assert(!extract.includes("Add your recovery info."),
+    "no recovery banner clutter on account page");
+})();
+
+// ---- v2.28.0 members (hamburger only), friends, projects together ----
+(function(){
+  const { isSignedUpMember, filterSignedUpMembers, memberProjects, friendPairId,
+    friendStatusFor, encodeCodingFriend, decodeCodingFriend, validateCollab,
+    encodeCodingCollab, decodeCodingCollab, collabPartner, coAuthorText } = api;
+  // signed-up only: guests/examples/banned/no-uid removed, deduped
+  const profs=[
+    {username:"Codequest",uid:"u1",xp:90000,lessonsDone:90,projectsCount:2},
+    {username:"sam_1",uid:"u2",xp:30000,lessonsDone:30},
+    {username:"Guest",uid:"",xp:0},
+    {username:"guest123",uid:"u9",xp:0},
+    {username:"Lucy (example)",uid:"",example:true},
+    {username:"example-bot",uid:"u8"},
+    {username:"banned1",uid:"u7",banned:true},
+    {username:"sam_1",uid:"u2",xp:30000},
+    {username:"NoUid",xp:5000},
+    null
+  ];
+  const members=filterSignedUpMembers(profs);
+  assert(members.length===2 && members[0].username==="Codequest",
+    "members = signed-up only, no guests/examples/banned, sorted by XP");
+  assert(isSignedUpMember(profs[1]) && !isSignedUpMember(profs[2])
+    && !isSignedUpMember(profs[4]), "isSignedUpMember gates guests/examples");
+  // member projects incl. co-authored, examples excluded
+  const projs=[
+    {id:"a",title:"Mine",author:"sam_1",authorUid:"u2"},
+    {id:"b",title:"Ours",author:"Codequest",authorUid:"u1",coAuthor:"sam_1",coAuthorUid:"u2"},
+    {id:"c",title:"Ex",author:"sam_1",example:true},
+    {id:"d",title:"Theirs",author:"other",authorUid:"u3"},
+    {id:"e",title:"Gone",author:"sam_1",authorUid:"u2",deleted:true}
+  ];
+  assert(memberProjects(profs[1],projs).map(p=>p.id).join(",")==="a,b",
+    "member projects incl co-authored, no examples/deleted");
+  assert(coAuthorText(projs[1])==="Codequest & sam_1", "both makers credited");
+  // project encode/decode keeps co-authors
+  const enc=encodeFirestoreProject({title:"Ours",author:"Codequest",authorUid:"u1",
+    coAuthor:"sam_1",coAuthorUid:"u2",description:"",type:"web",code:"<h1>x</h1>",createdAt:5});
+  assert(enc.fields.coAuthor.stringValue==="sam_1"
+    && enc.fields.coAuthorUid.stringValue==="u2", "project encode co-authors");
+  const dec=decodeFirestoreDoc({name:"projects/blox/databases/(default)/documents/codingProjects/p1",
+    fields:enc.fields});
+  assert(dec.coAuthor==="sam_1" && dec.coAuthorUid==="u2", "project decode co-authors");
+  // friends: pair id + statuses + round-trip
+  assert(friendPairId("u2","u1")===friendPairId("u1","u2"), "friend pair id order-free");
+  const fr=[{fromUid:"u1",toUid:"u2",fromUsername:"Codequest",toUsername:"sam_1",status:"pending"}];
+  assert(friendStatusFor(fr,"u1","u2")==="outgoing", "friend outgoing");
+  assert(friendStatusFor(fr,"u2","u1")==="incoming", "friend incoming");
+  fr[0].status="accepted";
+  assert(friendStatusFor(fr,"u1","u2")==="friends", "friend accepted");
+  assert(friendStatusFor(fr,"u1","u3")==="none", "friend none");
+  const fdoc=encodeCodingFriend(Object.assign({createdAt:1,updatedAt:2},fr[0]));
+  const fback=decodeCodingFriend({name:"x/codingFriends/u1__u2",fields:fdoc.fields});
+  assert(fback.id==="u1__u2" && fback.status==="accepted"
+    && fback.toUsername==="sam_1", "friend firestore round-trip");
+  // collab validate + round-trip + partner
+  assert(validateCollab({title:"Game",type:"web",code:"<h1>x</h1>"}).ok, "collab valid");
+  assert(!validateCollab({title:"",type:"web",code:"x"}).ok, "collab needs title");
+  assert(!validateCollab({title:"G",type:"nope",code:"x"}).ok, "collab type checked");
+  const col={id:"c1",title:"Game",description:"fun",type:"game",code:"let x=1;",
+    memberUids:["u1","u2"],memberUsernames:["Codequest","sam_1"],
+    createdBy:"u1",updatedBy:"u2",hostedProjectId:"",version:3,createdAt:1,updatedAt:2};
+  const cback=decodeCodingCollab({name:"x/codingCollabs/c1",
+    fields:encodeCodingCollab(col).fields});
+  assert(cback.memberUids.join(",")==="u1,u2" && cback.version===3
+    && cback.updatedBy==="u2", "collab firestore round-trip");
+  assert(collabPartner(col,"u1").username==="sam_1"
+    && collabPartner(col,"u9")===null, "collab partner only for makers");
+  // routes + hamburger-only entry
+  assert(parseRouteHash("#/members").name==="members", "members route");
+  assert(parseRouteHash("#/collab/c1").name==="collab"
+    && parseRouteHash("#/collab/c1").id==="c1", "collab route");
+  assert(api.hamburgerMenuItems(true,"Codequest").items.includes("members"),
+    "members in hamburger menu");
+  assert(shell.includes('data-menu-item="members"'), "members menu button in shell");
+  assert(!shell.includes('id="nav-members"') && !shell.includes('data-bottom-nav="members"'),
+    "members NOT in top/bottom nav - hamburger only");
+  for(const n of ["showMembers","Start a project together","Add friend",
+                   "Accept friend request","codingFriends","codingCollabs",
+                   "no guests, no examples","Host it together","shared draft",
+                   "On this device only for now"])
+    assert(extract.includes(n), "v2.27 UI: "+n);
+})();
+
+// ---- v2.28.0 private project code + requests ----
+(function(){
+  const { canSeeProjectCode, codeRequestId, codeRequestStatusFor,
+    encodeCodingCodeRequest, decodeCodingCodeRequest } = api;
+  const hosted={id:"p1",title:"Game",author:"sam_1",authorUid:"u2",
+    coAuthor:"jo",coAuthorUid:"u3",hosted:true,code:"secret"};
+  assert(!canSeeProjectCode(hosted,{uid:"u9"},[],{}), "code private by default");
+  assert(!canSeeProjectCode(hosted,null,[],{}), "guests cannot see code");
+  assert(canSeeProjectCode(hosted,{uid:"u2"},[],{}), "creator sees own code");
+  assert(canSeeProjectCode(hosted,{uid:"u3"},[],{}), "co-collaborator sees code");
+  assert(canSeeProjectCode({id:"e",example:true,hosted:false},{uid:"u9"},[],{}),
+    "examples code visible");
+  assert(canSeeProjectCode({id:"l",hosted:false},null,[],{}),
+    "own device project code visible");
+  assert(canSeeProjectCode(hosted,{uid:"u9"},[],{p1:"token"}),
+    "local owner token sees code");
+  const reqs=[{projectId:"p1",requesterUid:"u9",status:"pending"}];
+  assert(!canSeeProjectCode(hosted,{uid:"u9"},reqs,{}), "pending request still locked");
+  reqs[0].status="approved";
+  assert(canSeeProjectCode(hosted,{uid:"u9"},reqs,{}), "approved request unlocks code");
+  reqs[0].status="denied";
+  assert(!canSeeProjectCode(hosted,{uid:"u9"},reqs,{}), "denied request stays locked");
+  assert(codeRequestId("p1","u9")==="p1__u9", "code request id");
+  assert(codeRequestStatusFor(reqs,"p1","u9")==="denied", "code request status");
+  const r={projectId:"p1",projectTitle:"Game",ownerUid:"u2",ownerUsername:"sam_1",
+    requesterUid:"u9",requesterUsername:"kim",status:"pending",createdAt:1,updatedAt:2};
+  const back=decodeCodingCodeRequest({name:"x/codingCodeRequests/p1__u9",
+    fields:encodeCodingCodeRequest(r).fields});
+  assert(back.id==="p1__u9" && back.ownerUid==="u2" && back.status==="pending",
+    "code request firestore round-trip");
+  // player: no blue project link line; locked pane + request + notifications UI
+  assert(!extract.includes("Project link:"), "blue project link/copy line removed");
+  for(const n of ["Request to see code","This code is private","code-notifications",
+                   "Requests to see your code","data-code-approve","data-code-deny",
+                   "codingCodeRequests","codeAccessButtonsHtml","codePaneHtml"])
+    assert(extract.includes(n), "v2.27 code-private UI: "+n);
+})();
+
+// ---- v2.28.0 worlds: no replay XP, more lessons, +1000 XP per world ----
+(function worldTests(){
+  assert(api.xpForLesson(LESSONS[0], null, true) === 0, "replay/practice earns 0 XP");
+  assert(api.xpForLesson(LESSONS[0], {solution:true}, true) === 0, "replay after peek still 0 XP");
+  assert(!extract.includes("Practice again (+1,000 XP)"), "no replay XP button");
+  assert(extract.includes("Practice again (0 XP)"), "practice button says 0 XP");
+  // unlock levels: W2@100, W3@200, W4@300
+  const xpAtLevel = l => (l-1)*30000;
+  assert(api.highestUnlockedWorld(0) === 1 && api.highestUnlockedWorld(xpAtLevel(99)) === 1,
+    "only World 1 before Level 100");
+  assert(api.highestUnlockedWorld(xpAtLevel(100)) === 2, "World 2 at Level 100");
+  assert(api.highestUnlockedWorld(xpAtLevel(199)) === 2, "still World 2 at Level 199");
+  assert(api.highestUnlockedWorld(xpAtLevel(200)) === 3, "World 3 at Level 200");
+  assert(api.highestUnlockedWorld(xpAtLevel(300)) === 4, "World 4 at Level 300");
+  assert(api.worldUnlockLevel(2) === 100 && api.worldUnlockLevel(3) === 200, "unlock levels");
+  assert(api.normalizeWorld(3, xpAtLevel(100)) === 2, "future world clamped to unlocked");
+  assert(api.normalizeWorld(1, xpAtLevel(300)) === 1, "can go back to World 1");
+  assert(api.parseRouteHash("#/world/3").world === 3, "world 3 route parses");
+  // XP per world + counts + totals cross 100 levels without replays
+  assert(api.xpForWorld(1) === 1000 && api.xpForWorld(2) === 2000 &&
+         api.xpForWorld(3) === 3000 && api.xpForWorld(4) === 4000, "XP +1000 per world");
+  assert(api.worldLessonCount(1) === 3300 && api.worldLessonCount(2) === 1650 &&
+         api.worldLessonCount(3) === 1100 && api.worldLessonCount(4) === 825, "lesson counts per world");
+  for (const w of [1,2,3,4,5,6,7,10]) {
+    assert(api.worldXpTotal(w) >= 3000000, "World " + w + " XP crosses 100 levels");
+    assert(api.worldLessonCount(w) % 5 === 0, "World " + w + " lessons split across 5 tracks");
+  }
+  // generated lessons: ids unique, xp right, solutions pass, labelled generated
+  for (const w of [1,2,3]) {
+    const lessons = api.worldLessons(w);
+    assert(lessons.length === api.worldLessonCount(w), "World " + w + " generated count");
+    assert(new Set(lessons.map(l=>l.id)).size === lessons.length, "World " + w + " ids unique");
+    assert(lessons.every(l => l.xp === api.xpForWorld(w) && (l.world||1) === w),
+      "World " + w + " lesson XP/world");
+    for (const tr of ["web","python","game","chess","3d"])
+      assert(lessons.filter(l=>l.track===tr).length === lessons.length/5,
+        "World " + w + " " + tr + " share");
+    const gen = lessons.filter(l => l.generated);
+    assert(gen.length === lessons.length - (w===1 ? 400 : 0), "World " + w + " generated count");
+    assert(gen.every(l => /generated variant/i.test(l.teach)), "World " + w + " labelled generated");
+    // sample solutions across tracks/cycles pass checks (python really runs)
+    const sample = [gen[0], gen[Math.floor(gen.length/3)], gen[Math.floor(gen.length/2)],
+                    gen[gen.length-1],
+                    gen.find(l=>l.track==="python"), gen.find(l=>l.track==="web")];
+    for (const lesson of sample) {
+      let output = lesson.solution;
+      if (lesson.track === "python") {
+        const res = runPython(lesson.solution);
+        assert(!res.error, lesson.id + " python runs");
+        output = res.output;
+      }
+      assert(checkLesson(lesson, lesson.solution, output).every(r=>r.ok),
+        lesson.id + " solution passes checks");
+      assert(lesson.quiz.options.length === 4, lesson.id + " quiz");
+    }
+  }
+  assert(api.findAnyLesson("w1-web-81").world === 1, "find W1 quest lesson");
+  assert(api.findAnyLesson("w3-python-5").xp === 3000, "find W3 lesson 3000 XP");
+  assert(api.findAnyLesson("glitch-web-1").xp === 2000, "old glitch id still works, 2000 XP");
+  assert(api.findAnyLesson("w2-web-100").world === 2, "find W2 generated lesson");
+  // transformation each world
+  assert(api.levelUpInfo(xpAtLevel(199), xpAtLevel(200)).newWorld === 3, "crossing 200 -> World 3 transform");
+  assert(api.levelUpInfo(xpAtLevel(100), xpAtLevel(101)).newWorld === 0, "no transform inside a world");
+  for (const n of ["worldLessons","highestUnlockedWorld","playWorldTransform","worldsSeen",
+                   "data-show-more-lessons","Show more lessons","replays earn 0 XP",
+                   "never have to replay"])
+    assert(extract.includes(n), "v2.28 UI: " + n);
+  const ans = api.supportAnswer("how much xp and do i replay lessons", LESSONS).text;
+  assert(/0 XP/.test(ans) && /3,300/.test(ans) && /2,000/.test(ans), "support honest world math: " + ans);
+})();
+
