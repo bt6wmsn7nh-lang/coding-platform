@@ -218,8 +218,12 @@
           {method:"PATCH",headers:{"Content-Type":"application/json"},
            body:JSON.stringify({fields:{status:{stringValue:next.status},
              updatedAt:{integerValue:String(next.updatedAt)}}})})
-          .then(function(){dropLocalFriend(f.id);return refreshMembers(data);})
-          .catch(function(){saveLocalFriend(next);return refreshMembers(data);});
+          .then(function(){dropLocalFriend(f.id);
+            if(accept&&typeof celebrateFx==="function")celebrateFx("friend");
+            return refreshMembers(data);})
+          .catch(function(){saveLocalFriend(next);
+            if(accept&&typeof celebrateFx==="function")celebrateFx("friend");
+            return refreshMembers(data);});
       });
     });
     document.querySelectorAll("[data-remove-friend]").forEach(function(b){
@@ -395,6 +399,7 @@
           .catch(function(){saveLocalCollab(c);});
       })
       .then(function(){
+        if(typeof celebrateFx==="function")celebrateFx("publish");
         msg.innerHTML='<span class="check-pass">&#10003; Hosted together!</span> '
           +'Credited to '+esc(coAuthorText(project))+'. Open it: '
           +'<a href="'+projectHash(project.id)+'">'+esc(shareUrl(project.id))+'</a>';

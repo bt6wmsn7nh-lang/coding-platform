@@ -165,6 +165,7 @@
       return;
     }
     playUiSound("levelup");
+    if(typeof celebrateFx==="function")celebrateFx("levelup");
     const overlay=document.getElementById("levelup-overlay");
     if(!overlay)return;
     const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;

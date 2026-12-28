@@ -330,6 +330,7 @@
         hostedProjects.unshift(project);hostingStatus="on";publishDraft=null;
         renderStatus();renderList();
         msg.innerHTML='<span class="check-pass">&#10003; Hosted!</span> Everyone can open it here: '+esc(shareUrl(project.id));
+        if(typeof celebrateFx==="function")celebrateFx("publish");
       }).catch(function(err){
         project.id="local-"+project.id;project.hosted=false;
         state.projectOwners[project.id]=token;

@@ -1,6 +1,7 @@
 "use strict";
 /* Coding Platform app/boot.js - classic script, shared scope, load order matters (see public/index.html) */
 if(typeof document!=="undefined"&&app){
+  if(typeof initEffects==="function")initEffects();
   initMenu();
   (document.querySelectorAll?document.querySelectorAll("[data-world]"):[]).forEach(function(b){
     b.addEventListener("click",function(){setWorld(Number(b.getAttribute("data-world")));});});
