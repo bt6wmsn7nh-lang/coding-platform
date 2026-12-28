@@ -22,7 +22,7 @@ function parseRouteHash(hash){
   if(pid!==null)return {name:"project",id:pid};
   const uname=parseProfileHash(hash);
   if(uname!==null)return {name:"user",username:uname};
-  const m=/^#\/(home|lessons|projects|files|playground|cheats|account|recover|status|privacy|terms|goal|glitch)\/?$/.exec(String(hash||""));
+  const m=/^#\/(home|lessons|projects|files|playground|cheats|account|recover|status|privacy|terms|goal|glitch|settings)\/?$/.exec(String(hash||""));
   if(m)return {name:m[1]};
   if(!hash||hash==="#"||hash==="#/")return {name:"home"};
   return null;
