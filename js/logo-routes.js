@@ -1,0 +1,31 @@
+"use strict";
+const LOGO_SVG='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Coding Platform logo"><rect x="4" y="4" width="92" height="92" rx="22" fill="#0b1220" stroke="#24365c" stroke-width="3"/><path d="M37 29 L20 50 L37 71" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 25 L43 75" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/><path d="M63 29 L80 50 L63 71" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function logoSvg(cls){
+  return LOGO_SVG.replace("<svg ",'<svg class="cp-logo'+(cls?" "+cls:"")+'" aria-hidden="true" focusable="false" ')
+    .replace(' role="img" aria-label="Coding Platform logo"',"");
+}
+function projectHash(id){return "#/project/"+encodeURIComponent(id);}
+function parseProjectHash(hash){
+  const m=/^#\/?project\/(.+)$/.exec(String(hash||""));
+  if(!m)return null;
+  try{return decodeURIComponent(m[1]);}catch(e){return m[1];}
+}
+function profileHash(username){return "#/user/"+encodeURIComponent(String(username||"").trim());}
+function parseProfileHash(hash){
+  const m=/^#\/user\/(.+)$/.exec(String(hash||""));
+  if(!m)return null;
+  try{return decodeURIComponent(m[1]);}catch(e){return m[1];}
+}
+function parseRouteHash(hash){
+  if(isAdminPanelHash(hash))return {name:"adminpanel"};
+  const pid=parseProjectHash(hash);
+  if(pid!==null)return {name:"project",id:pid};
+  const uname=parseProfileHash(hash);
+  if(uname!==null)return {name:"user",username:uname};
+  const m=/^#\/(home|lessons|projects|files|playground|cheats|account|recover|status|privacy|terms|goal|glitch)\/?$/.exec(String(hash||""));
+  if(m)return {name:m[1]};
+  if(!hash||hash==="#"||hash==="#/")return {name:"home"};
+  return null;
+}
+
+/* ================= Server accounts (Firebase, free) ================= */
