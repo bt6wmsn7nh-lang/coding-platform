@@ -28,3 +28,16 @@ body.glitch-mode header{box-shadow:0 0 0 2px #e879f9,0 0 24px rgba(34,211,238,.4
  .confetti{display:none}
 }
 
+
+/* ---- v2.35.0 required goal/skill form ---- */
+.goal-required{border:2px solid var(--accent)}
+.known-topics{border:1px solid var(--border,#334155);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.known-topics legend{font-weight:800;padding:0 6px}
+.known-group h4{margin:4px 0 6px}
+.known-check{display:flex!important;gap:8px;align-items:flex-start;font-weight:600!important}
+.known-check input{min-height:0!important;width:20px;height:20px;margin-top:2px;flex:0 0 auto}
+.goal-error{color:#f87171;font-weight:700}
+.goal-step-wrap{display:grid;gap:6px}
+.goal-skip{justify-self:start}
+.learned-toggle{display:flex;gap:8px;align-items:center;font-weight:700;margin:8px 0}
+.learned-toggle input{width:20px;height:20px}
