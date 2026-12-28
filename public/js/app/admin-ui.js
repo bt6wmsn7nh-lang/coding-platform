@@ -1,0 +1,179 @@
+"use strict";
+/* Coding Platform app/admin-ui.js - classic script, shared scope, load order matters (see public/index.html) */
+  function showNotFound(){
+    stopLoop();renderHeader();setActiveNav("");
+    document.title="404 - Coding Platform";
+    app.innerHTML='<h1>404</h1><p class="muted">That page does not exist.</p>'
+      +'<p><a href="#/">Go to the homepage</a></p>';
+    window.scrollTo(0,0);
+  }
+  let adminPinOk=false;
+  function showAdminPanel(){
+    stopLoop();renderHeader();setActiveNav("");
+    /* Neutral checking state first: 404 is only for guests/non-admins AFTER
+       the auth check. Painting 404 up front left the owner stuck on 404
+       whenever the async username/admin check raced or failed. */
+    document.title="Coding Platform";
+    app.innerHTML='<p class="muted" id="admin-checking">Checking...</p>';
+    window.scrollTo(0,0);
+    if(!auth){showNotFound();return;}
+    const settle=function(p){return Promise.resolve(p).catch(function(){return false;});};
+    const checks=Promise.all([settle(pullProgress()),settle(checkAdmin())]);
+    const timeout=new Promise(function(res){setTimeout(function(){res(null);},8000);});
+    Promise.race([checks,timeout]).then(function(results){
+      if(!isAdminPanelHash(location.hash))return;
+      const admin=!!(results&&results[1])||isAdminUser;
+      if(!canAccessAdminPanel(!!auth,myUsername(),admin)){showNotFound();return;}
+      if(adminPinOk){renderAdminPanel();return;}
+      renderAdminPin();
+    }).catch(function(){
+      if(!isAdminPanelHash(location.hash))return;
+      if(canAccessAdminPanel(!!auth,myUsername(),isAdminUser))renderAdminPin();
+      else showNotFound();
+    });
+  }
+  function renderAdminPin(){
+    document.title="Admin - Coding Platform";
+    let tries=0,lockedUntil=0;
+    try{tries=Number(localStorage.getItem("codingAdminPinTries")||0);
+      lockedUntil=Number(localStorage.getItem("codingAdminPinLockedUntil")||0);}catch(e){}
+    const lock=adminPinLockout(tries,lockedUntil);
+    if(!lock.locked&&lockedUntil){tries=0;
+      try{localStorage.setItem("codingAdminPinTries","0");
+        localStorage.removeItem("codingAdminPinLockedUntil");}catch(e){}}
+    app.innerHTML='<h1>Admin panel</h1>'
+      +'<section class="card"><h2>Enter admin PIN</h2>'
+      +'<p class="muted">Owner/admin account confirmed. One more check.</p>'
+      +'<div class="publish-form"><label>Admin PIN '
+      +'<input type="password" id="admin-pin" inputmode="numeric" autocomplete="off" maxlength="12"></label>'
+      +'<div class="row"><button type="button" class="primary" id="admin-pin-go"'
+      +(lock.locked?" disabled":"")+'>Unlock</button></div>'
+      +'<p id="admin-pin-msg" aria-live="polite">'
+      +(lock.locked?"Too many wrong tries. Try again in "+lock.waitSeconds+" seconds.":"")
+      +'</p></div></section>';
+    const input=document.getElementById("admin-pin");
+    if(input&&input.focus)input.focus();
+    function attempt(){
+      const msg=document.getElementById("admin-pin-msg");
+      const pin=input?input.value:"";
+      if(!pin){msg.textContent="Type the PIN first.";return;}
+      checkAdminPin(pin).then(function(ok){
+        if(ok){adminPinOk=true;
+          try{localStorage.setItem("codingAdminPinTries","0");
+            localStorage.removeItem("codingAdminPinLockedUntil");}catch(e){}
+          renderAdminPanel();return;}
+        const after=adminPinAfterWrong(tries);
+        tries=after.tries;
+        try{localStorage.setItem("codingAdminPinTries",String(after.tries));
+          if(after.lockedUntil)localStorage.setItem("codingAdminPinLockedUntil",String(after.lockedUntil));}catch(e){}
+        if(input)input.value="";
+        msg.textContent=after.locked
+          ?"Too many wrong tries. Locked for 5 minutes."
+          :"Wrong PIN. "+(ADMIN_PIN_MAX_TRIES-after.tries)+" tries left.";
+        if(after.locked)renderAdminPin();
+      }).catch(function(){msg.textContent="PIN check is not available in this browser.";});
+    }
+    document.getElementById("admin-pin-go").addEventListener("click",attempt);
+    if(input)input.addEventListener("keydown",function(e){if(e.key==="Enter")attempt();});
+  }
+  function renderAdminPanel(){
+    document.title="Admin - Coding Platform";
+    app.innerHTML='<h1>Admin panel</h1>'
+      +'<p class="muted">Hidden page, owner/admin only. The hidden link and PIN are extra locks - '
+      +'real protection is your account + server rules.</p>'
+      +'<div class="quick-grid" id="admin-counts"><section class="quick-card"><h3>Loading</h3><p>...</p></section></div>'
+      +'<section class="card" style="margin-top:16px"><h2>Users</h2>'
+      +'<div class="publish-form"><label>Search username '
+      +'<input type="search" id="admin-user-search" maxlength="30" placeholder="Type a username"></label></div>'
+      +'<div id="admin-users"><p class="muted">Loading users...</p></div>'
+      +'<p id="admin-user-msg" aria-live="polite"></p></section>'
+      +'<section class="card" style="margin-top:16px"><h2>Reports</h2>'
+      +'<div id="admin-reports-list"><p class="muted">Loading reports...</p></div></section>'
+      +'<section class="card" style="margin-top:16px"><h2>Hosted projects</h2>'
+      +'<div id="admin-projects"><p class="muted">Loading projects...</p></div>'
+      +'<p id="admin-proj-msg" aria-live="polite"></p></section>';
+    let profiles=[],reports=[];
+    function counts(registered){
+      const s=adminPanelSummary({registeredUsers:registered,
+        projectsHosted:hostingStatus==="on"?hostedProjects.length:null,
+        reports:reports.length,profiles:profiles.length,
+        banned:profiles.filter(function(u){return u.banned;}).length,
+        lessons:LESSONS.length});
+      const el=document.getElementById("admin-counts");if(!el)return;
+      function card(t,v){return '<section class="quick-card"><h3>'+t+'</h3><p><strong>'
+        +(v===null?"Not available yet":v.toLocaleString())+'</strong></p></section>';}
+      el.innerHTML=card("Registered users",s.registeredUsers)
+        +card("Profiles",s.profiles)+card("Projects hosted",s.projectsHosted)
+        +card("Reports",s.reports)+card("Banned",s.banned)+card("Lessons",s.lessons);
+    }
+    function userRow(u){
+      return '<div class="row" style="align-items:center"><span>'+usernameHtml(u.username)
+        +' <span class="muted">'+(u.xp||0).toLocaleString()+' XP'
+        +(u.banned?' &middot; <strong>BANNED</strong>':"")+'</span></span>'
+        +'<button type="button" data-admin-ban="'+esc(u.username)+'">Ban</button>'
+        +'<button type="button" data-admin-unban="'+esc(u.username)+'">Unban</button>'
+        +'<button type="button" data-admin-strikes="'+esc(u.username)+'">Reset strikes</button></div>';
+    }
+    function drawUsers(){
+      const el=document.getElementById("admin-users");if(!el)return;
+      const q=document.getElementById("admin-user-search");
+      const list=adminSearchUsers(profiles,q?q.value:"");
+      el.innerHTML=list.length?list.map(userRow).join("")
+        :'<p class="muted">No users match.</p>';
+      function wire(attr,fn,label){
+        el.querySelectorAll("["+attr+"]").forEach(function(b){
+          b.addEventListener("click",function(){
+            const name=b.getAttribute(attr);
+            const m=document.getElementById("admin-user-msg");
+            if(!window.confirm(label+" "+name+"?"))return;
+            m.textContent="Working...";
+            fn(name).then(function(){m.textContent=name+": done. Reloading...";renderAdminPanel();})
+              .catch(function(e){m.textContent="Failed ("+(e&&e.message||e)+"). Check rules are published + codingAdmins doc exists.";});
+          });});
+      }
+      wire("data-admin-ban",function(n){return adminSetBan(n,true);},"Ban");
+      wire("data-admin-unban",function(n){return adminSetBan(n,false);},"Unban");
+      wire("data-admin-strikes",adminResetStrikes,"Reset strikes for");
+    }
+    function drawReports(){
+      const el=document.getElementById("admin-reports-list");if(!el)return;
+      el.innerHTML=reports.length?reports.map(function(r){
+        return '<p><strong>'+esc(r.targetType)+'</strong> '+esc(r.targetUsername||r.targetId)
+          +' <span class="muted">'+esc(r.reason)
+          +(r.createdAt?" &middot; "+esc(new Date(r.createdAt).toLocaleString()):"")+'</span></p>';
+      }).join(""):'<p class="muted">No reports.</p>';
+    }
+    function drawProjects(){
+      const el=document.getElementById("admin-projects");if(!el)return;
+      el.innerHTML=hostedProjects.length?hostedProjects.map(function(pr){
+        return '<div class="row" style="align-items:center"><span><strong>'+esc(pr.title)
+          +'</strong> <span class="muted">by '+usernameHtml(pr.author)+'</span></span>'
+          +'<button type="button" data-admin-del-proj="'+esc(pr.id)+'">Delete project</button></div>';
+      }).join(""):'<p class="muted">No hosted projects loaded.</p>';
+      el.querySelectorAll("[data-admin-del-proj]").forEach(function(b){
+        b.addEventListener("click",function(){
+          const id=b.getAttribute("data-admin-del-proj");
+          const m=document.getElementById("admin-proj-msg");
+          if(!window.confirm("Delete this project?"))return;
+          m.textContent="Working...";
+          adminDeleteProject(id).then(function(){m.textContent="Deleted.";drawProjects();counts(null);})
+            .catch(function(e){m.textContent="Failed ("+(e&&e.message||e)+"). Admin project delete needs the rules update published.";});
+        });});
+    }
+    const search=document.getElementById("admin-user-search");
+    if(search)search.addEventListener("input",drawUsers);
+    const aggP=fsFetch("/codingStatus/public").then(function(doc){
+      const f=doc.fields||{};
+      return f.registeredUsers?Number(f.registeredUsers.integerValue||f.registeredUsers.doubleValue||0):null;
+    }).catch(function(){return null;});
+    const profP=fsFetch("/codingProfiles?pageSize=100").then(function(d){
+      profiles=(d.documents||[]).map(decodeCodingProfile).filter(Boolean);
+    }).catch(function(){profiles=[];});
+    const repP=cloudFetch("/codingReports?pageSize=100").then(function(d){
+      reports=(d.documents||[]).map(decodeModerationReport).filter(Boolean);
+    }).catch(function(){reports=[];});
+    Promise.all([aggP,profP,repP,fetchHostedProjects()]).then(function(vals){
+      counts(vals[0]);drawUsers();drawReports();drawProjects();});
+    window.scrollTo(0,0);
+  }
+

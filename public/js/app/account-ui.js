@@ -1,0 +1,293 @@
+"use strict";
+/* Coding Platform app/account-ui.js - classic script, shared scope, load order matters (see public/index.html) */
+  /* ================= Account / server sync / status / legal ================= */
+  let auth=null,cloudUser=null,syncTimer=null,syncMsg="";
+  try{auth=JSON.parse(localStorage.getItem("codingPlatformAuth")||"null");}catch(e){}
+  function saveAuth(){try{if(auth)localStorage.setItem("codingPlatformAuth",JSON.stringify(auth));else localStorage.removeItem("codingPlatformAuth");}catch(e){}}
+  function authErrorText(err){
+    const code=String(err&&err.message||err||"");
+    if(code.indexOf("EMAIL_EXISTS")>=0)return "That email already has an account. Log in instead.";
+    if(code.indexOf("INVALID_LOGIN_CREDENTIALS")>=0||code.indexOf("INVALID_PASSWORD")>=0||code.indexOf("EMAIL_NOT_FOUND")>=0)return "Email or password is wrong.";
+    if(code.indexOf("WEAK_PASSWORD")>=0)return "Password must be at least 6 characters.";
+    if(code.indexOf("OPERATION_NOT_ALLOWED")>=0)return "Email/password login is not switched on yet on the server. Progress still saves in this browser.";
+    if(code.indexOf("TOO_MANY_ATTEMPTS")>=0)return "Too many tries. Wait a bit and try again.";
+    return "Could not reach the server ("+code+"). Progress still saves in this browser.";
+  }
+  function authFetch(action,body){
+    return fetch(AUTH_BASE+action+"?key="+FIREBASE_API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+      .then(function(res){return res.json().then(function(data){
+        if(!res.ok)throw new Error(data&&data.error&&data.error.message||("HTTP "+res.status));
+        return data;});});
+  }
+  function refreshAuth(){
+    if(!auth||!auth.refreshToken)return Promise.reject(new Error("not logged in"));
+    if(auth.expiresAt&&Date.now()<auth.expiresAt-60000)return Promise.resolve(auth);
+    return fetch("https://securetoken.googleapis.com/v1/token?key="+FIREBASE_API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({grant_type:"refresh_token",refresh_token:auth.refreshToken})})
+      .then(function(res){return res.json();}).then(function(d){
+        if(!d.id_token)throw new Error("session expired");
+        auth.idToken=d.id_token;auth.refreshToken=d.refresh_token||auth.refreshToken;
+        auth.expiresAt=Date.now()+Number(d.expires_in||3600)*1000;saveAuth();return auth;});
+  }
+  function cloudFetch(path,opts){
+    return refreshAuth().then(function(a){
+      opts=opts||{};opts.headers=Object.assign({"Content-Type":"application/json","Authorization":"Bearer "+a.idToken},opts.headers||{});
+      return fsFetch(path,opts);});
+  }
+  function progressSnapshot(){
+    return {username:(cloudUser&&cloudUser.username)||state.authorName||"",email:auth?auth.email:"",
+      fullName:(cloudUser&&cloudUser.fullName)||"",birthday:(cloudUser&&cloudUser.birthday)||"",
+      bio:(cloudUser&&cloudUser.bio)||"",color:(cloudUser&&cloudUser.color)||avatarColor((cloudUser&&cloudUser.username)||state.authorName),
+      emailVerified:!!(auth&&auth.emailVerified),
+      xp:state.xp||0,done:state.done||{},code:state.code||{},quiz:state.quiz||{},help:state.help||{},playground:state.playground||{},
+      files:state.files||[],projectsCount:Object.keys(state.projectOwners||{}).length,
+      strikes:(cloudUser&&cloudUser.strikes)||0,banned:!!(cloudUser&&cloudUser.banned),
+      banReason:(cloudUser&&cloudUser.banReason)||"",bannedAt:(cloudUser&&cloudUser.bannedAt)||0,
+      agreedAt:(cloudUser&&cloudUser.agreedAt)||0,termsVersion:(cloudUser&&cloudUser.termsVersion)||TERMS_VERSION,
+      createdAt:(cloudUser&&cloudUser.createdAt)||Date.now(),updatedAt:Date.now()};
+  }
+  function queueCloudSync(){
+    if(!auth)return;
+    if(syncTimer)clearTimeout(syncTimer);
+    syncTimer=setTimeout(function(){syncProgress();},2500);
+  }
+  function syncProfile(){
+    if(!auth)return Promise.resolve(false);
+    const snap=progressSnapshot();
+    if(!snap.username)return Promise.resolve(false);
+    return cloudFetch("/codingProfiles/"+encodeURIComponent(snap.username.toLowerCase()),{method:"PATCH",
+      body:JSON.stringify(encodeCodingProfile({username:snap.username,uid:auth.uid,bio:snap.bio,color:snap.color,
+        xp:snap.xp,lessonsDone:Object.keys(state.done||{}).length,projectsCount:snap.projectsCount,
+        emailVerified:snap.emailVerified,banned:snap.banned,joinedAt:snap.createdAt,updatedAt:Date.now()}))})
+      .then(function(){return true;}).catch(function(){return false;});
+  }
+  function syncProgress(){
+    if(!auth)return Promise.resolve(false);
+    return cloudFetch("/codingUsers/"+encodeURIComponent(auth.uid),{method:"PATCH",body:JSON.stringify(encodeCodingUser(progressSnapshot()))})
+      .then(function(){syncMsg="Saved to server "+new Date().toLocaleTimeString();return syncProfile().then(function(){return true;});})
+      .catch(function(){syncMsg="Offline - saved in this browser, will sync when the server is reachable.";return false;});
+  }
+  function sendVerificationEmail(msgEl){
+    if(!auth){if(msgEl)msgEl.textContent="Log in first.";return Promise.resolve(false);}
+    return refreshAuth().then(function(a){
+      return authFetch("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:a.idToken});
+    }).then(function(){
+      if(msgEl)msgEl.textContent="Verification email sent to "+auth.email+". Open it and click the link (check spam), then tap Check verified.";
+      return true;
+    }).catch(function(e){
+      if(msgEl)msgEl.textContent=authErrorText(e);return false;});
+  }
+  function checkEmailVerified(){
+    if(!auth)return Promise.resolve(false);
+    return refreshAuth().then(function(a){
+      return authFetch("lookup",{idToken:a.idToken});
+    }).then(function(d){
+      const u=d&&d.users&&d.users[0];
+      auth.emailVerified=!!(u&&u.emailVerified);
+      if(u&&u.email)auth.email=u.email;
+      saveAuth();updateAccountNav();
+      if(auth.emailVerified)syncProgress();
+      return auth.emailVerified;
+    }).catch(function(){return !!(auth&&auth.emailVerified);});
+  }
+  function pullProgress(){
+    if(!auth)return Promise.resolve(false);
+    return cloudFetch("/codingUsers/"+encodeURIComponent(auth.uid)).then(function(doc){
+      const pendingPrivate=cloudUser&&cloudUser.fullName?{fullName:cloudUser.fullName,birthday:cloudUser.birthday,createdAt:cloudUser.createdAt}:null;
+      cloudUser=decodeCodingUser(doc);
+      if(cloudUser&&pendingPrivate&&!cloudUser.fullName){cloudUser.fullName=pendingPrivate.fullName;cloudUser.birthday=pendingPrivate.birthday;}
+      if(cloudUser&&pendingPrivate&&pendingPrivate.createdAt&&!cloudUser.createdAt)cloudUser.createdAt=pendingPrivate.createdAt;
+      if(cloudUser){
+        const merged=mergeProgress(state,cloudUser);
+        state.xp=merged.xp;state.done=merged.done;state.code=merged.code;state.quiz=merged.quiz;state.help=merged.help||state.help||{};
+        state.playground=merged.playground;if(merged.files.length)state.files=merged.files;
+        if(cloudUser.username){state.authorName=cloudUser.username;if(auth&&auth.username!==cloudUser.username){auth.username=cloudUser.username;saveAuth();}}
+        try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){}
+        renderHeader();
+      }
+      return syncProgress();
+    }).catch(function(err){
+      if(err&&err.status===404)return syncProgress();
+      syncMsg="Could not load server progress - using this browser's saved progress.";
+      return false;});
+  }
+  function setSession(data,username,agreedAt,privateInfo){
+    auth={uid:data.localId,email:data.email,username:username||"",idToken:data.idToken,refreshToken:data.refreshToken,
+      emailVerified:data.emailVerified===true,
+      expiresAt:Date.now()+Number(data.expiresIn||3600)*1000};
+    saveAuth();
+    if(username||agreedAt)cloudUser={username:username||"",fullName:(privateInfo&&privateInfo.fullName)||"",birthday:(privateInfo&&privateInfo.birthday)||"",agreedAt:agreedAt||0,termsVersion:TERMS_VERSION,createdAt:Date.now()};
+    updateAccountNav();
+    return pullProgress();
+  }
+  function myUsername(){return (cloudUser&&cloudUser.username)||(auth&&auth.username)||state.authorName||"";}
+  let isAdminUser=false;
+  function checkAdmin(){
+    if(!auth)return Promise.resolve(false);
+    return cloudFetch("/codingAdmins/"+encodeURIComponent(auth.uid))
+      .then(function(){isAdminUser=true;return true;})
+      .catch(function(){isAdminUser=false;return false;});
+  }
+  function adminSetBan(username,ban){
+    return fsFetch("/codingProfiles/"+encodeURIComponent(String(username).toLowerCase())).then(function(doc){
+      const prof=decodeCodingProfile(doc);
+      if(!prof||!prof.uid)throw new Error("profile not found");
+      const fields={banned:{booleanValue:ban},banReason:{stringValue:ban?"Banned by admin for breaking the rules":""},
+        bannedAt:{integerValue:String(ban?Date.now():0)}};
+      if(ban)fields.strikes={integerValue:String(BAN_STRIKE_LIMIT)};
+      else fields.strikes={integerValue:"0"};
+      return cloudFetch("/codingUsers/"+encodeURIComponent(prof.uid)
+        +"?updateMask.fieldPaths=strikes&updateMask.fieldPaths=banned&updateMask.fieldPaths=banReason&updateMask.fieldPaths=bannedAt",
+        {method:"PATCH",body:JSON.stringify({fields:fields})}).then(function(){
+        return cloudFetch("/codingProfiles/"+encodeURIComponent(String(username).toLowerCase())
+          +"?updateMask.fieldPaths=banned",
+          {method:"PATCH",body:JSON.stringify({fields:{banned:{booleanValue:ban}}})});
+      }).then(function(){return prof;});
+    });
+  }
+  function adminResetStrikes(username){
+    return fsFetch("/codingProfiles/"+encodeURIComponent(String(username).toLowerCase())).then(function(doc){
+      const prof=decodeCodingProfile(doc);
+      if(!prof||!prof.uid)throw new Error("profile not found");
+      return cloudFetch("/codingUsers/"+encodeURIComponent(prof.uid)
+        +"?updateMask.fieldPaths=strikes",
+        {method:"PATCH",body:JSON.stringify({fields:{strikes:{integerValue:"0"}}})});
+    });
+  }
+  function adminDeleteProject(id){
+    return cloudFetch("/codingProjects/"+encodeURIComponent(id)
+      +"?updateMask.fieldPaths=deleted&updateMask.fieldPaths=deleteProof",
+      {method:"PATCH",body:JSON.stringify({fields:{deleted:{booleanValue:true},
+        deleteProof:{stringValue:"admin"}}})}).then(function(){
+      hostedProjects=hostedProjects.filter(function(x){return x.id!==id;});});
+  }
+  function updateAccountNav(){
+    const name=auth?(myUsername()||"Account"):"Log in";
+    const el=document.getElementById("nav-account");
+    if(el){el.innerHTML=auth?usernameHtml(name):esc(name);el.title=auth?"Your profile":"Log in / Sign up";}
+    const bn=document.getElementById("bn-account");
+    if(bn)bn.innerHTML='<span class="bn-icon" aria-hidden="true">&#128100;</span>'+(auth?usernameHtml(myUsername()||"Account"):"Account");
+    const mu=document.getElementById("menu-user");
+    if(mu)mu.innerHTML=auth?usernameHtml(myUsername()||"Account")+'<span class="muted">'+esc(auth.email||"")+'</span>'
+      :'Guest<span class="muted">Log in to save progress everywhere</span>';
+    const ml=document.getElementById("menu-login"),mo=document.getElementById("menu-logout");
+    if(ml)ml.hidden=!!auth; if(mo)mo.hidden=!auth;
+  }
+  function openMyProfileOrAccount(){
+    if(auth&&myUsername()){pushHash(profileHash(myUsername()));showProfile(myUsername());}
+    else goNav("account");
+  }
+  function initAuth(){updateAccountNav();if(auth)checkEmailVerified().then(function(){return pullProgress();}).then(function(){return checkAdmin();}).then(updateAccountNav);}
+  function showAccount(){
+    stopLoop();renderHeader();setActiveNav("account");
+    if(auth){
+      const done=Object.keys(state.done||{}).length;
+      const myName=(cloudUser&&cloudUser.username)||state.authorName||"Coder";
+      app.innerHTML='<h1>Your account</h1>'
+        +(isBanned(cloudUser)
+          ?'<div class="ban-banner"><strong>Your account is banned</strong> for breaking the rules'+((cloudUser&&cloudUser.banReason)?' ('+esc(cloudUser.banReason)+')':'')+'. You cannot host projects. Lessons still work. Appeal in the <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a> support channel if you think this is a mistake.</div>'
+          :((cloudUser&&cloudUser.strikes)?'<div class="verify-banner"><strong>Warning:</strong> '+cloudUser.strikes+' of '+BAN_STRIKE_LIMIT+' strikes for rule-breaking. At '+BAN_STRIKE_LIMIT+' strikes your account gets banned from hosting.</div>':""))
+        +(auth.emailVerified
+          ?'<p><span class="badge hosted">Email verified</span> <span class="muted">You can host projects.</span></p>'
+          :'<div class="verify-banner"><strong>Verify your email to host projects.</strong><p class="muted">We sent a link to '+esc(auth.email)+'. Only clicking that link proves the email really works - no fake emails. Check spam too.</p>'
+            +'<div class="row"><button class="primary" type="button" id="acct-resend-verify">Resend verification email</button>'
+            +'<button type="button" id="acct-check-verify">I verified - check again</button></div>'
+            +'<p id="verify-msg" aria-live="polite"></p></div>')
+        +'<section class="card">'
+        +'<p>'+authorLinkHtml(myName,false)+' &middot; '+esc(auth.email)+'</p>'
+        +'<p class="muted">Level '+levelForXp(state.xp)+' &middot; '+state.xp+' XP &middot; '+done+' lessons done. Progress saves to the server and follows you to any device.</p>'
+        +'<p>Account created: <strong>'+esc(formatAccountDate((cloudUser&&cloudUser.createdAt)||Date.now()))+'</strong> <span class="muted">(remember this date - account recovery asks for it)</span></p>'
+        +((cloudUser&&cloudUser.fullName)?'':'<div class="verify-banner"><strong>Add your recovery info.</strong><p class="muted">Full name and birthday are private (never on your profile) and are used only to recover your account.</p></div>')
+        +'<label>Full name (private, recovery only) <input type="text" id="acct-fullname" maxlength="80" autocomplete="name" value="'+esc((cloudUser&&cloudUser.fullName)||"")+'"></label>'
+        +'<label>Birthday (private, recovery only) <input type="date" id="acct-birthday" value="'+esc((cloudUser&&cloudUser.birthday)||"")+'"></label>'
+        +'<p><a class="author-link" href="'+profileHash(myName)+'">View your profile: '+esc(profileHash(myName))+'</a></p>'
+        +'<p id="sync-msg" aria-live="polite">'+esc(syncMsg)+'</p>'
+        +'<label>Username <input type="text" id="acct-username" maxlength="30" value="'+esc(myName==="Coder"?"":myName)+'"></label>'
+        +'<label>Bio (public, 200 chars) <textarea id="acct-bio" maxlength="200" rows="3" placeholder="Hi! I make games...">'+esc((cloudUser&&cloudUser.bio)||"")+'</textarea></label>'
+        +'<label>Profile color <select id="acct-color">'
+        +PROFILE_COLORS.map(function(c){return '<option value="'+c+'"'+(((cloudUser&&cloudUser.color)||avatarColor(myName))===c?" selected":"")+'>'+c+'</option>';}).join("")
+        +'</select></label>'
+        +'<div class="row"><button class="primary" type="button" id="acct-save">Save profile + sync now</button>'
+        +'<button type="button" id="acct-logout">Log out</button></div>'
+        +'<p class="muted"><a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a></p></section>';
+      const rv=document.getElementById("acct-resend-verify");
+      if(rv)rv.addEventListener("click",function(){sendVerificationEmail(document.getElementById("verify-msg"));});
+      const cv=document.getElementById("acct-check-verify");
+      if(cv)cv.addEventListener("click",function(){
+        checkEmailVerified().then(function(ok){
+          if(ok)showAccount();
+          else document.getElementById("verify-msg").textContent="Not verified yet - click the link in your email first.";});});
+      document.getElementById("acct-save").addEventListener("click",function(){
+        const name=document.getElementById("acct-username").value.trim();
+        if(!cloudUser)cloudUser={};
+        const bioCheck=validateBio(document.getElementById("acct-bio").value);
+        const nameCheck=moderateText(name,"username");
+        if(!bioCheck.ok||!nameCheck.ok){
+          document.getElementById("sync-msg").innerHTML='<span class="check-fail">'
+            +esc([nameCheck.ok?"":nameCheck.message,bioCheck.ok?"":bioCheck.error].filter(Boolean).join(" "))+'</span>';
+          return;
+        }
+        const fnCheck=validateFullName(document.getElementById("acct-fullname").value);
+        const bdCheck=validateBirthday(document.getElementById("acct-birthday").value);
+        if(!fnCheck.ok||!bdCheck.ok){
+          document.getElementById("sync-msg").innerHTML='<span class="check-fail">'
+            +esc([fnCheck.ok?"":fnCheck.error,bdCheck.ok?"":bdCheck.error].filter(Boolean).join(" "))+'</span>';
+          return;
+        }
+        cloudUser.fullName=fnCheck.clean;cloudUser.birthday=bdCheck.clean;
+        if(/^[A-Za-z0-9_-]{2,30}$/.test(name)){state.authorName=name;cloudUser.username=name;}
+        cloudUser.bio=bioCheck.clean;
+        cloudUser.color=document.getElementById("acct-color").value;
+        save();syncProgress().then(function(){updateAccountNav();showAccount();});
+      });
+      document.getElementById("acct-logout").addEventListener("click",function(){
+        auth=null;cloudUser=null;saveAuth();updateAccountNav();showAccount();});
+      window.scrollTo(0,0);return;
+    }
+    app.innerHTML='<h1>Log in / Sign up</h1>'
+      +'<p class="muted">Free account. Your XP, lessons, code and files save on the server so you keep them on any device. No account? Everything still works and saves in this browser.</p>'
+      +'<section class="card"><h2>Sign up</h2><div class="publish-form">'
+      +'<label>Username <input type="text" id="su-username" maxlength="30" autocomplete="username"></label>'
+      +'<label>Email (required, must be real) <input type="email" id="su-email" autocomplete="email" required placeholder="you@gmail.com"></label>'
+      +'<p class="muted">No fake emails: we send a verification link and you must click it before you can host projects. Your profile will be #/user/your-username.</p>'
+      +'<label>Full name (private) <input type="text" id="su-fullname" maxlength="80" autocomplete="name"></label>'
+      +'<label>Birthday (private) <input type="date" id="su-birthday" autocomplete="bday"></label>'
+      +'<p class="muted">Your full name and birthday are private information: they are never shown on your profile, projects or status. They are only used to recover your account if you get locked out.</p>'
+      +'<label>Password <input type="password" id="su-password" autocomplete="new-password"></label>'
+      +'<label><input type="checkbox" id="su-agree"> I agree to the <a href="#/terms" target="_blank" rel="noopener">Terms</a> and <a href="#/privacy" target="_blank" rel="noopener">Privacy Policy</a></label>'
+      +'<div class="row"><button class="primary" type="button" id="su-btn">Create free account</button></div>'
+      +'<p id="su-msg" aria-live="polite"></p></div></section>'
+      +'<section class="card" style="margin-top:16px"><h2>Log in</h2><div class="publish-form">'
+      +'<label>Email <input type="email" id="li-email" autocomplete="email"></label>'
+      +'<label>Password <input type="password" id="li-password" autocomplete="current-password"></label>'
+      +'<div class="row"><button class="primary" type="button" id="li-btn">Log in</button>'
+      +'<button type="button" id="reset-btn">Forgot password</button></div>'
+      +'<p id="li-msg" aria-live="polite"></p></div></section>';
+    document.getElementById("su-btn").addEventListener("click",function(){
+      const msg=document.getElementById("su-msg");
+      const v=validateSignup(document.getElementById("su-username").value,
+        document.getElementById("su-email").value,document.getElementById("su-password").value,
+        document.getElementById("su-agree").checked,
+        document.getElementById("su-fullname").value,document.getElementById("su-birthday").value);
+      if(!v.ok){msg.innerHTML='<span class="check-fail">'+esc(v.errors.join(" "))+'</span>';return;}
+      msg.textContent="Creating account...";
+      authFetch("signUp",{email:v.clean.email,password:document.getElementById("su-password").value,returnSecureToken:true})
+        .then(function(d){state.authorName=v.clean.username;save();return setSession(d,v.clean.username,Date.now(),{fullName:v.clean.fullName,birthday:v.clean.birthday});})
+        .then(function(){return sendVerificationEmail(msg);})
+        .then(function(){if(publishDraft&&(publishDraft.code||publishDraft.title)){showProjects(true);}else showAccount();})
+        .catch(function(e){msg.innerHTML='<span class="check-fail">'+esc(authErrorText(e))+'</span>';});
+    });
+    document.getElementById("li-btn").addEventListener("click",function(){
+      const msg=document.getElementById("li-msg");
+      msg.textContent="Logging in...";
+      authFetch("signInWithPassword",{email:document.getElementById("li-email").value.trim(),
+        password:document.getElementById("li-password").value,returnSecureToken:true})
+        .then(function(d){return setSession(d);})
+        .then(function(){return checkEmailVerified();})
+        .then(function(){if(publishDraft&&(publishDraft.code||publishDraft.title)){showProjects(true);}else showAccount();})
+        .catch(function(e){msg.innerHTML='<span class="check-fail">'+esc(authErrorText(e))+'</span>';});
+    });
+    document.getElementById("reset-btn").addEventListener("click",function(){
+      pushHash("#/recover");showRecover();
+    });
+    window.scrollTo(0,0);
+  }

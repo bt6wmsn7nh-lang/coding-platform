@@ -1,0 +1,142 @@
+"use strict";
+/* Coding Platform app/support-menu.js - classic script, shared scope, load order matters (see public/index.html) */
+  /* ---- AI support helper UI ---- */
+  function initSupport(){
+    const btn=document.getElementById("support-btn"),panel=document.getElementById("support-panel"),
+      msgs=document.getElementById("support-msgs"),form=document.getElementById("support-form"),
+      input=document.getElementById("support-input"),chips=document.getElementById("support-chips"),
+      discordBox=document.getElementById("support-discord"),settings=document.getElementById("support-settings");
+    if(!btn||!panel)return;
+    const invite=supportDiscordUrl();
+    discordBox.innerHTML=invite
+      ? 'Need a human? <a href="'+invite+'" target="_blank" rel="noopener">Join the CodeQuest Discord</a> for support.'
+      : 'Need a human? The CodeQuest Discord is being set up &mdash; its invite link will appear here.';
+    function addMsg(text,who){
+      const d=document.createElement("div");d.className="support-msg "+who;
+      d.innerHTML=esc(text).replace(/`([^`]+)`/g,"<code>$1</code>");
+      msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;
+    }
+    function addActions(ans){
+      if(!ans||(!ans.lessonId&&!ans.nav&&!ans.discord))return;
+      const row=document.createElement("div");row.className="support-actions";
+      if(ans.lessonId){
+        const b=document.createElement("button");b.type="button";b.textContent="Open lesson: "+(ans.lessonTitle||"lesson");
+        b.addEventListener("click",function(){toggle(false);showLesson(ans.lessonId);});row.appendChild(b);
+      }
+      if(ans.nav){
+        const b2=document.createElement("button");b2.type="button";
+        b2.textContent="Go to "+ans.nav.charAt(0).toUpperCase()+ans.nav.slice(1);
+        b2.addEventListener("click",function(){toggle(false);goNav(ans.nav);});row.appendChild(b2);
+      }
+      if(ans.discord&&invite){
+        const a=document.createElement("a");a.href=invite;a.target="_blank";a.rel="noopener";a.textContent="CodeQuest Discord";
+        row.appendChild(a);
+      }
+      msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;
+    }
+    let greeted=false;
+    function toggle(open){
+      panel.hidden=!open;btn.setAttribute("aria-expanded",open?"true":"false");
+      if(open){
+        if(!greeted){greeted=true;
+          addMsg("Hi, I am the CodeQuest support helper. Ask me about code, lessons, errors, your account, or publishing a project.","bot");
+          supportSuggestions().forEach(function(s){
+            const c=document.createElement("button");c.type="button";c.className="support-chip";c.textContent=s;
+            c.addEventListener("click",function(){ask(s);});chips.appendChild(c);
+          });
+        }
+        input.focus();
+      }
+    }
+    btn.addEventListener("click",function(){toggle(panel.hidden);});
+    document.getElementById("support-close").addEventListener("click",function(){toggle(false);});
+    document.getElementById("support-gear").addEventListener("click",function(){settings.hidden=!settings.hidden;});
+    if(document.addEventListener)document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)toggle(false);});
+    /* bring-your-own key: stored only in this browser */
+    const providerEl=document.getElementById("support-provider"),keyEl=document.getElementById("support-key"),
+      keyMsg=document.getElementById("support-key-msg");
+    function savedKey(){try{return JSON.parse(localStorage.getItem("codingPlatformAiKey")||"null");}catch(e){return null;}}
+    const existing=savedKey();
+    if(existing&&existing.provider){providerEl.value=existing.provider;keyMsg.textContent="Key saved in this browser ("+existing.provider+").";}
+    document.getElementById("support-key-save").addEventListener("click",function(){
+      const v=validateAiKey(providerEl.value,keyEl.value);
+      if(!v.ok){keyMsg.textContent=v.error;return;}
+      try{localStorage.setItem("codingPlatformAiKey",JSON.stringify({provider:v.provider,key:v.key}));}catch(e){}
+      keyEl.value="";keyMsg.textContent="Saved. Questions now go to "+v.provider+" with your key.";
+    });
+    document.getElementById("support-key-clear").addEventListener("click",function(){
+      try{localStorage.removeItem("codingPlatformAiKey");}catch(e){}
+      keyEl.value="";keyMsg.textContent="Key removed. Built-in helper only.";
+    });
+    function askAi(saved,question){
+      const system="You are the support helper for Coding Platform (CodeQuest): 400 free lessons (Websites, Python, Game Dev, Chess, 3D Games), projects with own links, login saves progress, /status page, everything free. Answer coding and site questions briefly and kindly for a beginner. Never ask for passwords or API keys.";
+      if(saved.provider==="gemini"){
+        return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(saved.key),{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:question}]}]})
+        }).then(function(r){if(!r.ok)throw new Error("ai "+r.status);return r.json();})
+          .then(function(d){const t=d&&d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0]&&d.candidates[0].content.parts[0].text;if(!t)throw new Error("empty");return t;});
+      }
+      return fetch("https://api.openai.com/v1/chat/completions",{
+        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+saved.key},
+        body:JSON.stringify({model:"gpt-4o-mini",messages:[{role:"system",content:system},{role:"user",content:question}]})
+      }).then(function(r){if(!r.ok)throw new Error("ai "+r.status);return r.json();})
+        .then(function(d){const t=d&&d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;if(!t)throw new Error("empty");return t;});
+    }
+    function ask(question){
+      const q=String(question||"").trim();if(!q)return;
+      addMsg(q,"me");input.value="";
+      const saved=savedKey();
+      if(saved&&saved.key){
+        const thinking=addMsg("Thinking...","bot");
+        askAi(saved,q).then(function(text){thinking.innerHTML=esc(text).replace(/`([^`]+)`/g,"<code>$1</code>");msgs.scrollTop=msgs.scrollHeight;})
+        .catch(function(){
+          const ans=supportAnswer(q,LESSONS);
+          thinking.innerHTML=esc("Your AI key did not work just now, so here is the built-in helper:\n"+ans.text).replace(/`([^`]+)`/g,"<code>$1</code>");
+          addActions(ans);msgs.scrollTop=msgs.scrollHeight;
+        });
+        return;
+      }
+      const ans=supportAnswer(q,LESSONS);
+      addMsg(ans.text,"bot");addActions(ans);
+    }
+    form.addEventListener("submit",function(e){e.preventDefault();ask(input.value);});
+  }
+  /* ---- v2.16.0 hamburger (3-line) menu ---- */
+  function initMenu(){
+    const btn=document.getElementById("menu-btn"),drawer=document.getElementById("menu-drawer"),
+      backdrop=document.getElementById("menu-backdrop");
+    if(!btn||!drawer||!backdrop)return;
+    function setMenu(open){
+      drawer.hidden=!open;backdrop.hidden=!open;
+      btn.setAttribute("aria-expanded",open?"true":"false");
+      if(open){updateAccountNav();
+        const first=drawer.querySelector(".menu-item:not([hidden])");
+        if(first&&first.focus)first.focus();}
+    }
+    btn.addEventListener("click",function(){setMenu(drawer.hidden);});
+    backdrop.addEventListener("click",function(){setMenu(false);});
+    document.getElementById("menu-close").addEventListener("click",function(){setMenu(false);btn.focus();});
+    if(document.addEventListener)document.addEventListener("keydown",function(e){
+      if(e.key==="Escape"&&!drawer.hidden){setMenu(false);btn.focus();}});
+    drawer.querySelectorAll("[data-menu-item]").forEach(function(item){
+      item.addEventListener("click",function(){
+        const action=item.getAttribute("data-menu-item");
+        setMenu(false);
+        if(action==="profile")openMyProfileOrAccount();
+        else if(action==="settings")goNav("settings");
+        else if(action==="login")goNav("account");
+        else if(action==="status")goNav("status");
+        else if(action==="terms")goNav("terms");
+        else if(action==="privacy")goNav("privacy");
+        else if(action==="discord"){const u=supportDiscordUrl();
+          if(u&&window.open)window.open(u,"_blank","noopener");}
+        else if(action==="support"){const sb=document.getElementById("support-btn");
+          const sp=document.getElementById("support-panel");
+          if(sb&&sp&&sp.hidden)sb.click();}
+        else if(action==="logout"){auth=null;cloudUser=null;saveAuth();
+          updateAccountNav();showAccount();}
+        window.scrollTo(0,0);
+      });
+    });
+  }
