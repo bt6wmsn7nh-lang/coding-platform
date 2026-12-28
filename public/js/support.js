@@ -1,7 +1,7 @@
 "use strict";
 const SUPPORT_DISCORD_INVITE="https://discord.gg/VFmaDu8hnv";
 function supportDiscordUrl(){return /^https:\/\/discord\.gg\/[A-Za-z0-9-]+$/.test(SUPPORT_DISCORD_INVITE)?SUPPORT_DISCORD_INVITE:"";}
-function supportSuggestions(){return ["How do I curve corners?","Explain loops","My code has an error","How do I publish a project?","Forgot my password","How do I get to Level 100?"];}
+function supportSuggestions(){return ["What does border-radius do?","Explain loops","My code has an error","How do I publish a project?","What does print() do in Python?","How do I upload a profile picture?","Forgot my password","What can you answer?"];}
 function validateAiKey(provider,key){
   const k=String(key||"").trim();
   if(!k)return {ok:false,error:"Paste a key first, or keep using the built-in helper with no key."};
@@ -47,40 +47,7 @@ const SUPPORT_KB=[
  {k:["hello","hi ","hey","yo "],t:"Hi! I can help with coding questions, explain errors, find lessons, and help with your account or publishing projects. What are you working on?",nav:null},
  {k:["thank","thanks","cool","awesome","great"],t:"Anytime — keep building! If you finish something cool, publish it from ★ Projects and share its link.",nav:"projects"}
 ];
-function supportLessonSearch(question,lessons){
-  const stop={the:1,and:1,you:1,can:1,for:1,are:1,all:1,any:1,its:1,was:1,has:1,had:1,not:1,but:1,what:1,how:1,why:1,when:1,where:1,which:1,does:1,with:1,this:1,that:1,have:1,from:1,your:1,about:1,there:1,their:1};
-  const words=String(question||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(function(w){return w.length>2&&!stop[w];});
-  if(!words.length||!Array.isArray(lessons))return null;
-  let best=null,bestScore=0;
-  lessons.forEach(function(l){
-    const titleWords=String(l.title||"").toLowerCase().split(/[^a-z0-9]+/);
-    const teachWords=String(l.teach||"").toLowerCase().split(/[^a-z0-9]+/);
-    let score=0;
-    words.forEach(function(w){ if(titleWords.indexOf(w)>=0)score+=3; else if(teachWords.indexOf(w)>=0)score+=1; });
-    if(score>bestScore){bestScore=score;best=l;}
-  });
-  return bestScore>=3?best:null;
-}
-function supportAnswer(question,lessons){
-  const q=" "+String(question||"").toLowerCase().trim()+" ";
-  if(q.trim().length<2)return {text:"Ask me about code, a lesson, an error message, your account, or publishing a project.",topic:"empty"};
-  for(let i=0;i<SUPPORT_KB.length;i++){
-    const item=SUPPORT_KB[i];
-    for(let j=0;j<item.k.length;j++){
-      if(q.indexOf(item.k[j])>=0){
-        const out={text:item.t,topic:item.k[0],nav:item.nav||null,discord:!!item.discord};
-        if(item.lesson&&Array.isArray(lessons)){
-          const found=lessons.filter(function(l){return l.title===item.lesson;})[0];
-          if(found){out.lessonId=found.id;out.lessonTitle=found.title;}
-        }
-        return out;
-      }
-    }
-  }
-  const lesson=supportLessonSearch(question,lessons);
-  if(lesson)return {text:"That sounds like the lesson \""+lesson.title+"\" ("+lesson.xp+" XP). "+String(lesson.teach||"").slice(0,280),topic:"lesson-search",lessonId:lesson.id,lessonTitle:lesson.title};
-  return {text:"I am the built-in helper, so I only know the lessons and site help built into this page — I do not know that one yet. Try asking about a coding topic (loops, flexbox, gravity...), paste an error message, or ask a human in the CodeQuest Discord. You can also add your own free AI key in the gear settings for smarter answers.",topic:"fallback",discord:true};
-}
+/* supportAnswer/supportLessonSearch live in js/support/engine.js (loaded after this file). */
 
 function fsManifest(startUrl){
   return {name:"Coding Platform",short_name:"Coding",start_url:startUrl||".",scope:".",
