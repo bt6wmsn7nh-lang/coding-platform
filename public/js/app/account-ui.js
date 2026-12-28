@@ -255,7 +255,7 @@
     stopLoop();renderHeader();setActiveNav("account");
     if(auth){
       const done=Object.keys(state.done||{}).length;
-      const myName=(cloudUser&&cloudUser.username)||state.authorName||"Coder";
+      const myName=(cloudUser&&cloudUser.username)||(auth&&auth.username)||state.authorName||"Coder";
       app.innerHTML='<h1>Your account</h1>'
         +(isBanned(cloudUser)
           ?'<div class="ban-banner"><strong>Your account is banned</strong> for breaking the rules'+((cloudUser&&cloudUser.banReason)?' ('+esc(cloudUser.banReason)+')':'')+'. You cannot host projects. Lessons still work. Appeal in the <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a> support channel if you think this is a mistake.</div>'
@@ -272,7 +272,9 @@
         +'<p>Account created: <strong>'+esc(formatAccountDate((cloudUser&&cloudUser.createdAt)||Date.now()))+'</strong></p>'
         +'<p><a class="author-link" href="'+profileHash(myName)+'">View your profile: '+esc(profileHash(myName))+'</a></p>'
         +'<p id="sync-msg" aria-live="polite">'+esc(syncMsg)+'</p>'
-        +'<label>Username <input type="text" id="acct-username" maxlength="30" value="'+esc(myName==="Coder"?"":myName)+'"></label>'
+        +'<div class="account-form">'
+        +'<label class="account-field"><span>Username</span><input type="text" id="acct-username" maxlength="30" autocomplete="username" value="'+esc(myName)+'">'
+        +'<span class="muted account-hint">This is your public name. Change it here, then Save - your profile becomes #/user/your-username.</span></label>'
         +'<div class="avatar-picker">'+avatarPreviewHtml(myName,(cloudUser&&cloudUser.color)||avatarColor(myName))
         +'<div><strong>Profile picture</strong><p class="muted">Public - shows on your profile and in the header. '
         +'It gets shrunk to a small square automatically.</p>'
@@ -280,13 +282,16 @@
         +'<input type="file" id="acct-avatar-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>'
         +(validateAvatarDataUrl(state.avatar).clean?'<button type="button" id="acct-avatar-remove">Remove picture</button>':"")
         +'</div><p id="acct-avatar-msg" aria-live="polite"></p></div></div>'
-        +'<label>Bio (public, 200 chars) <textarea id="acct-bio" maxlength="200" rows="3" placeholder="Hi! I make games...">'+esc((cloudUser&&cloudUser.bio)||"")+'</textarea></label>'
-        +'<label>Profile color <select id="acct-color">'
+        +'<div class="account-form-grid">'
+        +'<label class="account-field"><span>Bio (public, 200 chars)</span><textarea id="acct-bio" maxlength="200" rows="3" placeholder="Hi! I make games...">'+esc((cloudUser&&cloudUser.bio)||"")+'</textarea></label>'
+        +'<label class="account-field"><span>Profile color</span><span class="account-color-row">'
+        +'<span class="account-color-dot" id="acct-color-dot" style="background:'+esc((cloudUser&&cloudUser.color)||avatarColor(myName))+'" aria-hidden="true"></span>'
+        +'<select id="acct-color">'
         +PROFILE_COLORS.map(function(c){return '<option value="'+c+'"'+(((cloudUser&&cloudUser.color)||avatarColor(myName))===c?" selected":"")+'>'+c+'</option>';}).join("")
-        +'</select></label>'
+        +'</select></span></label></div>'
         +'<div class="row"><button class="primary" type="button" id="acct-save">Save profile + sync now</button>'
         +'<button type="button" id="acct-logout">Log out</button></div>'
-        +'<p class="muted"><a href="#/account/recovery">Recovery info</a> &middot; <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a></p></section>'
+        +'<p class="muted"><a href="#/account/recovery">Recovery info</a> &middot; <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a></p></div></section>'
         +'<section class="card" id="code-notifications"><h2>Notifications</h2></section>';
       const rv=document.getElementById("acct-resend-verify");
       if(rv)rv.addEventListener("click",function(){sendVerificationEmail(document.getElementById("verify-msg"));});
@@ -300,20 +305,55 @@
         const f=document.getElementById("acct-avatar-file");if(f)f.click();});
       wireAvatarPicker("acct-avatar-file","acct-avatar-remove","acct-avatar-msg",
         function(){showAccount();});
+      const colorSel=document.getElementById("acct-color");
+      if(colorSel)colorSel.addEventListener("change",function(){
+        const dot=document.getElementById("acct-color-dot");
+        if(dot)dot.style.background=colorSel.value;});
       document.getElementById("acct-save").addEventListener("click",function(){
         const name=document.getElementById("acct-username").value.trim();
+        const oldName=myName;
+        const msgEl=document.getElementById("sync-msg");
+        const saveBtn=document.getElementById("acct-save");
         if(!cloudUser)cloudUser={};
         const bioCheck=validateBio(document.getElementById("acct-bio").value);
         const nameCheck=moderateText(name,"username");
-        if(!bioCheck.ok||!nameCheck.ok){
-          document.getElementById("sync-msg").innerHTML='<span class="check-fail">'
-            +esc([nameCheck.ok?"":nameCheck.message,bioCheck.ok?"":bioCheck.error].filter(Boolean).join(" "))+'</span>';
+        const nameOk=/^[A-Za-z0-9_-]{2,30}$/.test(name);
+        if(!bioCheck.ok||!nameCheck.ok||!nameOk){
+          msgEl.innerHTML='<span class="check-fail">'
+            +esc([nameOk?"":"Username must be 2-30 letters, numbers, - or _.",
+              nameCheck.ok?"":nameCheck.message,bioCheck.ok?"":bioCheck.error]
+              .filter(Boolean).join(" "))+'</span>';
           return;
         }
-        if(/^[A-Za-z0-9_-]{2,30}$/.test(name)){state.authorName=name;cloudUser.username=name;}
-        cloudUser.bio=bioCheck.clean;
-        cloudUser.color=document.getElementById("acct-color").value;
-        save();syncProgress().then(function(){updateAccountNav();showAccount();});
+        const applySave=function(){
+          state.authorName=name;cloudUser.username=name;
+          if(auth){auth.username=name;saveAuth();}
+          cloudUser.bio=bioCheck.clean;
+          cloudUser.color=document.getElementById("acct-color").value;
+          save();
+          return syncProgress().then(function(ok){
+            if(ok&&oldName.toLowerCase()!==name.toLowerCase())
+              return cloudFetch("/codingProfiles/"+encodeURIComponent(oldName.toLowerCase()),
+                {method:"DELETE"}).catch(function(){});
+          }).then(function(){updateAccountNav();showAccount();});
+        };
+        if(name.toLowerCase()===oldName.toLowerCase()){applySave();return;}
+        saveBtn.disabled=true;saveBtn.textContent="Checking username...";
+        fsFetch("/codingProfiles/"+encodeURIComponent(name.toLowerCase()))
+          .then(function(doc){
+            const prof=decodeCodingProfile(doc);
+            if(prof&&prof.uid&&auth&&prof.uid!==auth.uid){
+              saveBtn.disabled=false;saveBtn.textContent="Save profile + sync now";
+              msgEl.innerHTML='<span class="check-fail">That username is already taken - pick another one.</span>';
+              return;
+            }
+            applySave();
+          })
+          .catch(function(err){
+            if(err&&err.status===404){applySave();return;}
+            saveBtn.disabled=false;saveBtn.textContent="Save profile + sync now";
+            msgEl.innerHTML='<span class="check-fail">Could not check that username - try Save again.</span>';
+          });
       });
       document.getElementById("acct-logout").addEventListener("click",function(){
         auth=null;cloudUser=null;saveAuth();updateAccountNav();showAccount();});
