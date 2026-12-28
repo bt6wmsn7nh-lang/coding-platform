@@ -1,6 +1,6 @@
 
 "use strict";
-const VERSION = "v2.36.0";
+const VERSION = "v2.37.0";
 const TRACKS = [
   { id: "web", name: "Websites", blurb: "HTML, CSS (including curved corners) and JavaScript." },
   { id: "python", name: "Python", blurb: "Real Python basics, run right in this page." },
