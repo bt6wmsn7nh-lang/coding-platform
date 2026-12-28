@@ -27,7 +27,7 @@ function parseRouteHash(hash){
   if(/^#\/account\/recovery\/?$/.test(String(hash||"")))return {name:"account-recovery"};
   const cm=/^#\/collab\/(.+)$/.exec(String(hash||""));
   if(cm){try{return {name:"collab",id:decodeURIComponent(cm[1])};}catch(e){return {name:"collab",id:cm[1]};}}
-  const m=/^#\/(home|lessons|projects|files|playground|cheats|account|recover|status|privacy|terms|goal|settings|members)\/?$/.exec(String(hash||""));
+  const m=/^#\/(home|lessons|projects|files|playground|cheats|account|recover|status|privacy|terms|goal|settings|members|showcase|showcase)\/?$/.exec(String(hash||""));
   if(m)return {name:m[1]};
   if(!hash||hash==="#"||hash==="#/")return {name:"home"};
   return null;
