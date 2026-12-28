@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.32.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.32.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.34.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.34.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.32.0", "exported VERSION");
+assert(VERSION === "v2.34.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -847,11 +847,11 @@ const staticHtml = shell;
 assert(!staticHtml.includes("adminpanelcodequest"), "admin route not linked in page HTML");
 // ---- v2.18.1 admin route fix ----
 assert(extract.includes('id="admin-checking"'), "admin gate shows checking state, not instant 404");
-assert(extract.includes("Promise.race([checks,timeout])"), "admin auth check has timeout fallback");
+assert(extract.includes("Still checking your account"), "slow admin check keeps waiting, no owner 404");
 assert(extract.includes("auth.username"), "username persisted on saved session for owner check");
 assert(!/function showAdminPanel\(\)\{[^}]*<h1>404/.test(extract), "showAdminPanel does not paint 404 before auth check");
 assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){showNotFound();return;}"),
-  "404 only after auth check fails");
+  "404 only after auth check settles");
 // ---- v2.19.0 device detection + settings ----
 (function deviceSettingsTests(){
   const d = api.detectDevice;
@@ -1468,27 +1468,27 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 
 // ---- v2.30.0 owner max level / max world ----
 (function ownerMaxTests(){
-  assert(api.MAX_LEVEL===1000 && api.MAX_WORLD===11, "cap Level 1000 / World 11");
-  assert(api.worldUnlockLevel(11)===1000, "World 11 unlocks exactly at Level 1000");
+  assert(api.MAX_LEVEL===10000 && api.MAX_WORLD===100, "cap Level 10000 / World 100");
+  assert(api.worldUnlockLevel(100)===9900, "World 100 unlocks at Level 9900");
   // owner override: display + worlds, XP untouched
   assert(api.ownerMaxActive("Codequest")===true && api.ownerMaxActive("codequest")===true,
     "exact owner username active");
   assert(api.ownerMaxActive("coder123")===false && api.ownerMaxActive("")===false
       && api.ownerMaxActive("Codequest1")===false, "non-owner no override");
-  assert(api.displayLevelFor("Codequest",0)===1000, "owner displays max level at 0 XP");
-  assert(api.displayLevelFor("Codequest",123456)===1000, "owner displays max level");
-  assert(api.highestUnlockedWorld(0,"Codequest")===11, "owner all worlds unlocked");
-  assert(api.normalizeWorldFor("Codequest",11,0)===11
-      && api.normalizeWorldFor("Codequest",99,0)===11, "owner world clamp at max world");
+  assert(api.displayLevelFor("Codequest",0)===10000, "owner displays max level at 0 XP");
+  assert(api.displayLevelFor("Codequest",123456)===10000, "owner displays max level");
+  assert(api.highestUnlockedWorld(0,"Codequest")===100, "owner all 100 worlds unlocked");
+  assert(api.normalizeWorldFor("Codequest",100,0)===100
+      && api.normalizeWorldFor("Codequest",999,0)===100, "owner world clamp at max world");
   // others normal, cap consistent
   assert(api.displayLevelFor("coder123",0)===1, "other level normal");
   assert(api.displayLevelFor("coder123",29999)===1 && api.displayLevelFor("coder123",30000)===2,
     "other leveling normal");
   assert(api.highestUnlockedWorld(0,"coder123")===1, "other worlds normal");
-  assert(api.normalizeWorldFor("coder123",11,0)===1, "other cannot jump to World 11");
-  assert(api.levelForXp(30000*5000)===1000, "level caps at 1000 for everyone");
-  assert(api.highestUnlockedWorld(30000*5000,"coder123")===11, "world caps at 11 for everyone");
-  assert(api.highestUnlockedWorld((1000-1)*30000,"coder123")===11, "Level 1000 earns World 11");
+  assert(api.normalizeWorldFor("coder123",100,0)===1, "other cannot jump to World 100");
+  assert(api.levelForXp(30000*50000)===10000, "level caps at 10000 for everyone");
+  assert(api.highestUnlockedWorld(30000*50000,"coder123")===100, "world caps at 100 for everyone");
+  assert(api.highestUnlockedWorld((9900-1)*30000,"coder123")===100, "Level 9900 earns World 100");
   // UI wiring (lesson page untouched: its highestUnlockedWorld check inherits owner)
   for(const n of ["MAX_LEVEL","MAX_WORLD","ownerMaxActive","displayLevelFor",
                    "Level \"\n      +displayLevelFor(null,state.xp)","MAX"])
@@ -1502,14 +1502,13 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(shell.includes('href="css/fun.css"'), "fun.css linked");
   assert(shell.indexOf("css/fun.css") > shell.indexOf("css/members.css"), "fun.css loads last");
   assert((shell.match(/css\/fun\.css/g)||[]).length===1, "fun.css linked once");
-  for(const n of ["--fun-grad","data-track-tab=\"web\"","data-track-tab=\"python\"",
-                   "data-track-tab=\"game\"","data-track-tab=\"chess\"","data-track-tab=\"3d\"",
+  for(const n of ["--fun-grad",
                    ".home-hero",".section-head::after",".xp-badge","prefers-reduced-motion",
                    "body.reduce-motion","data-theme=\"light\"","layout-phone","layout-tablet",
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.32.0"), "footer v2.32.0");
+  assert(shell.includes("v2.34.0"), "footer v2.34.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1550,5 +1549,102 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api.logoSvg().includes('src="assets/coding-platform-logo.png"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.32.0"), "footer v2.32.0");
+  assert(shell.includes("v2.34.0"), "footer v2.34.0");
+})();
+
+// ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
+(function hundredWorldsTests(){
+  const fun = fs.readFileSync(path.join(pub,"css","fun.css"),"utf8");
+  const fx = fs.readFileSync(path.join(pub,"css","effects.css"),"utf8");
+  for(const n of ["#nav-lessons{border-color","#nav-projects{border-color",
+                   "#nav-files{border-color","#nav-playground{border-color",
+                   "#nav-cheats{border-color",'data-track-tab="web"]{border-top-color',
+                   'data-track-tab="python"]{border-top-color'])
+    assert(!fun.includes(n), "no color next to button: "+n);
+  assert(!fx.includes("header nav button::after"), "no colored nav underline next to buttons");
+  assert(fun.includes(".home-hero") && fun.includes("--fun-grad"), "fun colors kept elsewhere");
+  // 100 worlds, max level 10000, owner at both
+  assert(api.MAX_WORLD===100 && api.MAX_LEVEL===10000, "100 worlds / Level 10000 cap");
+  assert(api.displayLevelFor("Codequest",0)===10000, "owner max level 10000");
+  assert(api.highestUnlockedWorld(0,"Codequest")===100, "owner max world 100");
+  assert(api.worldUnlockLevel(2)===100 && api.worldUnlockLevel(100)===9900,
+    "world every 100 levels to World 100");
+  assert(api.xpForWorld(100)===100000, "World 100 lessons 100,000 XP (+1000/world)");
+  // honest math every world: enough lessons to cross its 100 levels, no replays
+  for(let w=1;w<=100;w++){
+    assert(api.worldXpTotal(w)>=3000000, "World "+w+" XP crosses 100 levels");
+    assert(api.worldLessonCount(w)%5===0, "World "+w+" lessons split 5 tracks");
+  }
+  assert(api.worldLessonCount(100)===35, "World 100 has 35 lessons");
+  const w100=api.worldLessons(100);
+  assert(w100.length===35 && w100.every(l=>l.xp===100000&&l.world===100&&l.generated),
+    "World 100 generated lessons labelled");
+  // 100 unique generated events, goals finishable in-world, bonus scales
+  const names=new Set();
+  for(let w=1;w<=100;w++){
+    const ev=api.worldEvent(w); names.add(ev.name);
+    assert(ev.generated===true && ev.bonusXp===1000*w, "World "+w+" event generated + bonus");
+    assert(ev.challenge.length>10 && ev.goal>=1, "World "+w+" event challenge/goal");
+    const perTrack=api.worldLessonCount(w)/5;
+    if(ev.metric==="eachTrack"||ev.metric==="singleTrack")
+      assert(ev.goal<=perTrack, "World "+w+" event goal fits track size");
+    else assert(ev.goal<=api.worldLessonCount(w), "World "+w+" event goal fits world");
+  }
+  assert(names.size===100, "100 unique world events (got "+names.size+")");
+  assert(api.worldEvent(1).name!==api.worldEvent(2).name
+      && api.worldEvent(2).name!==api.worldEvent(11).name, "different events different worlds");
+  // progress metrics
+  const sprint=api.worldEvent(1);
+  assert(api.worldEventProgress(sprint,[]).complete===false, "event not complete empty");
+  const ten=Array.from({length:sprint.goal},()=>({track:"web",peeked:false}));
+  assert(api.worldEventProgress(sprint,ten).complete===true, "sprint completes at goal");
+  const explorer=api.worldEvent(21); // type index 2 = Explorer
+  assert(explorer.metric==="eachTrack", "World 21 explorer event");
+  const tour=[]; for(const t of ["web","python","game","chess","3d"])
+    for(let i=0;i<explorer.goal;i++) tour.push({track:t,peeked:true});
+  assert(api.worldEventProgress(explorer,tour).complete===true, "explorer completes all tracks");
+  assert(api.worldEventProgress(explorer,ten).complete===false, "explorer needs every track");
+  const noPeek=api.worldEvent(31);
+  assert(noPeek.metric==="noPeek"
+      && api.worldEventProgress(noPeek,ten.map(e=>({track:e.track,peeked:true}))).complete===false,
+    "no-peek event rejects peeked lessons");
+  // UI wiring: current-world event card only (future secret), dropdown switcher
+  for(const n of ["worldEventCardHtml","world-event-card","eventBonus","world-select",
+                   "EVENT: ","its own event"])
+    assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
+  assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
+  assert(shell.includes("v2.34.0"), "footer v2.34.0");
+})();
+
+// ---- v2.34.0 admin panel exact route /public/#/adminpanelcodequest ----
+(function adminExactRouteTests(){
+  assert(api.ADMIN_PANEL_HASH==="#/adminpanelcodequest", "exact admin hash constant");
+  assert(api.adminPanelHash()==="#/adminpanelcodequest", "adminPanelHash exact, no #404 suffix");
+  assert(api.isExactAdminPanelHash("#/adminpanelcodequest"), "exact hash recognised");
+  for(const h of ["#adminpanelcodequest","#/adminpanelcodequest/",
+                  "#/adminpanelcodequest#404","#/ADMINPANELCODEQUEST"])
+    assert(!api.isExactAdminPanelHash(h) && api.canonicalAdminPanelHash(h)==="#/adminpanelcodequest",
+      "legacy variant canonicalizes to exact: "+h);
+  assert(api.canonicalAdminPanelHash("#/lessons")===null, "non-admin hash not canonicalized");
+  assert(api.parseRouteHash("#/adminpanelcodequest").name==="adminpanel",
+    "exact hash routes to admin panel");
+  // owner Codequest + PIN gate; guests/non-admins 404
+  assert(api.canAccessAdminPanel(true,"Codequest",false), "owner Codequest reaches PIN gate");
+  assert(!api.canAccessAdminPanel(false,"Codequest",false), "guest 404 at exact route");
+  assert(!api.canAccessAdminPanel(true,"Coder",false), "non-admin 404 at exact route");
+  assert(api.canAccessAdminPanel(true,"Coder",true), "codingAdmins admin reaches PIN gate");
+  // canonical rewrite in routing, in place, no reload
+  for(const n of ["history.replaceState(null,\"\",adminPanelHash())",
+                   "isExactAdminPanelHash(location.hash)",
+                   "adminGateSettled","Still checking your account"])
+    assert(extract.includes(n), "exact-route wiring: "+n);
+  assert(!extract.includes("Promise.race([checks,timeout])"),
+    "timeout can no longer decide 404 on missing identity");
+  // typed-only/unlinked: no static link, no maintenance-overlay link
+  assert(!shell.includes("adminpanelcodequest"), "admin route not linked in page HTML");
+  const siteConfig = fs.readFileSync(path.join(pub,"js","site-config.js"),"utf8");
+  assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
+  assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
+    "no anchor anywhere links the admin route");
+  assert(shell.includes("v2.34.0"), "footer v2.34.0");
 })();
