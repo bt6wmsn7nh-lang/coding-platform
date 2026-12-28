@@ -47,7 +47,7 @@ function makeGlitchLesson(track,title,i){
       {label:"Draws on canvas",kind:"code",pattern:"rect\\("},
       {label:"Prints score",kind:"code",pattern:"print\\("}];
   }
-  return {id:"glitch-"+track+"-"+(i+1),track:track,title:"Glitch "+track+": "+title,xp:80,glitch:true,
+  return {id:"glitch-"+track+"-"+(i+1),track:track,title:"Glitch "+track+": "+title,xp:200,glitch:true,
     teach:teach,starter:starter,solution:solution,
     hint:"Build "+title+" in small pieces: structure first, then the function/handler, then Run and check.",
     quiz:{q:"What is the best way to learn this Glitch lesson?",
@@ -60,6 +60,9 @@ Object.keys(GLITCH_TOPICS).forEach(function(track){
   GLITCH_TOPICS[track].forEach(function(title,i){GLITCH_LESSONS.push(makeGlitchLesson(track,title,i));});
 });
 function glitchUnlocked(xp){return levelForXp(xp)>=100;}
+function worldUnlocked(xp){return glitchUnlocked(xp);}
+function normalizeWorld(world,xp){return worldUnlocked(xp)&&Number(world)===2?2:1;}
+function worldName(world){return Number(world)===2?"World 2":"World 1";}
 function findAnyLesson(id){
   return LESSONS.find(function(l){return l.id===id;})
     ||GLITCH_LESSONS.find(function(l){return l.id===id;})||null;

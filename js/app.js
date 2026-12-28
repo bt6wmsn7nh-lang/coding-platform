@@ -1,7 +1,7 @@
 "use strict";
 if (typeof document !== "undefined" && document.getElementById("app")) {
   const app=document.getElementById("app");
-  let state={xp:0,glitchXp:0,goal:null,done:{},code:{},quiz:{},help:{},playground:{},files:null,projectsLocal:[],projectOwners:{},likedProjects:{},reportedProjects:{},reportedProfiles:{},authorName:""};
+  let state={xp:0,glitchXp:0,world:1,world2Seen:false,goal:null,done:{},code:{},quiz:{},help:{},playground:{},files:null,projectsLocal:[],projectOwners:{},likedProjects:{},reportedProjects:{},reportedProfiles:{},authorName:""};
   try{const saved=JSON.parse(localStorage.getItem("codingPlatformV1")||"null");if(saved&&typeof saved==="object")state=Object.assign(state,saved);}catch(e){}
   function save(){try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){} if(typeof queueCloudSync==="function")queueCloudSync();}
   function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
@@ -181,14 +181,49 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
   if(document.addEventListener)document.addEventListener("keydown",function(e){
     if(e.key==="Escape"&&fsActive())exitFullscreen();
   });
+  function currentWorld(){return normalizeWorld(state.world,state.xp);}
+  let worldTransforming=false;
+  function playWorldTransform(done){
+    if(worldTransforming)return;
+    worldTransforming=true;
+    const overlay=document.getElementById("world-transform");
+    const reduced=(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      ||(typeof loadSettings==="function"&&loadSettings().reduceMotion);
+    if(document.body&&document.body.classList)document.body.classList.add("world-transforming");
+    if(overlay)overlay.hidden=false;
+    playUiSound("levelup");
+    setTimeout(function(){
+      state.world=2;state.world2Seen=true;save();
+      if(document.body&&document.body.classList)document.body.classList.remove("world-transforming");
+      if(overlay)overlay.hidden=true;
+      worldTransforming=false;
+      showHome();
+      if(done)done();
+    },reduced?350:2400);
+  }
+  function maybeTransformWorld(){
+    if(worldUnlocked(state.xp)&&!state.world2Seen&&!worldTransforming)playWorldTransform();
+  }
+  function setWorld(world){
+    if(!worldUnlocked(state.xp))return;
+    state.world=normalizeWorld(world,state.xp);save();
+    pushHash("#/world/"+state.world);
+    showHome();window.scrollTo(0,0);
+  }
   function renderHeader(){
     document.getElementById("xp-label").textContent=state.xp.toLocaleString()+" / 30,000 XP";
     document.getElementById("level-label").textContent="Level "+levelForXp(state.xp)
-      +(glitchUnlocked(state.xp)?" GLITCH":"");
+      +(worldUnlocked(state.xp)?" \u00b7 "+worldName(currentWorld()):"");
     const into=xpIntoLevel(state.xp);
     document.getElementById("xp-bar").style.width=(into/XP_PER_LEVEL*100)+"%";
-    if(document.body&&document.body.classList)
-      document.body.classList.toggle("glitch-mode",glitchUnlocked(state.xp));
+    if(document.body&&document.body.classList){
+      document.body.classList.toggle("glitch-mode",currentWorld()===2);
+      document.body.classList.toggle("world-2",currentWorld()===2);}
+    const ws=document.getElementById("world-switcher");
+    if(ws){ws.hidden=!worldUnlocked(state.xp);
+      (ws.querySelectorAll?ws.querySelectorAll("[data-world]"):[]).forEach(function(b){
+        const on=Number(b.getAttribute("data-world"))===currentWorld();
+        b.classList.toggle("world-active",on);b.setAttribute("aria-pressed",on?"true":"false");});}
     document.getElementById("xp-bar-wrap").setAttribute("aria-valuenow",into);
     document.getElementById("version-label").textContent=VERSION;
     syncFsButtons();
@@ -464,7 +499,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
             +(i+1)+'. &#9733; '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span></button></li>';
           return '<li><button type="button" class="goal-step" data-goal-lesson="'+step.lessonId+'"><span>'
             +(i+1)+'. '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span><span>'
-            +(state.done[step.lessonId]?'<span class="done">&#10003; done</span>':'80 XP')+'</span></button></li>';
+            +(state.done[step.lessonId]?'<span class="done">&#10003; done</span>':'200 XP')+'</span></button></li>';
         }).join("")+'</ul>';
     }
     return h+'</section>';
@@ -487,26 +522,18 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
       b.addEventListener("click",function(){goNav("projects");});});
   }
   function glitchHomeHtml(){
-    const unlocked=glitchUnlocked(state.xp);
+    if(currentWorld()!==2)return "";
     const done=GLITCH_LESSONS.filter(function(l){return state.done[l.id];}).length;
-    let h='<section class="card glitch-card" id="glitch-section"><h2 class="glitch-title">'
-      +(unlocked?"GLITCH MODE UNLOCKED":"After Level 100: the Glitch version")+'</h2>';
-    if(!unlocked){
-      h+='<p>Reach <strong>Level 100</strong> and the site glitches: new theme + <strong>200 new Glitch lessons</strong> '
-        +'(40 each: Websites, Python, Game Dev, Chess, 3D Games, advanced generated variants). '
-        +'You are Level '+levelForXp(state.xp)+' - each level is 30,000 XP, each lesson 80 XP, '
-        +'practice replays +80 XP. Long grind, no shortcuts.</p></section>';
-      return h;
-    }
-    h+='<p>200 Glitch lessons unlocked. '+done+' / 200 done &middot; '
+    let h='<section class="card glitch-card" id="world2-section"><h2 class="glitch-title">WORLD 2</h2>';
+    h+='<p>200 new lessons appeared here. '+done+' / 200 done &middot; '
       +(state.glitchXp||0).toLocaleString()+' Glitch XP.</p>'
       +'<div class="grid">'+TRACKS.map(function(t){
         const lessons=GLITCH_LESSONS.filter(function(l){return l.track===t.id;});
         const d=lessons.filter(function(l){return state.done[l.id];}).length;
-        return '<section class="card"><h3>'+esc(t.name)+' Glitch</h3><p class="muted">'+d+' / 40 done</p>'
+        return '<section class="card"><h3>'+esc(t.name)+' World 2</h3><p class="muted">'+d+' / 40 done</p>'
           +'<ul class="lesson-list">'+lessons.map(function(l,i){
             return '<li><button type="button" data-glitch-lesson="'+l.id+'"><span>'+(i+1)+'. '+esc(l.title)
-              +'</span><span>'+(state.done[l.id]?'<span class="done">&#10003; done</span>':'80 Glitch XP')+'</span></button></li>';
+              +'</span><span>'+(state.done[l.id]?'<span class="done">&#10003; done</span>':'200 XP')+'</span></button></li>';
           }).join("")+'</ul></section>';
       }).join("")+'</div></section>';
     return h;
@@ -516,6 +543,10 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
       b.addEventListener("click",function(){showLesson(b.getAttribute("data-glitch-lesson"));});});
   }
   function showLevelUp(info){
+    if(info.world2&&!state.world2Seen){
+      playWorldTransform(function(){showLevelUp(Object.assign({},info,{world2:false,glitch:true}));});
+      return;
+    }
     playUiSound("levelup");
     const overlay=document.getElementById("levelup-overlay");
     if(!overlay)return;
@@ -523,10 +554,10 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     overlay.classList.toggle("glitch",!!info.glitch);
     document.getElementById("levelup-badge").innerHTML=info.glitch?"&#128126;":"&#11088;";
     document.getElementById("levelup-title").textContent=info.glitch&&info.to>=100
-      ?"LEVEL 100 - GLITCH UNLOCKED!":"Level "+info.to+"!";
+      ?"LEVEL 100 - WORLD 2!":"Level "+info.to+"!";
     document.getElementById("levelup-text").textContent="You leveled up from Level "+info.from
       +" to Level "+info.to+". "+xpIntoLevel(state.xp).toLocaleString()+" / 30,000 XP into this level."
-      +(info.glitch?" The glitched version and 200 Glitch lessons are on the homepage.":"");
+      +(info.glitch?" The site glitched into World 2 - 200 new lessons are here. Use the World 1 / World 2 switcher up top to go back.":"");
     const card=document.getElementById("levelup-card");
     card.querySelectorAll(".confetti").forEach(function(c){c.remove();});
     if(!reduced){
@@ -548,21 +579,22 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
   function showHome(){
     stopLoop();renderHeader();setActiveNav("home");
     const totalXp=LESSONS.reduce(function(a,l){return a+l.xp;},0);
-    const next=LESSONS.find(function(l){return!state.done[l.id];});
-    let h='<div class="home-hero">'+logoSvg()+'<div><h1>Learn to code</h1><p class="muted" style="margin:4px 0 0">'+LESSONS.length+' lessons in '+TRACKS.length+' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone. Log in to save progress on the server and keep it on any device.</p></div></div>'
-      +'<p class="card"><strong>Level 100 goal:</strong> each lesson is <strong>80 XP</strong> and each level is <strong>30,000 XP</strong> ('
+    const next=(currentWorld()===2?GLITCH_LESSONS:LESSONS).find(function(l){return!state.done[l.id];});
+    let h='<div class="home-hero">'+logoSvg()+'<div><h1>'+(currentWorld()===2?'World 2':'Learn to code')+'</h1><p class="muted" style="margin:4px 0 0">'+(currentWorld()===2?GLITCH_LESSONS.length:LESSONS.length)+' lessons in '+TRACKS.length+' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone. Log in to save progress on the server and keep it on any device.</p></div></div>'
+      +'<p class="card"><strong>Level 100 goal:</strong> each lesson is <strong>200 XP</strong> and each level is <strong>30,000 XP</strong> ('
       +xpIntoLevel(state.xp).toLocaleString()+' / 30,000 XP into Level '+levelForXp(state.xp)+'). '
-      +'All 400 lessons = '+totalXp.toLocaleString()+' XP; Level 100 needs 2,970,000 XP and unlocks the glitched version + 200 Glitch lessons. '
-      +'Replay finished lessons for practice XP (+80 each) - it is a long grind, honestly.</p>';
+      +'All 400 lessons = '+totalXp.toLocaleString()+' XP; Level 100 needs 2,970,000 XP. '
+      +'Replay finished lessons for practice XP (+200 each) - it is a long grind, honestly.</p>';
     if(next)h+='<p><button class="primary" id="continue-btn" type="button">Continue: '+esc(next.title)+' ('+next.xp+' XP)</button></p>';
     else h+='<p class="done">All '+LESSONS.length+' lessons finished. Nice work - try the Playground.</p>';
-    h+=goalHomeHtml()+glitchHomeHtml();
+    h+=currentWorld()===2?glitchHomeHtml():goalHomeHtml();
     h+='<h2 class="section-head">Start here</h2><div class="quick-grid">'
       +'<section class="quick-card"><h3>1. Learn</h3><p class="muted">400 step-by-step lessons in 5 tracks, code in every lesson.</p><button type="button" data-nav-go="lessons">Go to Lessons</button></section>'
       +'<section class="quick-card"><h3>2. Build</h3><p class="muted">Free-code in the Playground, or use the VS Code-style Files workspace.</p><button type="button" data-nav-go="playground">Playground</button> <button type="button" data-nav-go="files">Files</button></section>'
       +'<section class="quick-card"><h3>3. Host &amp; share</h3><p class="muted">Publish a project you made so everyone can open, run and remix it. You need a free account to host.</p><button type="button" data-nav-go="projects">&#9733; Projects</button> <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener"><button type="button">CodeQuest Discord</button></a></section>'
       +'<section class="quick-card"><h3>4. Play</h3><p class="muted">Latest projects people have made.</p><div id="latest-projects">'+latestProjectsHtml()+'</div></section>'
-      +'</div><h2 class="section-head" id="lessons-heading">Lessons</h2>';
+      +'</div>';
+    if(currentWorld()===1){h+='<h2 class="section-head" id="lessons-heading">Lessons</h2>';
     h+='<div class="lesson-search"><input type="search" id="lesson-search" placeholder="Search 400 lessons..." aria-label="Search lessons" value="'+esc(homeQuery)+'">'
       +'<select id="lesson-track-filter" aria-label="Filter by track"><option value="all">All tracks</option>'
       +TRACKS.map(function(t){return '<option value="'+t.id+'"'+(homeTrack===t.id?" selected":"")+'>'+esc(t.name)+'</option>';}).join("")+'</select></div>'
@@ -591,7 +623,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
       }
       h+='</section>';
     });
-    h+='</div>';
+    h+='</div>';}
     app.innerHTML=h;
     const cb=document.getElementById("continue-btn");
     if(cb)cb.addEventListener("click",function(){showLesson(next.id);});
@@ -621,14 +653,8 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     stopLoop();renderHeader();setActiveNav("lessons");
     const lesson=findAnyLesson(id);
     if(!lesson){showHome();return;}
-    if(lesson.glitch&&!glitchUnlocked(state.xp)){
-      app.innerHTML='<section class="card glitch-card"><h1 class="glitch-title">Glitch locked</h1>'
-        +'<p>Reach <strong>Level 100</strong> to unlock the glitched version and its 200 Glitch lessons. '
-        +'Each lesson is 80 XP and each level is 30,000 XP, so Level 100 is a long grind - '
-        +'replaying finished lessons for practice XP (+80 each) keeps you moving.</p>'
-        +'<p><button class="primary" type="button" id="glitch-back">Back home</button></p></section>';
-      document.getElementById("glitch-back").addEventListener("click",showHome);return;
-    }
+    if(lesson.glitch&&!worldUnlocked(state.xp)){showNotFound();return;}
+    if(lesson.glitch&&currentWorld()!==2){state.world=2;save();renderHeader();}
     const idx=LESSONS.indexOf(lesson);
     const track=TRACKS.find(function(t){return t.id===lesson.track;});
     const inTrack=(lesson.glitch?GLITCH_LESSONS:LESSONS).filter(function(l){return l.track===lesson.track;});
@@ -636,7 +662,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     app.innerHTML=
       '<p><button type="button" id="back-btn">&larr; All tracks</button></p>'
       +'<h1'+(lesson.glitch?' class="glitch-title"':'')+'>'+esc(track.name)+' '+num+': '+esc(lesson.title)+'</h1>'
-      +'<p class="muted">'+lesson.xp+(lesson.glitch?' Glitch XP':' XP')+(state.done[lesson.id]?' &middot; <span class="done">&#10003; finished</span>':' &middot; hints are free, viewing the solution first earns half XP')+'</p>'
+      +'<p class="muted">'+lesson.xp+' XP'+(state.done[lesson.id]?' &middot; <span class="done">&#10003; finished</span>':' &middot; hints are free, viewing the solution first earns half XP')+'</p>'
       +'<div class="teach">'+esc(lesson.teach)+'</div>'
       +'<div class="split" id="lesson-work" style="margin-top:16px"><div>'
       +editorHtml("code-editor","Your code")
@@ -661,7 +687,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
       +lesson.quiz.options.map(function(o,i){return '<button type="button" class="quiz-opt" data-quiz="'+i+'">'+esc(o)+'</button>';}).join("")
       +'</div><p id="quiz-feedback" aria-live="polite"></p></section>'
       +'<div class="row" style="margin-top:16px"><button class="good" id="finish-btn" type="button">'
-      +(state.done[lesson.id]?"Practice again (+80 XP)":"Finish lesson")+'</button>'
+      +(state.done[lesson.id]?"Practice again (+200 XP)":"Finish lesson")+'</button>'
       +(state.done[lesson.id]?'<button id="next-lesson-btn" type="button">Next lesson</button>':"")
       +'<span id="finish-feedback" aria-live="polite"></span></div>';
     const ta=document.getElementById("code-editor");
@@ -753,13 +779,13 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
         return;
       }
       const wasDone=!!state.done[lesson.id];
-      const earned=wasDone?80:xpForLesson(lesson,(state.help||{})[lesson.id],false);
+      const earned=wasDone?200:xpForLesson(lesson,(state.help||{})[lesson.id],false);
       const oldXp=state.xp;
       state.done[lesson.id]=true;
       if(lesson.glitch)state.glitchXp=(state.glitchXp||0)+earned;
       state.xp+=earned;save();renderHeader();
       document.getElementById("finish-feedback").innerHTML='<span class="check-pass">+'+earned
-        +(lesson.glitch?" Glitch XP":" XP")+(wasDone?" practice":"")+'</span>';
+        +" XP"+(wasDone?" practice":"")+'</span>';
       const info=levelUpInfo(oldXp,state.xp);
       if(info.leveledUp)showLevelUp(info);
       else if(!wasDone)goNextLesson();
@@ -1099,7 +1125,7 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     if(!skipHash)pushHash(name==="home"?"#/":"#/"+name);
     if(name==="home")showHome();
     else if(name==="lessons"){showHome();setActiveNav("lessons");
-      const el=document.getElementById("lessons-heading");
+      const el=document.getElementById(currentWorld()===2?"world2-section":"lessons-heading");
       if(el&&el.scrollIntoView)el.scrollIntoView();}
     else if(name==="projects")showProjects();
     else if(name==="files")showFiles();
@@ -1109,8 +1135,8 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     else if(name==="recover")showRecover();
     else if(name==="status")showStatus();
     else if(name==="settings")showSettings();
-    else if(name==="goal"||name==="glitch"){showHome();
-      const el=document.getElementById(name==="goal"?"goal-section":"glitch-section");
+    else if(name==="goal"){showHome();
+      const el=document.getElementById("goal-section");
       if(el&&el.scrollIntoView)el.scrollIntoView();}
     else if(name==="privacy")showLegal("privacy");
     else if(name==="terms")showLegal("terms");
@@ -1475,6 +1501,12 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     if(route.name==="project")return openProjectFromHash();
     if(route.name==="adminpanel"){showAdminPanel();return true;}
     if(route.name==="user"){showProfile(route.username);return true;}
+    if(route.name==="world"){
+      if(route.world===2&&!worldUnlocked(state.xp)){showNotFound();return true;}
+      state.world=normalizeWorld(route.world,state.xp);save();showHome();return true;}
+    if(route.name==="world"){
+      if(route.world===2&&!worldUnlocked(state.xp)){showNotFound();return true;}
+      state.world=normalizeWorld(route.world,state.xp);save();showHome();return true;}
     if(route.name==="home"){showHome();return true;}
     goNav(route.name,true);
     return true;
@@ -2352,6 +2384,10 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     });
   }
   initMenu();
+  (document.querySelectorAll?document.querySelectorAll("[data-world]"):[]).forEach(function(b){
+    b.addEventListener("click",function(){setWorld(Number(b.getAttribute("data-world")));});});
+  (document.querySelectorAll?document.querySelectorAll("[data-world]"):[]).forEach(function(b){
+    b.addEventListener("click",function(){setWorld(Number(b.getAttribute("data-world")));});});
   const luClose=document.getElementById("levelup-close");
   if(luClose)luClose.addEventListener("click",hideLevelUp);
   const luOverlay=document.getElementById("levelup-overlay");
@@ -2377,6 +2413,8 @@ if (typeof document !== "undefined" && document.getElementById("app")) {
     if(!routeFromHash())showNotFound();
   });
   if(!routeFromHash())showHome();
+  maybeTransformWorld();
+  maybeTransformWorld();
 }
-if (typeof window !== "undefined") window.CodingPlatform={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,findAnyLesson:findAnyLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY};
-if (typeof module !== "undefined" && module.exports) module.exports={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,FILE_TYPES:FILE_TYPES,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,findAnyLesson:findAnyLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY};
+if (typeof window !== "undefined") window.CodingPlatform={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,findAnyLesson:findAnyLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY};
+if (typeof module !== "undefined" && module.exports) module.exports={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,FILE_TYPES:FILE_TYPES,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,findAnyLesson:findAnyLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY};
