@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.28.0<'), "footer version v2.25.0 visible");
-assert(extract.includes('const VERSION = "v2.28.0"'), "JS VERSION constant v2.26.0 identical");
+assert(html.includes('id="version-label">v2.29.0<'), "footer version v2.25.0 visible");
+assert(extract.includes('const VERSION = "v2.29.0"'), "JS VERSION constant v2.26.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.28.0", "exported VERSION");
+assert(VERSION === "v2.29.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -368,6 +368,12 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
       && LOGO_SVG.includes("#facc15") && LOGO_SVG.includes("#34d399"), "custom logo colours");
   assert(!/gradient/i.test(LOGO_SVG), "logo has no gradient");
   assert(logoSvg().includes('class="cp-logo"'), "logoSvg class");
+  // v2.29.0 showcase
+  assert(html.includes('data-menu-item="showcase"') && extract.includes("showShowcase"), "showcase menu+page");
+  assert(extract.includes("SHOWCASE_CARDS") && extract.includes("Host your projects"), "showcase cards");
+  // v2.29.0 logo match: exact same design as CodeQuest Discord icon everywhere
+  assert(html.includes("assets/coding-platform-logo.png") && html.includes("apple-touch-icon"), "PNG favicon/apple logo");
+  assert(extract.includes('logoSvg()') && html.includes('class="cp-logo"'), "header/hero/badge same logoSvg");
   const man2 = fsManifest("https://example.com/coding/");
   assert(decodeURIComponent(man2.icons[0].src).includes("#facc15"), "manifest icon is custom logo");
   assert(html.includes("bottom:max(12px,env(safe-area-inset-bottom))"), "logo badge bottom-left safe-area");
@@ -932,8 +938,8 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(scriptSrcs.length >= 50, "50+ js modules (" + scriptSrcs.length + ")");
   assert(scriptSrcs.filter(s => s.startsWith("js/lessons/")).length === 20,
     "lessons split 20 files (4 per track)");
-  assert(scriptSrcs.filter(s => s.startsWith("js/app/")).length === 18,
-    "app split into 18 files, no giant app.js");
+  assert(scriptSrcs.filter(s => s.startsWith("js/app/")).length === 19,
+    "app split into 19 files, no giant app.js");
   assert(!fs.existsSync(path.join(pub, "js/app.js")), "public/js/app.js gone (split)");
   const biggest = Math.max(...scriptSrcs.map(s => fs.statSync(path.join(pub, s)).size));
   assert(biggest < 90000, "biggest js file < 90KB (" + biggest + ")");
