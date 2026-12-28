@@ -1,0 +1,140 @@
+/* Coding Platform css/fun.css - v2.31.0 organized + cool/fun redesign.
+   Loaded last: vibrant gradients, per-track colors, tidy section heads,
+   playful cards/badges. Lesson page markup untouched (only shared chrome
+   like header/buttons gets the new paint). No emoji-on-gradient icons:
+   color lives on bars, borders, badges and text, icons stay plain. */
+:root{
+  --fun-sky:#38bdf8;--fun-blue:#2563eb;--fun-violet:#8b5cf6;--fun-pink:#ec4899;
+  --fun-gold:#facc15;--fun-orange:#fb923c;--fun-green:#34d399;--fun-teal:#2dd4bf;
+  --fun-grad:linear-gradient(92deg,var(--fun-sky),var(--fun-violet) 55%,var(--fun-pink));
+  --fun-grad-warm:linear-gradient(92deg,var(--fun-gold),var(--fun-orange),var(--fun-pink));
+  --fun-shadow:0 10px 28px rgba(2,6,23,.45);
+}
+/* ---- backdrop: deep navy with soft color glows, still tidy ---- */
+body{background:
+  radial-gradient(900px 420px at 12% -80px,rgba(56,189,248,.20),transparent 60%),
+  radial-gradient(800px 400px at 88% -60px,rgba(139,92,246,.20),transparent 60%),
+  radial-gradient(700px 380px at 50% 115%,rgba(52,211,153,.10),transparent 60%),
+  var(--bg);background-attachment:fixed}
+html[data-theme="light"] body{background:
+  radial-gradient(900px 420px at 12% -80px,rgba(56,189,248,.28),transparent 60%),
+  radial-gradient(800px 400px at 88% -60px,rgba(236,72,153,.18),transparent 60%),
+  radial-gradient(700px 380px at 50% 115%,rgba(52,211,153,.20),transparent 60%),
+  var(--bg);background-attachment:fixed}
+/* holiday/season themes keep their own backdrop */
+html[data-site-theme]:not([data-site-theme="normal"]) body{background:linear-gradient(180deg,var(--panel2),var(--bg) 320px)}
+
+/* ---- header: glassy, gradient edge, lively nav ---- */
+header{background:rgba(11,18,32,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:2px solid transparent;border-image:var(--fun-grad) 1}
+html[data-theme="light"] header{background:rgba(255,255,255,.85)}
+header .brand span{background:var(--fun-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+header nav button{transition:transform .15s,border-color .15s,background .15s}
+header nav button:hover{transform:translateY(-1px);border-color:var(--fun-violet)}
+#nav-lessons{border-color:rgba(56,189,248,.55)}
+#nav-projects{border-color:rgba(250,204,21,.55)}
+#nav-files{border-color:rgba(52,211,153,.55)}
+#nav-playground{border-color:rgba(236,72,153,.55)}
+#nav-cheats{border-color:rgba(139,92,246,.55)}
+#menu-btn{background:var(--fun-grad);color:#fff;border:none;font-weight:800}
+.xpbox strong{background:var(--fun-grad-warm);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar{background:rgba(127,150,200,.25);height:10px}
+.bar>div{background:linear-gradient(90deg,var(--fun-sky),var(--fun-green),var(--fun-gold));
+  background-size:200% 100%;animation:fun-bar-slide 3s linear infinite}
+@keyframes fun-bar-slide{to{background-position:200% 0}}
+
+/* ---- buttons ---- */
+button{transition:transform .15s,border-color .15s,box-shadow .15s}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translateY(0) scale(.98)}
+button.primary{background:var(--fun-grad);border:none;color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.45)}
+button.primary:hover{box-shadow:0 8px 24px rgba(236,72,153,.45)}
+button.good{background:linear-gradient(92deg,#059669,var(--fun-green));border:none}
+#support-btn{background:var(--fun-grad);color:#fff;border:none;font-weight:800;box-shadow:var(--fun-shadow)}
+
+/* ---- organized sections: gradient rule + clear heads ---- */
+.section-head{margin:34px 0 14px;padding-bottom:8px;position:relative}
+.section-head::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:120px;border-radius:999px;background:var(--fun-grad)}
+.section-head h2,.section-head h3{margin:0 0 4px}
+main>h1,main>h2{letter-spacing:-.01em}
+.card,.quick-card,.proj-card,.lesson-panel,.teach{border-radius:18px;box-shadow:var(--fun-shadow);
+  background:linear-gradient(165deg,var(--panel2),var(--panel) 55%)}
+html[data-theme="light"] .card,html[data-theme="light"] .quick-card,
+html[data-theme="light"] .proj-card,html[data-theme="light"] .lesson-panel,
+html[data-theme="light"] .teach{background:linear-gradient(165deg,#fff,#eef4ff 70%)}
+.quick-card,.proj-card{transition:transform .18s,border-color .18s}
+.quick-card:hover,.proj-card:hover{transform:translateY(-3px);border-color:var(--fun-violet)}
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.quick-card:nth-child(1){border-top:4px solid var(--fun-sky)}
+.quick-card:nth-child(2){border-top:4px solid var(--fun-gold)}
+.quick-card:nth-child(3){border-top:4px solid var(--fun-green)}
+.quick-card:nth-child(4){border-top:4px solid var(--fun-pink)}
+.quick-card:nth-child(5){border-top:4px solid var(--fun-violet)}
+.quick-card:nth-child(6){border-top:4px solid var(--fun-teal)}
+
+/* ---- hero (Lessons homepage top) ---- */
+.home-hero{padding:22px;border-radius:22px;border:1px solid var(--border);box-shadow:var(--fun-shadow);
+  background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(139,92,246,.20) 55%,rgba(236,72,153,.18)),var(--panel)}
+html[data-theme="light"] .home-hero{background:linear-gradient(120deg,rgba(56,189,248,.25),rgba(139,92,246,.18) 55%,rgba(236,72,153,.20)),#fff}
+.home-hero h1{background:var(--fun-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home-hero .cp-logo{filter:drop-shadow(0 8px 18px rgba(56,189,248,.45));animation:fun-bob 3.2s ease-in-out infinite}
+@keyframes fun-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* ---- track tabs: one color per track ---- */
+.track-tab{border-top:4px solid var(--border);transition:transform .15s,border-color .15s}
+.track-tab:hover{transform:translateY(-2px)}
+.track-tab[data-track-tab="web"]{border-top-color:var(--fun-sky)}
+.track-tab[data-track-tab="python"]{border-top-color:var(--fun-gold)}
+.track-tab[data-track-tab="game"]{border-top-color:var(--fun-pink)}
+.track-tab[data-track-tab="chess"]{border-top-color:var(--fun-violet)}
+.track-tab[data-track-tab="3d"]{border-top-color:var(--fun-green)}
+.track-tab .tab-bar>div{background:var(--fun-grad)}
+.track-tab[aria-selected="true"]{background:var(--fun-grad);border-color:transparent;color:#fff;
+  box-shadow:0 8px 22px rgba(99,102,241,.45)}
+.track-tab[aria-selected="true"] .tab-progress{color:rgba(255,255,255,.9)}
+
+/* ---- tiers + lesson rows ---- */
+.tier-head-row{border-bottom:none;position:relative;padding-bottom:8px}
+.tier-head-row::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:72px;border-radius:999px;background:var(--fun-grad-warm)}
+.lesson-row{transition:transform .14s,border-color .14s,background .14s}
+.lesson-row:hover{transform:translateX(3px);border-color:var(--fun-sky)}
+.lesson-num{background:var(--fun-grad);color:#fff;box-shadow:0 4px 10px rgba(99,102,241,.4)}
+.xp-badge{background:var(--fun-grad-warm);color:#3a2403;border:none;box-shadow:0 3px 10px rgba(251,146,60,.4)}
+.xp-badge.done-badge{background:linear-gradient(92deg,#059669,var(--fun-green));color:#fff}
+.lesson-search input{border-radius:999px;padding:10px 16px}
+.lesson-search input:focus{border-color:var(--fun-violet);outline:3px solid rgba(139,92,246,.35)}
+
+/* ---- menu drawer + bottom nav ---- */
+#menu-drawer{border-left:3px solid transparent;border-image:var(--fun-grad) 1}
+.menu-item{transition:transform .14s,background .14s}
+.menu-item:hover{transform:translateX(3px)}
+#bottom-nav button[aria-current="true"],#bottom-nav button.active{color:var(--fun-sky)}
+.bn-icon{font-size:18px}
+
+/* ---- members / profile / badges pop ---- */
+.member-card,.profile-card{border-radius:18px;transition:transform .16s,border-color .16s}
+.member-card:hover{transform:translateY(-3px);border-color:var(--fun-teal)}
+.profile-level-chip,.owner-pill{background:var(--fun-grad);color:#fff;border:none}
+.profile-badge{border:1px solid rgba(250,204,21,.5)}
+.profile-stat{border-top:3px solid var(--fun-sky)}
+.profile-stat:nth-child(2){border-top-color:var(--fun-gold)}
+.profile-stat:nth-child(3){border-top-color:var(--fun-green)}
+.profile-stat:nth-child(4){border-top-color:var(--fun-pink)}
+
+/* ---- footer ---- */
+footer{border-top:2px solid transparent;border-image:var(--fun-grad) 1}
+
+/* ---- devices ---- */
+body.layout-phone .home-hero{padding:16px;border-radius:18px}
+body.layout-phone .home-hero .cp-logo{width:52px;height:52px}
+body.layout-phone .quick-grid{grid-template-columns:1fr}
+body.layout-tablet .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.layout-computer main{max-width:1180px}
+
+/* ---- motion respect (Settings reduce-motion already kills all) ---- */
+@media (prefers-reduced-motion:reduce){
+  .home-hero .cp-logo,.bar>div{animation:none}
+  button,.quick-card,.proj-card,.track-tab,.lesson-row,.menu-item{transition:none}
+  button:hover,.quick-card:hover,.proj-card:hover,.track-tab:hover,.lesson-row:hover,.menu-item:hover{transform:none}
+}
+body.reduce-motion .home-hero .cp-logo,body.reduce-motion .bar>div{animation:none!important}
