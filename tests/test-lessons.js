@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.34.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.34.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.35.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.35.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.34.0", "exported VERSION");
+assert(VERSION === "v2.35.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -762,7 +762,7 @@ assert(api.levelUpInfo(2969990, 2970070).glitch, "level 100 glitch flag");
 assert(!api.levelUpInfo(100, 180).leveledUp, "no level up same level");
 for (const needle of ["goal-form","goal-type","goal-purpose","goal-experience","goal-text",
   "goal-section","world2-section","levelup-overlay","levelup-close","prefers-reduced-motion",
-  "Practice again (0 XP)","30,000 XP","NEW LESSONS","What do you want to create?"])
+  "Practice again (0 XP)","30,000 XP","NEW LESSONS","What do you want to make?"])
   assert(html.includes(needle) || extract.includes(needle), "goal/glitch/levelup: " + needle);
 const path1 = api.buildGoalPath({type:"website",purpose:"Fan page",experience:"beginner",
   text:"fan site with leaderboard"}, LESSONS);
@@ -912,7 +912,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     assert(html.includes(n) || extract.includes(n) || css.includes(n), "world2: " + n);
   assert(html.includes('id="world-switcher" hidden'), "switcher hidden before unlock");
   assert(extract.includes('ws.hidden=top<2'), "switcher only shows unlocked worlds");
-  assert(extract.includes('currentWorld()>=2?glitchHomeHtml():goalHomeHtml()'),
+  assert(extract.includes('currentWorld()>=2?glitchHomeHtml()+goalHomeHtml():goalHomeHtml()'),
     "World 2 lessons only in World 2");
 })();
 
@@ -1508,7 +1508,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.34.0"), "footer v2.34.0");
+  assert(shell.includes("v2.35.0"), "footer v2.35.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1549,7 +1549,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api.logoSvg().includes('src="assets/coding-platform-logo.png"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.34.0"), "footer v2.34.0");
+  assert(shell.includes("v2.35.0"), "footer v2.35.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1613,10 +1613,10 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.34.0"), "footer v2.34.0");
+  assert(shell.includes("v2.35.0"), "footer v2.35.0");
 })();
 
-// ---- v2.34.0 admin panel exact route /public/#/adminpanelcodequest ----
+// ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
 (function adminExactRouteTests(){
   assert(api.ADMIN_PANEL_HASH==="#/adminpanelcodequest", "exact admin hash constant");
   assert(api.adminPanelHash()==="#/adminpanelcodequest", "adminPanelHash exact, no #404 suffix");
@@ -1646,5 +1646,71 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.34.0"), "footer v2.34.0");
+  assert(shell.includes("v2.35.0"), "footer v2.35.0");
+})();
+
+
+// ---- v2.35.0 required form picks lessons, new concepts only ----
+(function goalFormRequiredTests(){
+  // form required: nothing / old goal / unanswered known-topics = incomplete
+  assert(!api.goalFormComplete(null), "no form = incomplete");
+  assert(!api.goalFormComplete({type:"website",experience:"beginner",text:"x"}),
+    "old pre-v2.35 goal must fill form again");
+  assert(!api.goalFormComplete({type:"website",experience:"beginner",formVersion:2}),
+    "known-topics question must be answered");
+  assert(api.goalFormComplete({type:"website",experience:"beginner",formVersion:2,knownNone:true}),
+    "known-none completes form");
+  assert(api.goalFormComplete({type:"game",experience:"some",formVersion:2,knownTopics:["game-loop"]}),
+    "known topics completes form");
+  assert(!api.goalFormComplete({type:"nope",experience:"beginner",formVersion:2,knownNone:true}),
+    "bad type incomplete");
+  assert(api.GOAL_KNOWN_TOPICS.length>=25, "known topic choices exist");
+  for(const t of ["web","python","game","chess","3d"])
+    assert(api.GOAL_KNOWN_TOPICS.some(k=>k.track===t), "known topics for "+t);
+  assert(api.validateGoal({knownTopics:["css-layout","bogus","css-layout"]}).goal.knownTopics.join()==="css-layout",
+    "known topics validated + deduped");
+  // known topic removes matching lessons
+  const flex=LESSONS.find(l=>l.title==="Layout with Flexbox");
+  assert(api.lessonKnownTopicIds(flex).includes("css-layout"), "flexbox = css-layout topic");
+  assert(api.isLessonLearned(flex,{},"css-layout".split(),{}), "known topic lesson learned");
+  assert(!api.isLessonLearned(flex,{},{},{}), "unknown lesson is new");
+  assert(api.isLessonLearned(flex,{[flex.id]:true},[],{}), "done lesson learned");
+  assert(api.isLessonLearned(flex,{},{},{[flex.id]:true}), "skipped lesson learned");
+  // concept dedupe: generated variants share one concept
+  assert(api.lessonConcept({track:"web",title:"CSS Grid Basics 2"})===
+         api.lessonConcept({track:"web",title:"CSS Grid Basics 3"}), "variant concept dedupe");
+  const deduped=api.filterNewLessons([
+    {id:"a",track:"web",title:"Timers and Clocks"},
+    {id:"b",track:"web",title:"Timers and Clocks 2"},
+    {id:"c",track:"web",title:"Layout with Flexbox"}],{},["css-layout"],{});
+  assert(deduped.length===1&&deduped[0].id==="a", "filterNewLessons dedupes + drops known");
+  // path: completed / known / skipped never appear, no concept repeats
+  const goal={type:"website",experience:"beginner",formVersion:2,
+    knownTopics:["html-basics","css-layout"],text:"fan site"};
+  const done={[LESSONS[1].id]:true}; // Links, Lists & Buttons done
+  const skipped={[LESSONS[2].id]:true}; // CSS Color skipped as known
+  const path=api.buildGoalPath(goal,LESSONS,done,skipped);
+  const ids=path.steps.filter(x=>x.lessonId).map(x=>x.lessonId);
+  assert(!ids.includes(LESSONS[0].id), "known html-basics not in path");
+  assert(!ids.includes(flex.id), "known css-layout not in path");
+  assert(!ids.includes(LESSONS[1].id), "completed never repeats in path");
+  assert(!ids.includes(LESSONS[2].id), "skipped never repeats in path");
+  const concepts=path.steps.filter(x=>x.lessonId).map(x=>x.concept);
+  assert(new Set(concepts).size===concepts.length, "no concept repeats in path");
+  assert(path.newLessons===ids.length&&ids.length>=8, "path has new lessons");
+  // finishing the next lesson removes it from the rebuilt path
+  const nextId=api.goalPathProgress(path,done).next.lessonId;
+  const path2=api.buildGoalPath(goal,LESSONS,Object.assign({},done,{[nextId]:true}),skipped);
+  assert(!path2.steps.some(x=>x.lessonId===nextId), "finished path lesson drops out");
+  // beginner who knows nothing still gets a full path
+  const fresh=api.buildGoalPath({type:"python",experience:"beginner",formVersion:2,knownNone:true},LESSONS,{},{});
+  assert(fresh.steps[0].track==="python"&&fresh.newLessons>=10, "known-none python path");
+  // UI wiring: gate, known checkboxes, skip, update, learned toggle
+  for(const n of ["First, fill this form to pick your lessons","goal-known","goal-known-none",
+                   "Topics you already know","data-goal-skip","I already know this - skip",
+                   "Update my form","show-learned","Show learned lessons",
+                   "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
+    assert(extract.includes(n), "required-form UI: "+n);
+  assert(css.includes(".known-topics"), "known topics css");
+  assert(shell.includes("v2.35.0"), "footer v2.35.0");
 })();
