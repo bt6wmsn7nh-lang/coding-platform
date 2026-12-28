@@ -1,0 +1,97 @@
+/* Coding Platform css/organized.css - v2.37.0 whole-site organization.
+   Loaded last: one tidy spacing/section/card/form system for every page.
+   Fun colors/effects stay; no colors sit next to buttons; the individual
+   lesson workspace (#lesson-work) keeps its own layout. */
+:root{--org-max:1120px;--org-gap:16px;--org-gap-lg:24px;--org-pad:18px;--org-radius:16px}
+html{scroll-behavior:smooth}
+body{text-rendering:optimizeLegibility}
+main{max-width:var(--org-max);padding:24px 18px 48px}
+main>h1{font-size:clamp(28px,4vw,38px);line-height:1.12;margin:2px 0 8px;letter-spacing:-.01em}
+main>h1+ .muted,main>h1+p.muted{margin-top:0;max-width:760px}
+main>h2.section-head{margin:34px 0 14px;font-size:22px;line-height:1.2}
+main>section.card,main>.card{margin-top:var(--org-gap)}
+main>section.card:first-of-type{margin-top:18px}
+.card{border-radius:var(--org-radius);padding:var(--org-pad)}
+.card>h2:first-child,.card>h3:first-child{margin-top:0}
+.card>h2{font-size:21px;line-height:1.25;margin-bottom:10px}
+.card p{margin:8px 0}
+.row{align-items:center}
+.row>button{min-height:42px}
+button{min-height:40px}
+input[type="text"],input[type="search"],input[type="email"],input[type="password"],
+input[type="date"],input[type="number"],select,textarea{border-radius:11px}
+.publish-form{gap:12px;max-width:760px}
+.publish-form label{display:grid;gap:6px}
+.publish-form input,.publish-form select,.publish-form textarea{min-height:44px;padding:10px 12px}
+.publish-form textarea{min-height:96px}
+.grid,.quick-grid,.proj-grid,.member-grid{align-items:stretch}
+.quick-card,.proj-card,.member-card{height:100%}
+.proj-card{display:flex;flex-direction:column;gap:8px}
+.proj-card h3{margin:0;line-height:1.25}
+.proj-card p{margin:0}
+.proj-card .row{margin-top:auto;padding-top:8px}
+.proj-meta{line-height:1.45}
+.badge{display:inline-flex;align-items:center;min-height:24px}
+.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.settings-card{min-height:100%}
+.profile-section{margin-top:26px}
+.member-actions .row{margin:0}
+.split{gap:var(--org-gap)}
+.tabs{gap:8px}
+.lesson-search{align-items:end}
+.snippet{max-height:340px}
+/* header: brand | main nav | progress | menu, in that order */
+header{gap:12px;padding:10px 18px}
+header .brand{margin-right:2px;white-space:nowrap}
+header nav.main-nav{gap:6px;padding:5px;border:1px solid var(--border);
+  border-radius:999px;background:rgba(127,150,200,.08)}
+header nav.main-nav button{border-color:transparent;background:transparent;min-height:40px}
+header nav.main-nav button:hover{border-color:var(--border)}
+header nav.main-nav button.nav-active{font-weight:800;text-decoration:underline;
+  text-underline-offset:4px}
+.xpbox{padding:6px 10px;border:1px solid var(--border);border-radius:13px;
+  background:rgba(127,150,200,.07)}
+#world-switcher{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#world-switcher select{min-height:40px}
+/* hamburger menu: labelled groups, current page marked */
+#menu-drawer{gap:2px}
+.menu-group{margin:14px 10px 5px;color:var(--muted);font-size:12px;font-weight:800;
+  letter-spacing:.11em;text-transform:uppercase}
+.menu-group:first-of-type{margin-top:6px}
+#menu-drawer .menu-item{border-radius:11px}
+#menu-drawer .menu-item.menu-active{background:var(--panel2);font-weight:800;
+  box-shadow:inset 3px 0 0 var(--accent)}
+#menu-drawer .menu-sep{display:none}
+.menu-device{margin:0 10px 4px;color:var(--muted);font-size:13px}
+/* footer: brand, links and notes in tidy columns */
+footer{text-align:left;padding:26px 18px 34px}
+.footer-inner{max-width:var(--org-max);margin:0 auto;display:grid;
+  grid-template-columns:minmax(220px,1.2fr) minmax(180px,.7fr) minmax(260px,1.4fr);
+  gap:22px;align-items:start}
+.footer-brand{font-weight:800;color:var(--text);font-size:16px}
+.footer-brand .muted{font-weight:400;display:block;margin-top:5px}
+.footer-links{display:grid;gap:7px;justify-items:start}
+.footer-links strong{color:var(--text)}
+.footer-notes{display:grid;gap:8px}
+.footer-notes p{margin:0}
+/* support panel sections read top-to-bottom without crowding */
+#support-panel{gap:12px}
+.support-head{align-items:flex-start}
+#support-review{border-top:1px solid var(--border);padding-top:12px}
+/* device layouts */
+body.layout-tablet main{padding:20px 16px 44px}
+body.layout-tablet .settings-grid{grid-template-columns:1fr}
+body.layout-tablet .footer-inner{grid-template-columns:1fr 1fr}
+body.layout-phone main{padding:16px 12px 40px}
+body.layout-phone main>h1{font-size:28px}
+body.layout-phone .card{padding:15px;border-radius:15px}
+body.layout-phone .settings-grid{grid-template-columns:1fr}
+body.layout-phone .footer-inner{grid-template-columns:1fr;gap:16px}
+body.layout-phone footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.layout-phone .row>button{flex:1 1 auto}
+body.layout-phone #bottom-nav button.nav-active{font-weight:800}
+@media (max-width:900px){.settings-grid{grid-template-columns:1fr}
+  .footer-inner{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){main{padding:16px 12px 40px}.footer-inner{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body.reduce-motion{scroll-behavior:auto}
