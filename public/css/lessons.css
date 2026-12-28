@@ -1,0 +1,40 @@
+/* Coding Platform css/lessons.css - organized Lessons (v2.23.0):
+   track tabs, one selected track, tier groups, XP badge that never wraps */
+.track-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.track-tabs::-webkit-scrollbar{display:none}
+.track-tab{flex:1 0 148px;text-align:left;border-radius:14px;padding:10px 12px;display:grid;gap:3px;min-height:64px}
+.track-tab .tab-name{font-weight:800;white-space:nowrap}
+.track-tab .tab-progress{font-size:13px;color:var(--muted);white-space:nowrap}
+.track-tab .tab-bar{height:6px;background:var(--panel2);border-radius:999px;overflow:hidden}
+.track-tab .tab-bar>div{height:100%;background:var(--accent);border-radius:999px}
+.track-tab[aria-selected="true"]{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.track-tab[aria-selected="true"] .tab-progress{color:#dbeafe}
+.track-tab[aria-selected="true"] .tab-bar{background:rgba(255,255,255,.3)}
+.track-tab[aria-selected="true"] .tab-bar>div{background:#fff}
+.lesson-panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.lesson-panel-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between}
+.lesson-panel-head h3{margin:0;font-size:22px}
+.lesson-panel-head .muted{margin:4px 0 0}
+.lesson-panel .bar{margin-top:12px}
+.tier-group{margin-top:20px}
+.tier-head-row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;border-bottom:1px solid var(--border);padding-bottom:6px}
+.tier-head-row h4{margin:0;font-size:16px;letter-spacing:.04em;text-transform:uppercase}
+.tier-head-row .muted{font-size:13px}
+.lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:10px 0 0}
+.lesson-grid li{margin:0}
+.lesson-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border-radius:12px;padding:10px 12px;min-height:52px}
+.lesson-num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:800;font-size:13px}
+.lesson-title{flex:1;min-width:0}
+.xp-badge{flex:none;white-space:nowrap;font-weight:800;font-size:13px;background:rgba(250,204,21,.14);color:#facc15;border:1px solid rgba(250,204,21,.4);padding:3px 9px;border-radius:999px}
+html[data-theme="light"] .xp-badge{background:#fef3c7;color:#92400e;border-color:#f5d98a}
+.xp-badge.done-badge{background:rgba(52,211,153,.14);color:var(--good);border-color:rgba(52,211,153,.45)}
+.lesson-list button{align-items:center}
+.lesson-list .xp-badge{margin-left:auto}
+.lesson-search .clear-search{flex:none}
+.search-count{margin:4px 0 12px}
+body.layout-computer .lesson-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.layout-tablet .lesson-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.layout-phone .lesson-grid{grid-template-columns:1fr}
+body.layout-phone .track-tab{flex-basis:132px;min-height:60px}
+body.layout-phone .lesson-panel{padding:12px;border-radius:12px}
+@media (max-width:640px){.lesson-grid{grid-template-columns:1fr}}
