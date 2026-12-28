@@ -1,0 +1,15 @@
+# Render Blueprint - https://render.com/docs/blueprint-spec
+# In Render: New > Blueprint > pick this repo. Or New > Web Service with
+# Build Command empty and Start Command: node index.js
+services:
+  - type: web
+    name: coding-platform
+    runtime: node
+    plan: free
+    buildCommand: echo "No build step - zero-dependency Node server"
+    startCommand: node index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # PORT is set by Render automatically; index.js reads it.
