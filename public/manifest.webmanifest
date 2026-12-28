@@ -1,0 +1,17 @@
+{
+  "name": "Coding Platform",
+  "short_name": "Coding",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "start_url": ".",
+  "scope": ".",
+  "icons": [
+    {
+      "src": "assets/coding-platform-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
