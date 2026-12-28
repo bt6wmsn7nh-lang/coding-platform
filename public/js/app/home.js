@@ -34,7 +34,7 @@
             +(i+1)+'. &#9733; '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span></button></li>';
           return '<li><button type="button" class="goal-step" data-goal-lesson="'+step.lessonId+'"><span>'
             +(i+1)+'. '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span><span>'
-            +(state.done[step.lessonId]?'<span class="done">&#10003; done</span>':'200 XP')+'</span></button></li>';
+            +(state.done[step.lessonId]?'<span class="done">&#10003; done</span>':'1,000 XP')+'</span></button></li>';
         }).join("")+'</ul>';
     }
     return h+'</section>';
@@ -68,7 +68,7 @@
         return '<section class="card"><h3>'+esc(t.name)+' World 2</h3><p class="muted">'+d+' / 40 done</p>'
           +'<ul class="lesson-list">'+lessons.map(function(l,i){
             return '<li><button type="button" data-glitch-lesson="'+l.id+'"><span>'+(i+1)+'. '+esc(l.title)
-              +'</span><span>'+(state.done[l.id]?'<span class="done">&#10003; done</span>':'200 XP')+'</span></button></li>';
+              +'</span><span>'+(state.done[l.id]?'<span class="done">&#10003; done</span>':'1,000 XP')+'</span></button></li>';
           }).join("")+'</ul></section>';
       }).join("")+'</div></section>';
     return h;
@@ -116,10 +116,10 @@
     const totalXp=LESSONS.reduce(function(a,l){return a+l.xp;},0);
     const next=(currentWorld()===2?GLITCH_LESSONS:LESSONS).find(function(l){return!state.done[l.id];});
     let h='<div class="home-hero">'+logoSvg()+'<div><h1>'+(currentWorld()===2?'World 2':'Learn to code')+'</h1><p class="muted" style="margin:4px 0 0">'+(currentWorld()===2?GLITCH_LESSONS.length:LESSONS.length)+' lessons in '+TRACKS.length+' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone. Log in to save progress on the server and keep it on any device.</p></div></div>'
-      +'<p class="card"><strong>Level 100 goal:</strong> each lesson is <strong>200 XP</strong> and each level is <strong>30,000 XP</strong> ('
+      +'<p class="card"><strong>Level 100 goal:</strong> each lesson is <strong>1,000 XP</strong> and each level is <strong>30,000 XP</strong> ('
       +xpIntoLevel(state.xp).toLocaleString()+' / 30,000 XP into Level '+levelForXp(state.xp)+'). '
       +'All 400 lessons = '+totalXp.toLocaleString()+' XP; Level 100 needs 2,970,000 XP. '
-      +'Replay finished lessons for practice XP (+200 each) - it is a long grind, honestly.</p>';
+      +'Replay finished lessons for practice XP (+1,000 each) - it is a long grind, honestly.</p>';
     if(next)h+='<p><button class="primary" id="continue-btn" type="button">Continue: '+esc(next.title)+' ('+next.xp+' XP)</button></p>';
     else h+='<p class="done">All '+LESSONS.length+' lessons finished. Nice work - try the Playground.</p>';
     h+=currentWorld()===2?glitchHomeHtml():goalHomeHtml();

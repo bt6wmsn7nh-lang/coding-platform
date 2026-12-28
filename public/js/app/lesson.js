@@ -38,7 +38,7 @@
       +lesson.quiz.options.map(function(o,i){return '<button type="button" class="quiz-opt" data-quiz="'+i+'">'+esc(o)+'</button>';}).join("")
       +'</div><p id="quiz-feedback" aria-live="polite"></p></section>'
       +'<div class="row" style="margin-top:16px"><button class="good" id="finish-btn" type="button">'
-      +(state.done[lesson.id]?"Practice again (+200 XP)":"Finish lesson")+'</button>'
+      +(state.done[lesson.id]?"Practice again (+1,000 XP)":"Finish lesson")+'</button>'
       +(state.done[lesson.id]?'<button id="next-lesson-btn" type="button">Next lesson</button>':"")
       +'<span id="finish-feedback" aria-live="polite"></span></div>';
     const ta=document.getElementById("code-editor");
@@ -130,7 +130,7 @@
         return;
       }
       const wasDone=!!state.done[lesson.id];
-      const earned=wasDone?200:xpForLesson(lesson,(state.help||{})[lesson.id],false);
+      const earned=wasDone?1000:xpForLesson(lesson,(state.help||{})[lesson.id],false);
       const oldXp=state.xp;
       state.done[lesson.id]=true;
       if(lesson.glitch)state.glitchXp=(state.glitchXp||0)+earned;
