@@ -8,10 +8,11 @@ const GLITCH_TOPICS={
 function glitchSlug(t){return String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 function glitchCamel(t){const p=String(t).replace(/[^A-Za-z0-9 ]/g," ").split(/\s+/).filter(Boolean);
   return p.length?p[0].toLowerCase()+p.slice(1,4).map(function(x){return x[0].toUpperCase()+x.slice(1);}).join(""):"glitchValue";}
-function makeGlitchLesson(track,title,i){
-  const slug=glitchSlug(title),cam=glitchCamel(title),n=3+(i%7);
+function makeGlitchLesson(track,title,i,world){
+  world=Math.max(1,Math.floor(world)||2);
+  const slug=glitchSlug(title)+"-w"+world+"-"+(i+1),cam=glitchCamel(title)+world+"x"+(i+1),n=3+(i%7);
   let starter,solution,checks,teach;
-  teach="GLITCH LESSON (advanced generated variant): build "+title+". Combine what you learned before Level 100, "
+  teach=(world===2?"GLITCH LESSON":"WORLD "+world+" LESSON")+" (generated variant): build "+title+". Combine what you learned so far, "
     +"then change one value and run it again. Goal: a working "+title+" you could put in your own project.";
   if(track==="web"){
     starter="<h1>"+title+"</h1>\n<p>Build it here.</p>";
@@ -20,9 +21,9 @@ function makeGlitchLesson(track,title,i){
       +"<scr"+"ipt>let "+cam+"Count=0;document.getElementById(\""+slug+"-btn\").addEventListener(\"click\",function(){"
       +cam+"Count++;document.getElementById(\""+slug+"-out\").textContent=\""+title+" runs: \"+"
       +cam+"Count;});</scr"+"ipt>";
-    checks=[{label:"Glitch section class",kind:"code",pattern:slug},
+    checks=[{label:"Section class",kind:"code",pattern:slug},
       {label:"Click handler wired",kind:"code",pattern:"addEventListener"},
-      {label:"Rounded glitch card",kind:"code",pattern:"border-radius"}];
+      {label:"Rounded card",kind:"code",pattern:"border-radius"}];
   }else if(track==="python"){
     starter="# "+title+"\nprint(\"start\")";
     solution="def "+cam+"(values):\n    total = 0\n    for value in values:\n        total = total + value\n    return total\n\n"
@@ -42,28 +43,33 @@ function makeGlitchLesson(track,title,i){
       +"text(\""+title+"\",40,70,\"#e2e8f0\",18);"
       +"text(\"Score \"+ "+cam+"Score,40,100,\"#facc15\",16);"
       +"print(\""+title+" score\", "+cam+"Score);";
-    checks=[{label:"Glitch function",kind:"code",pattern:"function "+cam+"Step"},
+    checks=[{label:"World function",kind:"code",pattern:"function "+cam+"Step"},
       {label:"Loop runs it",kind:"code",pattern:"for\\s*\\("},
       {label:"Draws on canvas",kind:"code",pattern:"rect\\("},
       {label:"Prints score",kind:"code",pattern:"print\\("}];
   }
-  return {id:"glitch-"+track+"-"+(i+1),track:track,title:"Glitch "+track+": "+title,xp:1000,glitch:true,
+  return {id:(world===2&&i<40?"glitch-"+track+"-"+(i+1):"w"+world+"-"+track+"-"+(i+1)),track:track,title:(world===2?"Glitch "+track+": ":"")+title,xp:1000*world,glitch:world===2,world:world,generated:true,
     teach:teach,starter:starter,solution:solution,
     hint:"Build "+title+" in small pieces: structure first, then the function/handler, then Run and check.",
-    quiz:{q:"What is the best way to learn this Glitch lesson?",
+    quiz:{q:"What is the best way to learn this lesson?",
       options:["Copy and never run it","Change one value, run, and see what changes","Skip the checks","Delete the code"],
       answer:1,explain:"Changing one thing and running it shows you what that part does."},
     checks:checks};
 }
 const GLITCH_LESSONS=[];
 Object.keys(GLITCH_TOPICS).forEach(function(track){
-  GLITCH_TOPICS[track].forEach(function(title,i){GLITCH_LESSONS.push(makeGlitchLesson(track,title,i));});
+  GLITCH_TOPICS[track].forEach(function(title,i){GLITCH_LESSONS.push(makeGlitchLesson(track,title,i,2));});
 });
 function glitchUnlocked(xp){return levelForXp(xp)>=100;}
 function worldUnlocked(xp){return glitchUnlocked(xp);}
-function normalizeWorld(world,xp){return worldUnlocked(xp)&&Number(world)===2?2:1;}
-function worldName(world){return Number(world)===2?"World 2":"World 1";}
+function normalizeWorld(world,xp){
+  const max=(typeof highestUnlockedWorld==="function")?highestUnlockedWorld(xp):1;
+  const w=Math.floor(Number(world))||1;
+  return Math.min(Math.max(1,w),max);
+}
+function worldName(world){return "World "+Math.max(1,Math.floor(Number(world))||1);}
 function findAnyLesson(id){
+  if(typeof findWorldLesson==="function")return findWorldLesson(id);
   return LESSONS.find(function(l){return l.id===id;})
     ||GLITCH_LESSONS.find(function(l){return l.id===id;})||null;
 }

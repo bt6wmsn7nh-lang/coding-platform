@@ -22,7 +22,7 @@ function parseRouteHash(hash){
   if(pid!==null)return {name:"project",id:pid};
   const uname=parseProfileHash(hash);
   if(uname!==null)return {name:"user",username:uname};
-  const wm=/^#\/world\/([12])\/?$/.exec(String(hash||""));
+  const wm=/^#\/world\/(\d+)\/?$/.exec(String(hash||""));
   if(wm)return {name:"world",world:Number(wm[1])};
   if(/^#\/account\/recovery\/?$/.test(String(hash||"")))return {name:"account-recovery"};
   const cm=/^#\/collab\/(.+)$/.exec(String(hash||""));
