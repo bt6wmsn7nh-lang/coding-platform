@@ -18,3 +18,13 @@ html[data-site-theme]:not([data-site-theme="normal"]) body{background:linear-gra
 .theme-pick[aria-pressed="true"]{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
 .theme-pick .theme-current{font-size:12px;font-weight:800;color:var(--good)}
 body.layout-phone .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* ---- owner site settings: banner + maintenance ---- */
+#site-banner{background:var(--accent2,#2563eb);color:#fff;text-align:center;
+  padding:10px 16px;font-weight:700;line-height:1.4}
+#site-banner[hidden]{display:none}
+#site-maintenance{position:fixed;inset:0;z-index:2000;background:var(--bg,#0b1220);
+  display:flex;align-items:center;justify-content:center;padding:20px}
+#site-maintenance[hidden]{display:none}
+.maintenance-card{max-width:440px;text-align:center;border:1px solid var(--border);
+  border-radius:18px;padding:28px 24px;background:var(--panel,#111a2e)}
