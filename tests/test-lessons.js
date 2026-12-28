@@ -1,0 +1,945 @@
+"use strict";
+const fs = require("fs");
+const vm = require("vm");
+const path = require("path");
+const dir = path.join(__dirname, "..");
+const pub = path.join(dir, "public");
+const shell = fs.readFileSync(path.join(pub, "index.html"), "utf8");
+
+// Multi-file tree: load css + js files in the order index.html references them
+const scriptSrcs = [...shell.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+if (!scriptSrcs.length) throw new Error("no script srcs in index.html");
+const extract = scriptSrcs.map(s => fs.readFileSync(path.join(pub, s), "utf8")).join("\n");
+const cssSrcs = [...shell.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m => m[1]);
+const css = cssSrcs.map(s => fs.readFileSync(path.join(pub, s), "utf8")).join("\n");
+const html = shell + "\n" + css + "\n" + extract;
+fs.writeFileSync(path.join(__dirname, "check-extract.js"), extract);
+console.log("extract bytes:", extract.length);
+
+let failures = 0;
+function assert(cond, msg) {
+  if (cond) { if (process.env.VERBOSE) console.log("PASS:", msg); }
+  else { failures++; console.log("FAIL:", msg); }
+}
+
+// HTML-level checks
+assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
+assert(html.includes('id="version-label">v2.21.0<'), "footer version v2.21.0 visible");
+assert(extract.includes('const VERSION = "v2.21.0"'), "JS VERSION constant v2.21.0 identical");
+assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
+assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
+assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
+
+const api = require(path.join(__dirname, "check-extract.js"));
+const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
+assert(VERSION === "v2.21.0", "exported VERSION");
+assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
+for (const t of ["web", "python", "game", "chess", "3d"]) {
+  assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
+}
+// Exact titles/XP for first 24 (from original artifact)
+const expected = [
+  ["Your First Webpage",200],["Links, Lists & Buttons",200],["CSS Color & Style",200],["Layout with Flexbox",200],
+  ["JavaScript Variables",200],["Clicks & Events",200],["Decisions & Loops",200],["Project: Player Profile Page",200],
+  ["Hello Python",200],["Variables & Numbers",200],["Strings & f-strings",200],["Decisions: if / elif / else",200],
+  ["Loops: for & while",200],["Lists: Your Inventory",200],["Functions: Reusable Powers",200],["Dictionaries & Project: Leaderboard",200],
+  ["Drawing Your First Scene",200],["Characters from Variables",200],["The Game Loop",200],["Keyboard Controls",200],
+  ["Walls & Pickups",200],["Score, Timer & Game Over",200],["Gravity & Jumping",200],["Project: Coin Rush",200]
+];
+expected.forEach(([title, xp], i) => {
+  assert(LESSONS[i].title === title && LESSONS[i].xp === xp,
+    `lesson ${i+1} title/XP: ${LESSONS[i].title} / ${LESSONS[i].xp}`);
+});
+assert(levelForXp(0) === 1 && levelForXp(29999) === 1 && levelForXp(30000) === 2 && levelForXp(2970000) === 100,
+  "level = floor(XP/30000)+1, 30,000 XP per level");
+
+// Every lesson: quiz 4 options, 2-5 checks, solution passes all checks
+for (const lesson of LESSONS) {
+  assert(lesson.quiz.options.length === 4, lesson.id + " quiz has 4 options");
+  assert(lesson.checks.length >= 2, lesson.id + " has >=2 checks (" + lesson.checks.length + ")");
+  let output = lesson.solution;
+  if (lesson.track === "python") {
+    const res = runPython(lesson.solution);
+    assert(!res.error, lesson.id + " python solution runs" + (res.error ? " error: " + res.error : ""));
+    output = res.output;
+    
+  }
+  const results = checkLesson(lesson, lesson.solution, output);
+  const failed = results.filter(r => !r.ok);
+  assert(failed.length === 0, lesson.id + " solution passes all checks" +
+    (failed.length ? " FAILED: " + failed.map(f => f.label).join("; ") : ""));
+  assert(lesson.starter.length > 20 && lesson.solution.length > 20 && lesson.hint.length > 0 && lesson.teach.length > 50,
+    lesson.id + " has real starter+solution code/hint/teach");
+}
+// CSS curved corners taught
+assert(/border-radius/.test(LESSONS[2].teach) && /curv/i.test(LESSONS[2].teach),
+  "web CSS lesson teaches border-radius/curved corners");
+
+// Python interpreter extra probes
+const probes = [
+  ["print(2 ** 10)", "1024"],
+  ["x = [3,1,2]\nx.sort()\nprint(x)", "[1, 2, 3]"],
+  ["d = {'a': 5}\nprint(d.get('b', 9))", "9"],
+  ["def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\nprint(fib(10))", "55"],
+  ["s = 0\nfor i in range(10):\n    if i % 2 == 0:\n        s += i\nprint(s)", "20"],
+  ["print(f'{3.14159:.2f}')", "3.14"],
+];
+for (const [code, want] of probes) {
+  const r = runPython(code);
+  assert(!r.error && r.output === want, "python probe " + JSON.stringify(code.slice(0,30)) + " -> " + JSON.stringify(r.output) + (r.error ? " err " + r.error : ""));
+}
+const errRes = runPython("print(nope)");
+assert(!!errRes.error, "python friendly error for undefined name: " + errRes.error);
+
+// Chess final: contains bot + move logic, and actually plays
+const chessFinal = LESSONS.find(l => l.id === "chess-8");
+assert(/botMove/.test(chessFinal.solution) && /legalMoves/.test(chessFinal.solution) &&
+       /BOT/.test(chessFinal.solution) && /Checkmate/.test(chessFinal.solution) &&
+       /Reset game/.test(chessFinal.solution),
+  "chess final contains BOT + legal moves + checkmate + reset");
+assert(/no castling/i.test(chessFinal.teach) && /en passant/i.test(chessFinal.teach) &&
+       /promote to queen/i.test(chessFinal.teach),
+  "chess simplifications stated in lesson text");
+
+function stubHelpers() {
+  const state = { board: null, highlights: null, click: null, frame: null, prints: [] };
+  const helpers = {
+    canvas: {}, ctx: {}, W: 480, H: 320, keys: {}, mouse: { x: 0, y: 0, down: false },
+    PIECES: {K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"},
+    print: (...a) => state.prints.push(a.join(" ")),
+    log: (...a) => state.prints.push(a.join(" ")),
+    clear: () => {}, rect: () => {}, circle: () => {}, text: () => {},
+    rand: (a, b) => a,
+    loop: fn => { state.frame = fn; },
+    onFrame: fn => { state.frame = fn; },
+    onClick: fn => { state.click = fn; },
+    squareFromClick: (x, y) => { const c = Math.floor(x/40), r = Math.floor(y/40);
+      return (r>=0&&r<8&&c>=0&&c<8) ? {r,c} : null; },
+    camera3d: () => {}, clear3d: () => {}, ground3d: () => {}, box3d: () => {},
+    ball3d: () => {}, coin3d: () => {}, bot3d: () => {}, hud3d: () => {}, render3d: () => {},
+    renderBoard: (board, highlights, selected) => {
+      state.board = board.map(row => row.slice());
+      state.highlights = highlights || [];
+      state.selected = selected;
+    }
+  };
+  return { helpers, state };
+}
+function runWithHelpers(code, helpers) {
+  const names = Object.keys(helpers);
+  new Function(names.join(","), code).apply(null, names.map(n => helpers[n]));
+}
+
+async function chessPlayTest() {
+  const { helpers, state } = stubHelpers();
+  runWithHelpers(chessFinal.solution, helpers);
+  assert(state.board && state.board[6][4] === "P", "chess starts with white pawn on e2");
+  // click e2 pawn (c=4,r=6)
+  helpers.mouse.x = 4*40+20; helpers.mouse.y = 6*40+20; state.click();
+  assert(state.highlights.length === 2, "e2 pawn highlights 2 legal moves (got " + state.highlights.length + ")");
+  // click e4 (c=4,r=4)
+  helpers.mouse.x = 4*40+20; helpers.mouse.y = 4*40+20; state.click();
+  assert(state.board[4][4] === "P" && state.board[6][4] === "", "pawn moved e2->e4");
+  // wait for BOT reply (450ms timer)
+  await new Promise(r => setTimeout(r, 700));
+  const blackMoved = state.board.some((row, r) => row.some((p, c) =>
+    p && p === p.toLowerCase() && !(r <= 1)));
+  const blackCount = state.board.flat().filter(p => p && p === p.toLowerCase()).length;
+  assert(blackMoved && blackCount === 16, "BOT replied with a legal black move");
+  // illegal move attempt: click e4 pawn then try e6 (two squares, illegal now)
+  helpers.mouse.x = 4*40+20; helpers.mouse.y = 4*40+20; state.click();
+  const hl = state.highlights.map(m => m.r + "," + m.c);
+  assert(!hl.includes("2,4"), "pawn cannot double-step from e4");
+  // reset button click (332..452, 240..276)
+  helpers.mouse.x = 380; helpers.mouse.y = 255; state.click();
+  assert(state.board[6][4] === "P" && state.board[4][4] === "", "reset restores start position");
+}
+
+// Game solutions run under stub helpers (loop frame callable)
+for (const lesson of LESSONS.filter(l => l.track === "game" || l.track === "chess" || l.track === "3d")) {
+  const { helpers, state } = stubHelpers();
+  let ok = true, err = "";
+  try {
+    runWithHelpers(lesson.solution, helpers);
+    if (state.frame) { for (let i = 0; i < 5; i++) state.frame(); }
+  } catch (e) { ok = false; err = e.message; }
+  assert(ok, lesson.id + " solution executes under helpers" + (err ? " err: " + err : ""));
+}
+
+// DOM-stub smoke test: load script with fake document, showHome runs
+(function domSmoke() {
+  function fakeEl() {
+    return {
+      innerHTML: "", textContent: "", value: "", hidden: false, style: {},
+      addEventListener: () => {}, setAttribute: () => {},
+      querySelectorAll: () => [], querySelector: () => fakeEl(),
+      getContext: () => new Proxy({}, { get: () => () => {} }),
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 320 })
+    };
+  }
+  const els = {};
+  const sandbox = {
+    console, setTimeout, clearTimeout, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+    localStorage: { getItem: () => null, setItem: () => {} },
+    navigator: {},
+  };
+  sandbox.window = sandbox;
+  sandbox.document = {
+    getElementById: id => (els[id] = els[id] || fakeEl()),
+    activeElement: null
+  };
+  sandbox.window.addEventListener = () => {};
+  sandbox.window.scrollTo = () => {};
+  let ok = true, err = "";
+  try { vm.runInNewContext(extract, sandbox, { filename: "extract.js" }); }
+  catch (e) { ok = false; err = e.message; }
+  assert(ok, "DOM-stub smoke: script loads + home renders" + (err ? " err: " + err : ""));
+  assert(sandbox.window.CodingPlatform && sandbox.window.CodingPlatform.LESSONS.length === 400,
+    "window.CodingPlatform exposed");
+  assert((els["app"].innerHTML || "").includes("Learn to code"), "home view rendered into #app");
+  assert((els["app"].innerHTML || "").includes("400 lessons in 5 tracks"), "home shows 400 lessons / 5 tracks");
+  assert((els["app"].innerHTML || "").includes("3D Games"), "home shows 3D Games track");
+})();
+
+
+// 3D track titles + final project content
+const titles3d = LESSONS.filter(l => l.track === "3d").slice(0,8).map(l => l.title);
+assert(JSON.stringify(titles3d) === JSON.stringify([
+  "Your First 3D Scene & Camera","Boxes, Balls & Building a World","Materials, Color & Lighting",
+  "Move in 3D: WASD Controls","Jumping & Gravity in 3D","Coins, Score & Collecting",
+  "Enemies & Chasing BOTs","Project: 3D Coin World"]), "3D lesson titles: " + titles3d.join(" | "));
+const final3d = LESSONS.find(l => l.id === "3d-8");
+assert(/resetGame/.test(final3d.solution) && /bot3d/.test(final3d.solution) &&
+       /coin3d/.test(final3d.solution) && /YOU WIN/.test(final3d.solution) &&
+       /GAME OVER/.test(final3d.solution) && /keys\.w/.test(final3d.solution),
+  "3D final: WASD + coins + BOTs + win/lose + reset");
+// Simulate final: hold W + jump, run frames, no crash; player collects/moves
+(function sim3d() {
+  const { helpers, state } = stubHelpers();
+  helpers.keys.w = true; helpers.keys[" "] = true;
+  let ok = true, err = "";
+  try {
+    runWithHelpers(final3d.solution, helpers);
+    for (let i = 0; i < 120; i++) state.frame();
+  } catch (e) { ok = false; err = e.message; }
+  assert(ok, "3D final simulates 120 frames W+jump" + (err ? " err: " + err : ""));
+})();
+// HTML safety: multi-file tree, shell loads js modules, no inline script
+assert(scriptSrcs.length >= 20, "multi-file: 20+ js modules (" + scriptSrcs.length + ")");
+assert(!(shell.match(/<script>/g) || []).length, "no inline <script> in shell");
+assert(cssSrcs.length >= 5, "css split into 5+ files (" + cssSrcs.length + ")");
+for (const s of cssSrcs) assert(fs.existsSync(path.join(pub, s)), "exists " + s);
+for (const s of scriptSrcs) assert(fs.existsSync(path.join(pub, s)), "exists " + s);
+assert(html.includes('id="nav-files"'), "Files nav button present");
+assert(html.includes("Export all (.zip)"), "zip export UI present");
+assert(html.includes("Save to Files"), "save-to-files wired");
+assert(html.includes("3D Games"), "3D Games in page");
+
+// File manager CRUD (pure helpers used by UI)
+(function fileTests() {
+  let files = [];
+  files = addFile(files, makeFile("game", "games", "code1", 1, "a"));
+  assert(files.length === 1 && files[0].name === "game.txt" && files[0].folder === "games",
+    "create file adds extension + folder");
+  files = addFile(files, makeFile("game.txt", "games", "code2", 2, "b"));
+  assert(files[1].name === "game (2).txt", "duplicate name uniquified: " + files[1].name);
+  files = addFile(files, makeFile("page.html", "", "<h1>x</h1>", 3, "c"));
+  files = renameFile(files, "a", "hero.js", "code");
+  const hero = files.find(f => f.id === "a");
+  assert(hero.name === "hero.js" && hero.folder === "code", "rename + move folder");
+  files = duplicateFile(files, "a", 4, "d");
+  assert(files.some(f => f.id === "d" && f.name === "hero copy.js" && f.content === "code1"),
+    "duplicate copies content");
+  files = deleteFile(files, "b");
+  assert(!files.some(f => f.id === "b") && files.length === 3, "delete removes one file");
+  assert(makeFile("bad/name?.py", "/x/", "").name === "bad-name-.py", "unsafe name chars cleaned");
+  // ZIP: store-only, valid signatures, contains paths + contents, CRC known vector
+  assert(crc32(new TextEncoder().encode("123456789")) === 0xCBF43926, "crc32 known vector");
+  const zip = zipBytes(files);
+  const zipText = Buffer.from(zip).toString("latin1");
+  assert(zip[0] === 0x50 && zip[1] === 0x4b && zip[2] === 3 && zip[3] === 4, "zip local header PK\\x03\\x04");
+  assert(zipText.includes("code/hero.js") && zipText.includes("page.html") && zipText.includes("<h1>x</h1>"),
+    "zip contains folder paths + contents");
+  assert(zipText.includes("PK\x05\x06"), "zip end-of-central-directory present");
+  fs.writeFileSync(path.join(dir, "test-export.zip"), zip);
+})();
+
+
+// ---- v2.2.0 expansion: XP/level math, duplicates, tiers, VS Code files ----
+(function expansionTests() {
+  const totalXp = LESSONS.reduce((a, l) => a + l.xp, 0);
+  assert(totalXp === 80000, "400 lessons x 200 XP = 80000 (got " + totalXp + ")");
+  assert(levelForXp(2970000) === 100, "2,970,000 XP = level 100");
+  assert(levelForXp(totalXp) === 3, "400 lessons = 80,000 XP = level 3");
+  assert(totalXp < 2970000, "level 100 needs practice replays (honest grind)");
+  const uniq = key => new Set(LESSONS.map(l => l[key])).size;
+  assert(uniq("id") === 400, "400 unique ids");
+  assert(uniq("title") === 400, "400 unique titles");
+  assert(uniq("solution") === 400, "400 unique solutions");
+  assert(uniq("starter") >= 399, ">=399 unique starters (got " + uniq("starter") + ", pre-existing chess-2/6 share)");
+  assert(uniq("teach") === 400, "400 unique teach texts");
+  // existing IDs/XP preserved for first 40 ids present
+  for (const id of ["web-1","web-8","python-8","game-8","chess-8","3d-8","web-80","python-80","game-80","chess-80","3d-80"])
+    assert(LESSONS.some(l => l.id === id), "lesson id present: " + id);
+  // tier XP: lessons 9-26 =40, 27-44=45, 45-62=50, 63-80=55 in each track
+  for (const t of ["web","python","game","chess","3d"]) {
+    const ls = LESSONS.filter(l => l.track === t);
+    const byNum = n => ls.find(l => l.id === t + "-" + n);
+assert(ls.every(l => l.xp === 200), t + " every lesson 200 XP");
+  }
+  assert(html.includes("Level 100 goal") || extract.includes("Level 100 goal"), "home shows Level 100 goal");
+  assert(extract.includes("lesson-search"), "lesson search UI present");
+  assert(extract.includes("data-track-toggle"), "collapsible track sections present");
+  assert(extract.includes("tierName"), "tier grouping present");
+  // VS Code-style Files
+  for (const needle of ["EXPLORER","vs-explorer","vs-tabs","vs-gutter","vs-highlight","vs-status",
+                        "Quick Open (Ctrl+P)","Ctrl+S","data-close-tab","contextmenu","New Folder",
+                        "toggle-explorer","vs-crumb","Run / preview panel"])
+    assert(html.includes(needle) || extract.includes(needle), "VS Code Files UI: " + needle);
+  const { fileIcon, highlightCode } = api;
+  assert(fileIcon("a.html") === "</>" && fileIcon("a.py") === "PY" && fileIcon("a.js") === "JS" &&
+         fileIcon("a.css") === "#" && fileIcon("a.json") === "{}" && fileIcon("a.md") === "MD",
+    "file icons by type");
+  const hl = highlightCode('const x = "hi"; // note\nlet n = 42;');
+  assert(hl.includes("tok-kw") && hl.includes("tok-str") && hl.includes("tok-com") && hl.includes("tok-num"),
+    "syntax highlighting spans: " + hl.slice(0, 120));
+  assert(!highlightCode("<script>alert(1)<\/script>").includes("<script>"),
+    "highlighting escapes HTML");
+})();
+
+// ---- v2.2.0 Projects hosting + organized nav ----
+(function projectTests() {
+  for (const id of ["nav-home","nav-lessons","nav-projects","nav-files","nav-playground","nav-cheats"])
+    assert(html.includes('id="' + id + '"'), "nav button present: " + id);
+  assert(html.includes("★ Projects") || html.includes("&#9733; Projects"), "Projects button on top");
+  for (const needle of ["What people have made","Publish your project","Host &amp; share","latest-projects",
+                        "data-proj-open","data-proj-remix","data-proj-like","data-proj-report","data-proj-share",
+                        "On this device only","Hosting pending","#/project/","publish-lesson-btn","pg-publish","file-publish"])
+    assert(html.includes(needle) || extract.includes(needle), "Projects UI: " + needle);
+  const ok = validateProjectInput({title:"My Game",author:"Jeffery",description:"fun",type:"3d",code:"loop(()=>{})"});
+  assert(ok.ok && ok.clean.type === "3d", "valid project input passes");
+  assert(!validateProjectInput({title:"",author:"x",type:"web",code:"x"}).ok, "empty title rejected");
+  assert(!validateProjectInput({title:"x".repeat(81),author:"x",type:"web",code:"x"}).ok, "title >80 rejected");
+  assert(!validateProjectInput({title:"t",author:"x".repeat(41),type:"web",code:"x"}).ok, "author >40 rejected");
+  assert(!validateProjectInput({title:"t",author:"x",description:"d".repeat(301),type:"web",code:"x"}).ok, "desc >300 rejected");
+  assert(!validateProjectInput({title:"t",author:"x",type:"fortnite",code:"x"}).ok, "bad type rejected");
+  assert(!validateProjectInput({title:"t",author:"x",type:"web",code:"x".repeat(50001)}).ok, "code >50000 rejected");
+  assert(JSON.stringify(PROJECT_TYPES) === JSON.stringify(["web","python","game","chess","3d"]), "project types match rules");
+  const enc = encodeFirestoreProject({title:"T",author:"A",authorUid:"uid1",description:"D",type:"game",code:"code",createdAt:123});
+  assert(enc.fields.title.stringValue === "T" && enc.fields.createdAt.integerValue === "123" &&
+         enc.fields.likes.integerValue === "0" && enc.fields.views.integerValue === "0" &&
+         enc.fields.reports.integerValue === "0" && enc.fields.deleted.booleanValue === false,
+    "Firestore encode matches rules initial fields");
+  assert(Object.keys(enc.fields).sort().join(",") === "author,authorUid,code,createdAt,deleted,description,likes,reports,title,type,views",
+    "Firestore encode has exactly the rule-allowed fields");
+  const dec = decodeFirestoreDoc({name:"projects/blox-b273c/databases/(default)/documents/codingProjects/abc123",fields:enc.fields});
+  assert(dec.id === "abc123" && dec.title === "T" && dec.hosted === true && dec.createdAt === 123, "Firestore decode round-trip");
+  const sample = [
+    {id:"1",title:"Coin Game",author:"Sam",description:"coins",type:"game",code:"x",createdAt:100,likes:5,views:9},
+    {id:"2",title:"My Page",author:"Jo",description:"web",type:"web",code:"x",createdAt:300,likes:1,views:50},
+    {id:"3",title:"Gone",author:"Sam",description:"x",type:"web",code:"x",createdAt:400,likes:99,views:99,deleted:true}
+  ];
+  assert(filterProjects(sample,"coin","all").length === 1, "project search filters");
+  assert(filterProjects(sample,"","web").length === 1, "project type filter + deleted hidden");
+  assert(sortProjects(sample,"newest")[0].id === "3" && sortProjects(sample,"liked")[0].id === "3" &&
+         sortProjects(filterProjects(sample,"","all"),"views")[0].id === "2", "project sort newest/liked/views");
+  assert(EXAMPLE_PROJECTS.length >= 1 && EXAMPLE_PROJECTS.every(p => p.example && /example/i.test(p.author)),
+    "seed projects are labelled examples only, no fake people");
+})();
+
+// ---- v2.4.0 project links + custom logo ----
+(function projectLinkLogoTests() {
+  for (const needle of ["proj-home-logo", "brand-home", "home-hero", "cp-logo",
+                        "Copy link", "Project link:", "data-proj-link",
+                        "hashchange", "pushHash", "clearHash", "goHome",
+                        "routeFromHash", "projectNotFound", "#/project/",
+                        'rel="icon" type="image/svg+xml"'])
+    assert(html.includes(needle) || extract.includes(needle), "project link/logo UI: " + needle);
+  assert(projectHash("abc 123") === "#/project/abc%20123", "projectHash encodes id");
+  assert(parseProjectHash("#/project/abc%20123") === "abc 123", "parse new project route");
+  assert(parseProjectHash("#project/old-id") === "old-id", "parse old project route (back-compat)");
+  assert(parseProjectHash("#/projects") === null, "projects list is not a project route");
+  assert(parseProjectHash("") === null && parseProjectHash("#/") === null, "empty hash no project");
+  assert(parseRouteHash("#/project/x").name === "project" && parseRouteHash("#/project/x").id === "x", "route project");
+  assert(parseRouteHash("#/projects").name === "projects", "route projects");
+  assert(parseRouteHash("").name === "home" && parseRouteHash("#/").name === "home", "route home");
+  assert(parseRouteHash("#nonsense") === null, "unknown route null");
+  assert(LOGO_SVG.includes('viewBox="0 0 100 100"') && LOGO_SVG.includes("#38bdf8")
+      && LOGO_SVG.includes("#facc15") && LOGO_SVG.includes("#34d399"), "custom logo colours");
+  assert(!/gradient/i.test(LOGO_SVG), "logo has no gradient");
+  assert(logoSvg().includes('class="cp-logo"'), "logoSvg class");
+  const man2 = fsManifest("https://example.com/coding/");
+  assert(decodeURIComponent(man2.icons[0].src).includes("#facc15"), "manifest icon is custom logo");
+  assert(html.includes("bottom:max(12px,env(safe-area-inset-bottom))"), "logo badge bottom-left safe-area");
+})();
+
+// ---- v2.2.0 fullscreen ----
+(function fullscreenTests() {
+  for (const needle of ["proj-fs-btn",
+                        "data-fs-btn","data-fs-target=\"#proj-work\"",
+                        "requestFullscreen","webkitRequestFullscreen","exitFullscreen",
+                        "fullscreenchange","webkitfullscreenchange","Escape",
+                        "Add to Home Screen","fs-toast",":fullscreen","navigationUI:\"hide\"","document.documentElement","orientation.lock","landscape","viewport-fit=cover","100dvh","apple-mobile-web-app-capable","mobile-web-app-capable","black-translucent","theme-color","rel=\"manifest\"","fsManifest","fs-fill-target","fs-exit","Apple blocks true fullscreen","data-fs-landscape=\"1\"","wakeLock"])
+    assert(html.includes(needle) || extract.includes(needle), "fullscreen UI: " + needle);
+  assert(fullscreenMode({documentElement:{requestFullscreen(){}}}) === "standard", "fullscreenMode standard");
+  assert(fullscreenMode({documentElement:{webkitRequestFullscreen(){}}}) === "webkit", "fullscreenMode webkit");
+  assert(fullscreenMode({documentElement:{}}) === "none", "fullscreenMode none (iOS Safari)");
+  assert(fullscreenMode(null) === "none", "fullscreenMode null safe");
+  assert(isIosLike("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)", "iPhone", 5), "iOS iPhone detected");
+  assert(isIosLike("Mozilla/5.0 (Macintosh)", "MacIntel", 5), "iPadOS desktop-UA detected");
+  assert(!isIosLike("Mozilla/5.0 (Windows NT 10.0)", "Win32", 0), "Windows not iOS");
+  assert(!isIosLike("Mozilla/5.0 (Macintosh)", "MacIntel", 0), "Mac no touch not iOS");
+  assert(isStandaloneDisplay({standalone:true}, null), "iOS standalone detected");
+  assert(isStandaloneDisplay({}, q => ({matches:q.includes("standalone")})), "display-mode standalone detected");
+  assert(!isStandaloneDisplay({}, () => ({matches:false})), "browser tab not standalone");
+  assert(shouldLockLandscape("proj-work") && !shouldLockLandscape("pg-work") && !shouldLockLandscape("lesson-work"), "landscape lock projects only");
+  assert(!shouldLockLandscape("files-work") && !shouldLockLandscape(null), "no landscape lock for Files/nav");
+  const man=fsManifest("https://example.com/coding/");
+  assert(man.display==="standalone" && man.start_url==="https://example.com/coding/" && man.theme_color==="#0b1220" && man.icons.length>=1, "PWA manifest standalone (not fullscreen homepage)");
+})();
+
+// ---- v2.9.0 server accounts + status + legal (everything free, no subscription) ----
+(function accountTests() {
+  for (const needle of ["nav-account","showAccount","showStatus","showLegal","su-agree","Privacy Policy","Terms",
+                        "identitytoolkit.googleapis.com","signInWithPassword","sendOobCode","PASSWORD_RESET",
+                        "codingUsers/","codingStatus/public","queueCloudSync","mergeProgress","#/status","#/privacy","#/terms",
+                        "agreedAt","termsVersion","Free for everyone","under 13","parent"])
+    assert(html.includes(needle) || extract.includes(needle), "account/status/legal UI: " + needle);
+  assert(!/premium|subscription|stripe/i.test(extract.replace(/stripes?/gi,"")), "no premium/subscription/stripe in app code");
+  assert(validateSignup("Sam","sam@gmail.com","secret1",true,"Sam Smith","2012-01-15").ok, "signup valid");
+  assert(!validateSignup("Sam","sam@gmail.com","secret1",false,"Sam Smith","2012-01-15").ok, "signup requires agree checkbox");
+  assert(!validateSignup("S","bad","123",true,"Sam Smith","2012-01-15").ok, "signup rejects short username/email/password");
+  const merged = mergeProgress({xp:100,done:{a:true},code:{x:"local"},files:[{id:"f1",updated:5,content:"new"}]},
+                               {xp:250,done:{b:true},code:{y:"cloud"},files:[{id:"f1",updated:1,content:"old"},{id:"f2",updated:1}]});
+  assert(merged.xp===250 && merged.done.a && merged.done.b && merged.code.x && merged.code.y, "merge xp max + union done/code");
+  assert(merged.files.length===2 && merged.files.find(f=>f.id==="f1").content==="new", "merge files newest wins");
+  const enc = encodeCodingUser({username:"Sam",email:"s@e.com",xp:42,done:{a:true},agreedAt:123,termsVersion:TERMS_VERSION,createdAt:1,updatedAt:2});
+  assert(Object.keys(enc.fields).sort().join(",")==="agreedAt,banReason,banned,bannedAt,bio,birthday,codeJson,color,createdAt,doneJson,email,emailVerified,filesJson,fullName,helpJson,playgroundJson,projectsCount,quizJson,strikes,termsVersion,updatedAt,username,xp","codingUser encode exact rule fields");
+  const dec = decodeCodingUser({name:"projects/blox-b273c/databases/(default)/documents/codingUsers/uid1",fields:enc.fields});
+  assert(dec.uid==="uid1" && dec.username==="Sam" && dec.xp===42 && dec.done.a && dec.agreedAt===123, "codingUser decode round-trip incl agreement");
+  const s1 = statusSummary(null,null,400);
+  assert(s1.registeredUsers===null && s1.projectsHosted===null && s1.lessons===400 && s1.server==="not available yet","status honest when no data");
+  const s2 = statusSummary({registeredUsers:12},3,400);
+  assert(s2.registeredUsers===12 && s2.projectsHosted===3 && s2.server==="online","status real counts");
+  assert(parseRouteHash("#/status").name==="status" && parseRouteHash("#/account").name==="account"
+      && parseRouteHash("#/privacy").name==="privacy" && parseRouteHash("#/terms").name==="terms","routes status/account/legal");
+  const statusPage = fs.readFileSync(path.join(pub,"status","index.html"),"utf8");
+  assert(statusPage.includes("../#/status"), "/status page redirects to app status");
+  const rules = fs.readFileSync(path.join(dir,"firestore-coding-projects.rules.txt"),"utf8");
+  assert(rules.includes("match /codingUsers/{uid}") && rules.includes("request.auth.uid == uid")
+      && rules.includes("match /codingStatus/{docId}") && rules.includes("allow write: if false"),"rules own-only users + read-only status");
+})();
+
+
+// ---- v2.9.0 AI support helper (built-in, honest, BYO key) ----
+(function supportTests() {
+  for (const needle of ["support-btn","support-panel","AI Support","CodeQuest Support","Built-in helper",
+                        "supportAnswer","supportDiscordUrl","SUPPORT_DISCORD_INVITE","validateAiKey",
+                        "codingPlatformAiKey","generativelanguage.googleapis.com","api.openai.com",
+                        "stored only in this browser","Not a live person","CodeQuest Discord"])
+    assert(html.includes(needle) || extract.includes(needle), "support UI: " + needle);
+  assert(SUPPORT_DISCORD_INVITE === "https://discord.gg/VFmaDu8hnv" && supportDiscordUrl() === SUPPORT_DISCORD_INVITE, "CodeQuest discord invite set");
+  assert(supportSuggestions().length >= 4, "support suggestion chips");
+  const curve = supportAnswer("how do i curve stuff again", LESSONS);
+  assert(curve.text.includes("border-radius"), "support: curve corners -> border-radius");
+  assert(supportAnswer("explain loops please", LESSONS).text.toLowerCase().includes("loop"), "support: loops");
+  assert(supportAnswer("SyntaxError: unexpected token", LESSONS).text.includes("SyntaxError"), "support: syntax error explained");
+  assert(supportAnswer("NameError: coins is not defined", LESSONS).text.includes("spelling"), "support: name error explained");
+  assert(supportAnswer("forgot my password", LESSONS).nav === "account", "support: password -> account");
+  assert(supportAnswer("how do i publish my project", LESSONS).nav === "projects", "support: publish -> projects");
+  assert(supportAnswer("is it free or does it cost money", LESSONS).text.includes("free"), "support: free, no subscription");
+  const fb = supportAnswer("what is the capital of mars zqxjkv", LESSONS);
+  assert(fb.topic === "fallback" && fb.discord === true && fb.text.includes("built-in helper"), "support: honest fallback + discord");
+  assert(!validateAiKey("gemini", "").ok && !validateAiKey("gemini", "short").ok, "BYO key validation rejects empty/short");
+  assert(validateAiKey("gemini", "AIzaSyExampleKey1234567890abcd").ok, "BYO key validation accepts plausible key");
+  assert(!validateAiKey("unknown", "AIzaSyExampleKey1234567890abcd").ok, "BYO key validation rejects unknown provider");
+  assert(!/sk-[A-Za-z0-9]{20,}/.test(extract), "no embedded AI API key in page");
+})();
+
+
+// ---- v2.9.0 account required to host + discord ----
+(function hostGateTests(){
+  assert(canHostProjects(null)===false && canHostProjects({})===false && canHostProjects({uid:"x"})===false && canHostProjects({uid:"x",emailVerified:true})===true,"guest/unverified cannot host, verified account can");
+  assert(publishGateText().includes("free account with a verified email to host"),"gate text");
+  for(const n of ["Sign up / Log in to host","Hosting as","authorUid","https://discord.gg/VFmaDu8hnv","CodeQuest Discord"])
+    assert(html.includes(n)||extract.includes(n),"host gate/discord: "+n);
+  const enc2=encodeFirestoreProject({title:"T",author:"Bob",authorUid:"uid9",description:"",type:"web",code:"x",createdAt:1});
+  assert(enc2.fields.authorUid.stringValue==="uid9","encode authorUid");
+  assert(decodeFirestoreDoc({name:"a/b/p1",fields:enc2.fields}).authorUid==="uid9","decode authorUid");
+  const rules2=require("fs").readFileSync(require("path").join(dir,"firestore-coding-projects.rules.txt"),"utf8");
+  assert(rules2.includes("authorUid == request.auth.uid")&&rules2.includes("request.auth != null"),"rules require auth+authorUid");
+})();
+
+// ---- v2.9.0 compact mobile ----
+(function mobileTests(){
+  assert(isCompactMobile(390)===true && isCompactMobile(700)===true && isCompactMobile(701)===false && isCompactMobile(0)===false,"isCompactMobile breakpoint");
+  for(const n of ['id="bottom-nav"','data-bottom-nav="home"','data-bottom-nav="lessons"','data-bottom-nav="projects"','data-bottom-nav="playground"','data-bottom-nav="files"','data-bottom-nav="account"','@media (max-width:700px)','overflow-x:clip','env(safe-area-inset-bottom)','min-height:44px','min-height:52px','grid-template-columns:1fr','font-size:16px','currentDevice.layout!=="phone"','body.fs-on #bottom-nav'])
+    assert(html.includes(n)||extract.includes(n),"mobile: "+n);
+  assert((html.match(/data-bottom-nav=/g)||[]).length===6,"bottom nav has 6 destinations");
+})();
+
+// ---- v2.9.0 hints + solutions ----
+(function hintSolutionTests(){
+  const lesson=LESSONS[0];
+  const hints=lessonHints(lesson);
+  assert(hints.length===2 && hints[0].title.includes("Hint 1") && hints[1].title.includes("Hint 2"),"two progressive hints");
+  assert(hints[0].text===lesson.hint,"hint1 is the concept hint");
+  assert(hints[1].text.includes("Your finished code needs:") && hints[1].text.includes(lesson.solution.split("\n")[0]),"hint2 near-code skeleton + checks");
+  assert(!hints[1].text.includes(lesson.solution),"hint2 is not the full solution");
+  for(const l of LESSONS){const h=lessonHints(l);assert(h[0].text&&h[1].text,"hints for "+l.id);}
+  const expl=solutionExplanation(lesson);
+  assert(expl.startsWith("Why it works:") && expl.includes("passes every check") && expl.includes("how you learn it"),"solution explanation why it works");
+  assert(xpForLesson(lesson,null,false)===lesson.xp,"full XP no solution");
+  assert(xpForLesson(lesson,{hints:2,solution:false},false)===lesson.xp,"hints cost no XP");
+  assert(xpForLesson(lesson,{hints:0,solution:true},false)===Math.ceil(lesson.xp/2),"half XP if solution viewed first");
+  assert(xpForLesson(lesson,{solution:true},true)===0,"already done earns 0 again");
+  let m=recordHelp({},lesson.id,"hint");assert(m[lesson.id].hints===1&&!m[lesson.id].solution,"record hint1");
+  m=recordHelp(m,lesson.id,"hint");m=recordHelp(m,lesson.id,"hint");assert(m[lesson.id].hints===2,"hints cap at 2");
+  m=recordHelp(m,lesson.id,"solution");assert(m[lesson.id].solution===true,"record solution viewed");
+  const merged=mergeHelp({a:{hints:1,solution:false}},{a:{hints:2,solution:true},b:{hints:0,solution:true}});
+  assert(merged.a.hints===2&&merged.a.solution&&merged.b.solution,"mergeHelp max hints OR solution");
+  const encH=encodeCodingUser({username:"Sam",email:"s@e.com",xp:1,help:m,agreedAt:1,createdAt:1,updatedAt:2});
+  assert(JSON.parse(encH.fields.helpJson.stringValue)[lesson.id].solution===true,"encode helpJson");
+  assert(decodeCodingUser({name:"x/y/u1",fields:encH.fields}).help[lesson.id].hints===2,"decode helpJson");
+  const mp=mergeProgress({xp:10,help:{a:{hints:1,solution:false}}},{xp:5,help:{a:{hints:0,solution:true}}});
+  assert(mp.help.a.hints===1&&mp.help.a.solution===true,"mergeProgress carries help");
+  for(const n of ["Hint 1","Hint 2","Show solution","Copy solution","Try it in editor","Hide solution","solution-explain","hints are free","half XP","lessonHints","xpForLesson","recordHelp"])
+    assert(html.includes(n)||extract.includes(n),"hint/solution UI: "+n);
+  const rulesH=require("fs").readFileSync(require("path").join(dir,"firestore-coding-projects.rules.txt"),"utf8");
+  assert(rulesH.includes("'helpJson'"),"rules allow helpJson");
+})();
+
+// ---- v2.13.0 chess colors / starting position (Jeffery: black pawns on White's side) ----
+(function chessColorTests(){
+  const START_FEN="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  assert(CHESS_START_FEN===START_FEN,"chess start FEN exact");
+  const b=chessStartBoard();
+  assert(boardToFen(b)===START_FEN,"boardToFen(start) === start FEN");
+  assert(boardToFen(b,"b")===START_FEN.replace(" w "," b "),"boardToFen black to move");
+  const rows=b.map(r=>r.map(x=>x||".").join(""));
+  assert(rows[0]==="rnbqkbnr" && rows[1]==="pppppppp","black back rank rank8 + black pawns rank7 (top)");
+  assert(rows[6]==="PPPPPPPP" && rows[7]==="RNBQKBNR","white pawns rank2 + white back rank rank1 (bottom)");
+  assert(rows.slice(2,6).every(r=>r==="........"),"ranks 6-3 empty at start");
+  assert(b[7][3]==="Q" && b[7][4]==="K" && b[0][3]==="q" && b[0][4]==="k","queens d1/d8, kings e1/e8");
+  assert(b.flat().filter(p=>p==="P").length===8 && b.flat().filter(p=>p==="p").length===8,"8 white pawns + 8 black pawns");
+  assert(b[6].every(p=>p==="P") && b[1].every(p=>p==="p"),"pawn rows are the right color on the right side");
+  // SVG pieces, NO unicode chess glyphs (iPhone renders glyphs black)
+  for(const p of "KQRBNPkqrbnp"){
+    const svg=pieceSvg(p);
+    assert(svg.startsWith("<svg") && svg.includes("<path") && svg.includes('viewBox="0 0 45 45"'),"inline SVG piece "+p);
+    assert(PIECE_PATHS[p.toLowerCase()].length>=1,"SVG paths for "+p);
+  }
+  assert(pieceSvg("P").includes('fill="#ffffff"') && pieceSvg("P").includes('stroke="#111111"'),"white pawn SVG white fill dark stroke");
+  assert(pieceSvg("p").includes('fill="#111111"') && pieceSvg("p").includes('stroke="#f8fafc"'),"black pawn SVG black fill light stroke");
+  assert(pieceSvg("Q").includes("White Queen") && pieceSvg("q").includes("Black Queen"),"SVG aria labels");
+  assert(!/\\u265[0-9A-Fa-f]/.test(extract),"no unicode chess glyph escapes in page script");
+  assert(!/[\u2654-\u265F]/.test(extract),"no literal chess glyphs in page script");
+  assert(!extract.includes("pieceGlyph") && !extract.includes("strokeText(glyph"),"board rendering uses no glyph text");
+  for(const p of "KQRBNP")assert(pieceColors(p).fill==="#ffffff"&&pieceColors(p).stroke==="#111111","white colors "+p);
+  for(const p of "kqrbnp")assert(pieceColors(p).fill==="#111111"&&pieceColors(p).stroke==="#f8fafc","black colors "+p);
+  for(const n of ["drawChessPiece(ctx,p,c*40+3,r*40+3,34)","new Path2D(d)","pieceSvg","PIECE_PATHS","abcdefgh","String(8-r)","CHESS_START_FEN"])
+    assert(extract.includes(n),"renderBoard SVG chess: "+n);
+  // Every 8x8 board literal in every chess lesson starter/solution is the start position
+  let boardsChecked=0;
+  for(const l of LESSONS.filter(x=>x.track==="chess")){
+    for(const code of [l.starter,l.solution]){
+      const re=/\[\s*((?:\[[^\]]*\]\s*,?\s*){8})\]/g;let m;
+      while((m=re.exec(code))!==null){
+        let board;try{board=eval("["+m[1]+"]");}catch(e){continue;}
+        if(board.length!==8||!board.every(r=>Array.isArray(r)&&r.length===8))continue;
+        boardsChecked++;
+        assert(boardToFen(board)===START_FEN,l.id+" board literal is start FEN (white bottom, black top)");
+      }
+    }
+  }
+  assert(boardsChecked>=100,"checked chess lesson boards ("+boardsChecked+")");
+  // Playground chess starter: black rows first in code, white pawn row before white back rank
+  const pg=extract.slice(extract.indexOf("chess:\"let board"));
+  assert(pg.indexOf('\\"p\\",\\"p\\"')>-1 && pg.indexOf('\\"p\\",\\"p\\"')<pg.indexOf('\\"P\\",\\"P\\"') &&
+         pg.indexOf('\\"P\\",\\"P\\"')<pg.indexOf('\\"R\\",\\"N\\",\\"B\\",\\"Q\\",\\"K\\"'),
+    "playground chess starter: black top, white pawns rank2, white back rank rank1");
+})();
+
+chessPlayTest().then(() => {
+  console.log(failures === 0 ? "\nALL TESTS PASSED" : "\n" + failures + " FAILURES");
+  process.exit(failures === 0 ? 0 : 1);
+}).catch(e => { console.log("FAIL: chess play test threw", e); process.exit(1); });
+
+
+// ---- v2.13.0 verified email + own profile (username click -> profile) ----
+(function emailProfileTests(){
+  assert(validateEmail("you@gmail.com").ok && validateEmail("  You@Gmail.COM ").clean==="you@gmail.com","real email ok + cleaned");
+  assert(!validateEmail("").ok && validateEmail("").error.includes("required"),"email required");
+  for(const bad of ["x@mailinator.com","x@tempmail.com","x@yopmail.com","x@example.com","x@test.com","x@fake.com","notanemail","a@b","a b@gmail.com","x@site.local","x@site.test"])
+    assert(!validateEmail(bad).ok && isDisposableEmail(bad),"fake/disposable/bad email blocked: "+bad);
+  assert(DISPOSABLE_EMAIL_DOMAINS.includes("mailinator.com"),"disposable blocklist present");
+  assert(!validateSignup("Sam","","secret1",true,"Sam Smith","2012-01-15").ok,"signup email required");
+  assert(!validateSignup("Sam","sam@mailinator.com","secret1",true,"Sam Smith","2012-01-15").ok,"signup disposable email blocked");
+  assert(!validateSignup("Sam Smith","sam@gmail.com","secret1",true,"Sam Smith","2012-01-15").ok,"username profile-link charset");
+  assert(publishGateText().includes("verified email"),"gate text verified email");
+  assert(publishGateText({uid:"x"}).includes("Verify your email to host"),"gate text unverified");
+  for(const n of ["VERIFY_EMAIL","sendVerificationEmail","checkEmailVerified","Resend verification email","I verified - check again",
+                  "Verify your email to host projects","Only clicking that link proves","No fake emails","emailVerified",
+                  "showProfile","profileHash","#/user/","authorLinkHtml","data-user-link","openMyProfileOrAccount",
+                  "View your profile","Edit profile / account","Copy profile link","acct-bio","acct-color","codingProfiles/",
+                  "profile-avatar","profileBadges","Email verified"])
+    assert(html.includes(n)||extract.includes(n),"email/profile UI: "+n);
+  // username click -> profile wiring: header + bottom nav both call openMyProfileOrAccount
+  assert((extract.match(/openMyProfileOrAccount\(\)/g)||[]).length>=3,"header+bottom username click opens profile");
+  assert(profileHash("Sam_1")==="#/user/Sam_1" && parseProfileHash("#/user/Sam_1")==="Sam_1","profile hash round-trip");
+  const r=parseRouteHash("#/user/Sam_1"); assert(r.name==="user"&&r.username==="Sam_1","route user profile");
+  assert(PROFILE_COLORS.includes(avatarColor("Sam")) && avatarColor("Sam")===avatarColor("Sam"),"avatar color deterministic");
+  assert(validateBio("hi").ok && !validateBio("x".repeat(201)).ok,"bio limit 200");
+  const badges=profileBadges({xp:2970000,lessonsDone:400,projectsCount:5,emailVerified:true});
+  for(const b of ["Verified email","All 400 lessons","Level 100","5 projects hosted"])assert(badges.includes(b),"badge "+b);
+  assert(profileBadges({}).length===0,"no badges empty profile");
+  const encP=encodeCodingProfile({username:"Sam",uid:"u1",bio:"hi",color:"#38bdf8",xp:42,lessonsDone:3,projectsCount:1,emailVerified:true,joinedAt:5,updatedAt:6});
+  assert(Object.keys(encP.fields).sort().join(",")==="banned,bio,color,emailVerified,joinedAt,lessonsDone,projectsCount,uid,updatedAt,username,xp","profile encode exact rule fields (no email)");
+  const decP=decodeCodingProfile({name:"x/codingProfiles/sam",fields:encP.fields});
+  assert(decP.username==="Sam"&&decP.uid==="u1"&&decP.xp===42&&decP.emailVerified===true&&decP.bio==="hi","profile decode round-trip");
+  const rulesP=require("fs").readFileSync(require("path").join(dir,"firestore-coding-projects.rules.txt"),"utf8");
+  assert(rulesP.includes("match /codingProfiles/{usernameLower}")&&rulesP.includes("request.auth.token.email_verified == true")
+      &&rulesP.includes("'bio','color','emailVerified'"),"rules verified-email hosting + public profiles");
+})();
+
+
+// ---- v2.13.0 moderation detection + strikes/bans + Terms ----
+(function moderationTests(){
+  // clean text passes, incl. Scunthorpe-style false positives
+  for(const ok of ["Sam","QuestFan","class clown","hello world","my password game","assassin creed fan","grape game","cocktail maker","shiitake mushroom","Chess Master 99"])
+    assert(moderateText(ok,"username").ok,"clean passes: "+ok);
+  // inappropriate blocked: plain, leetspeak, spaced, dotted, repeated letters
+  for(const bad of ["fuckyou","f4ck","f u c k","f.u.c.k","fuuuck","sh1t","b1tch","n1gger","pornking","sexbot","admin","Owner","codequest123"])
+    assert(!moderateText(bad,"username").ok,"inappropriate/reserved username blocked: "+bad);
+  assert(moderateText("admin","username").category==="impersonation","impersonation username category");
+  assert(moderateText("fuck","title").message.includes("breaks the rules") && moderateText("fuck","title").message.includes("banned"),"plain block message + ban warning");
+  assert(normalizeModerationText("f.u.c.k").squashed==="fuck","normalization joins dotted letters");
+  assert(normalizeModerationText("F4CK").words.join("")==="fack","leetspeak normalized");
+  assert(!moderateFields({title:"cool game",description:"fuck this"}).ok,"moderateFields catches description");
+  assert(moderateFields({title:"cool game",description:"fun chess"}).ok,"moderateFields clean");
+  // wired into signup / bio / project validation
+  assert(!validateSignup("fuckyou","sam@gmail.com","secret1",true,"Sam Smith","2012-01-15").ok,"signup inappropriate username blocked");
+  assert(!validateSignup("admin","sam@gmail.com","secret1",true,"Sam Smith","2012-01-15").ok,"signup reserved username blocked");
+  assert(validateSignup("Sam","sam@gmail.com","secret1",true,"Sam Smith","2012-01-15").ok,"signup clean username ok");
+  assert(!validateBio("fuck off").ok && validateBio("I make games").ok,"bio moderation");
+  assert(!validateProjectInput({title:"fuck game",author:"Sam",type:"web",code:"x"}).ok,"project title moderation");
+  assert(!validateProjectInput({title:"Game",author:"Sam",description:"send nudes",type:"web",code:"x"}).ok,"project description moderation");
+  assert(validateProjectInput({title:"Class Game",author:"Sam",description:"hello",type:"web",code:"x"}).ok,"project clean title/desc ok");
+  // strikes -> ban at limit
+  assert(BAN_STRIKE_LIMIT===3,"strike limit 3");
+  let u={username:"Sam",strikes:0,banned:false};
+  u=applyStrike(u,"bad title",1000); assert(u.strikes===1 && !u.banned,"strike 1 warning");
+  u=applyStrike(u,"bad title",2000); assert(u.strikes===2 && !u.banned,"strike 2 warning");
+  u=applyStrike(u,"bad title",3000); assert(u.strikes===3 && u.banned && u.bannedAt===3000 && isBanned(u),"strike 3 = banned");
+  assert(!isBanned(null) && !isBanned({}) && isBanned({banned:true}),"isBanned");
+  // banned cannot host; gate text explains + appeal
+  assert(canHostProjects({uid:"x",emailVerified:true},{banned:true})===false,"banned cannot host");
+  assert(canHostProjects({uid:"x",emailVerified:true,banned:true})===false,"banned auth cannot host");
+  assert(canHostProjects({uid:"x",emailVerified:true},{banned:false})===true,"not banned verified can host");
+  assert(publishGateText({uid:"x",emailVerified:true},{banned:true}).includes("banned") && publishGateText({uid:"x"},{banned:true}).includes("discord.gg/VFmaDu8hnv"),"banned gate text + appeal discord");
+  // encode/decode strikes/ban + report
+  const encU=encodeCodingUser({username:"Sam",email:"s@e.com",xp:1,strikes:3,banned:true,banReason:"rules",bannedAt:99,agreedAt:1,createdAt:1,updatedAt:2});
+  const decU=decodeCodingUser({name:"x/codingUsers/u1",fields:encU.fields});
+  assert(decU.strikes===3 && decU.banned===true && decU.banReason==="rules" && decU.bannedAt===99,"user strikes/ban round-trip");
+  const encB=encodeCodingProfile({username:"Sam",uid:"u1",banned:true});
+  assert(decodeCodingProfile({name:"x/codingProfiles/sam",fields:encB.fields}).banned===true,"profile banned round-trip");
+  const rep1=encodeModerationReport({reporterUid:"u2",targetType:"profile",targetId:"sam",targetUsername:"Sam",reason:"bad bio",createdAt:5});
+  assert(rep1.fields.reporterUid.stringValue==="u2" && rep1.fields.targetType.stringValue==="profile","report encode");
+  // UI + Terms + support
+  for(const n of ["moderateText","applyStrike","adminSetBan","checkAdmin","codingAdmins","codingReports","Report profile",
+                  "Ban account (admin)","Admin: ban / unban","Your account is banned","strikes","built-in detection",
+                  "Rules, detection and bans","false positive","appeal","evade a ban","not a hosted AI"])
+    assert(html.includes(n)||extract.includes(n),"moderation UI/terms: "+n);
+  assert(supportAnswer("why was I banned",LESSONS).text.includes("strike"),"support explains bans/strikes");
+  const rulesM=require("fs").readFileSync(require("path").join(dir,"firestore-coding-projects.rules.txt"),"utf8");
+  for(const n of ["match /codingAdmins/{uid}","match /codingReports/{reportId}","isCodingAdmin()",
+                  "data.get('banned', false) == false","'strikes','banned','banReason','bannedAt'"])
+    assert(rulesM.includes(n),"rules moderation: "+n);
+})();
+
+// ---- v2.13.0 account recovery: private name + birthday ----
+(function(){
+  const now=Date.UTC(2026,11,28);
+  assert(validateFullName("Sam Smith").ok && validateFullName("  Sam   Smith ").clean==="Sam Smith","full name ok/clean");
+  assert(!validateFullName("").ok && !validateFullName("S").ok && !validateFullName("Sam123").ok,"full name required/letters");
+  assert(validateBirthday("2012-01-15",now).ok,"birthday ok");
+  assert(!validateBirthday("",now).ok && !validateBirthday("2012-02-30",now).ok && !validateBirthday("2999-01-01",now).ok && !validateBirthday("15/01/2012",now).ok,"birthday required/real/past/format");
+  assert(validateSignup("Sam","sam@gmail.com","secret1",true,"Sam Smith","2012-01-15").ok,"signup with private name+birthday ok");
+  assert(!validateSignup("Sam","sam@gmail.com","secret1",true,"","2012-01-15").ok,"signup name required");
+  assert(!validateSignup("Sam","sam@gmail.com","secret1",true,"Sam Smith","").ok,"signup birthday required");
+  const clean=validateSignup("Sam","sam@gmail.com","secret1",true,"Sam Smith","2012-01-15").clean;
+  assert(clean.fullName==="Sam Smith" && clean.birthday==="2012-01-15","signup clean private fields");
+  // private encode in codingUsers, never in profile
+  const enc=encodeCodingUser({username:"Sam",email:"s@e.com",fullName:"Sam Smith",birthday:"2012-01-15",xp:1,agreedAt:1,createdAt:now,updatedAt:2});
+  const dec=decodeCodingUser({name:"x/codingUsers/u1",fields:enc.fields});
+  assert(dec.fullName==="Sam Smith" && dec.birthday==="2012-01-15","private name/birthday round-trip codingUsers");
+  const prof=encodeCodingProfile({username:"Sam",uid:"u1",fullName:"Sam Smith",birthday:"2012-01-15",email:"s@e.com"});
+  assert(!("fullName" in prof.fields) && !("birthday" in prof.fields) && !("email" in prof.fields),"profile never contains name/birthday/email");
+  // recovery validation + match + generic + rate limit
+  const rec={email:"sam@gmail.com",createdDate:"2026-12-28",fullName:"Sam Smith",birthday:"2012-01-15"};
+  assert(validateRecovery(rec,now+86400000).ok,"recovery input valid");
+  assert(!validateRecovery({email:"sam@gmail.com",createdDate:"",fullName:"Sam Smith",birthday:"2012-01-15"},now).ok,"recovery creation date required");
+  assert(!validateRecovery({email:"bad",createdDate:"2026-12-28",fullName:"",birthday:""},now).ok,"recovery all fields required");
+  const stored={email:"sam@gmail.com",fullName:"Sam Smith",birthday:"2012-01-15",createdAt:new Date(2026,11,28,12).getTime()};
+  assert(formatAccountDate(stored.createdAt)==="2026-12-28","formatAccountDate");
+  assert(matchRecoveryDetails(stored,rec),"recovery details match");
+  assert(matchRecoveryDetails(stored,Object.assign({},rec,{fullName:" sam  smith "})),"recovery name normalized");
+  assert(!matchRecoveryDetails(stored,Object.assign({},rec,{birthday:"2012-01-16"})),"recovery wrong birthday no match");
+  assert(!matchRecoveryDetails(stored,Object.assign({},rec,{createdDate:"2026-12-27"})),"recovery wrong creation date no match");
+  assert(!matchRecoveryDetails(null,rec),"recovery no stored no match");
+  const gen=recoveryGenericMessage();
+  assert(gen.includes("If an account matches that email") && gen.includes("never say whether an account exists"),"generic no-leak message");
+  assert(recoveryRateLimit(0,now).ok && !recoveryRateLimit(now,now+1000).ok && recoveryRateLimit(now,now+RECOVERY_COOLDOWN_MS).ok,"recovery rate limit 60s");
+  assert(parseRouteHash("#/recover").name==="recover","recover route");
+  for(const n of ["showRecover","#/recover","rc-email","rc-created","rc-fullname","rc-birthday","su-fullname","su-birthday",
+                  "Account created:","remember this date","private information","never shown on your profile",
+                  "Recover your account","Date you set up the account","rate limit","Account recovery"])
+    assert(html.includes(n)||extract.includes(n),"recovery UI/terms: "+n);
+  assert(supportAnswer("I am locked out, recover my account",LESSONS).text.includes("#/recover"),"support explains recovery");
+  const rulesR=require("fs").readFileSync(require("path").join(dir,"firestore-coding-projects.rules.txt"),"utf8");
+  for(const n of ["'fullName','birthday'","v2.13.0: account recovery","NEVER in","generic"])
+    assert(rulesR.includes(n),"rules recovery: "+n);
+})();
+// ---- v2.15.0 impersonation ban + Codequest owner shield ----
+assert(OWNER_USERNAME === "codequest", "owner username codequest");
+for (const okName of ["Codequest", "codequest", "CODEQUEST", "CodeQuest"])
+  assert(moderateText(okName, "username").ok, "exact owner name claimable: " + okName);
+assert(validateSignup("Codequest", "jeffloftin11@gmail.com", "password123", true, "Jeffery Loftin", "2012-01-15").ok, "signup as Codequest passes validation");
+for (const badName of ["codequest123", "xXCodequestXx", "c0dequest", "code-quest", "code quest", "thecodequest", "officialcodequest",
+  "admin", "xXAdminXx", "adm1n", "owner", "the.owner", "0wner", "moderator", "mod", "modteam", "realmod",
+  "staff_joe", "official", "0fficial", "support", "supportteam", "system", "codingplatform", "jeffery", "lucy2"])
+  assert(!moderateText(badName, "username").ok && usernameImpersonation(badName), "impersonation blocked: " + badName);
+for (const cleanName of ["modelcoder", "modernart", "modestmouse", "classhero", "hellocoder", "downer99", "questcoder", "codefan"])
+  assert(moderateText(cleanName, "username").ok, "clean name passes: " + cleanName);
+assert(isOwnerUsername("Codequest") && !isOwnerUsername("codequest123"), "owner check exact only");
+const shield = ownerBadgeHtml("Codequest");
+assert(shield.includes("owner-shield") && shield.includes("<svg") && shield.includes("&lt;/&gt;"), "shield badge with </> inside");
+assert(ownerBadgeHtml("someoneelse") === "", "no shield for others");
+assert(usernameHtml("Codequest").includes("owner-shield"), "usernameHtml adds shield");
+assert(html.includes("owner-shield") && extract.includes("usernameHtml(name)"), "shield wired in author links/profile");
+assert(html.includes("pretend to be staff or the owner"), "Terms impersonation ban");
+console.log("impersonation/shield checks done");
+// ---- v2.15.0 fullscreen projects only ----
+for (const gone of ["nav-fullscreen","lesson-fs-btn","pg-fs-btn","files-fs-btn","auto-fs-toggle","autoFullscreen","Auto-fullscreen"])
+  assert(!html.includes(gone) && !extract.includes(gone), "no fullscreen outside projects: " + gone);
+assert(html.includes("proj-fs-btn") || extract.includes("proj-fs-btn"), "project fullscreen button kept");
+assert(extract.includes('target.id==="proj-work"'), "toggle guard projects only");
+assert(supportAnswer("how do i fullscreen").text.includes("only on projects"), "support says fullscreen only on projects");
+// ---- v2.16.0 hamburger menu ----
+for (const needle of ["menu-btn","menu-drawer","menu-backdrop","menu-user","menu-close",
+                      "menu-login","menu-logout",'data-menu-item="profile"','data-menu-item="settings"',
+                      'data-menu-item="status"','data-menu-item="terms"','data-menu-item="privacy"',
+                      'data-menu-item="discord"','data-menu-item="support"','data-menu-item="login"',
+                      'data-menu-item="logout"',"&#9776;",'aria-controls="menu-drawer"',"initMenu"])
+  assert(html.includes(needle) || extract.includes(needle), "hamburger menu: " + needle);
+assert(extract.includes('e.key==="Escape"') && extract.includes("backdrop.addEventListener"),
+       "menu closes on Esc + backdrop tap");
+const guestMenu = api.hamburgerMenuItems(false, "");
+assert(guestMenu.username === "Guest" && guestMenu.items.includes("login") &&
+       !guestMenu.items.includes("logout") && !guestMenu.ownerShield, "guest menu: login, no logout/shield");
+for (const it of ["profile","settings","status","terms","privacy","discord","support"])
+  assert(guestMenu.items.includes(it), "menu has " + it);
+const ownerMenu = api.hamburgerMenuItems(true, "Codequest");
+assert(ownerMenu.items.includes("logout") && !ownerMenu.items.includes("login") &&
+       ownerMenu.ownerShield && ownerMenu.username === "Codequest", "Codequest menu: logout + shield");
+assert(!api.hamburgerMenuItems(true, "coder123").ownerShield, "no shield for normal user");
+
+// ---- v2.17.0 goal glitch levelup ----
+assert(api.XP_PER_LESSON === 200 && api.XP_PER_LEVEL === 30000, "200 XP/lesson, 30,000 XP/level");
+assert(LESSONS.every(l => l.xp === 200), "every lesson 200 XP");
+assert(api.xpForLesson(LESSONS[0], {solution:true}, false) === 100, "solution peek = 100 XP");
+assert(api.xpIntoLevel(30080) === 80, "xp into level");
+const lu = api.levelUpInfo(29990, 30070);
+assert(lu.leveledUp && lu.from === 1 && lu.to === 2 && !lu.glitch, "level up info");
+assert(api.levelUpInfo(2969990, 2970070).glitch, "level 100 glitch flag");
+assert(!api.levelUpInfo(100, 180).leveledUp, "no level up same level");
+for (const needle of ["goal-form","goal-type","goal-purpose","goal-experience","goal-text",
+  "goal-section","world2-section","levelup-overlay","levelup-close","prefers-reduced-motion",
+  "Practice again (+200 XP)","30,000 XP","200 new lessons","What do you want to create?"])
+  assert(html.includes(needle) || extract.includes(needle), "goal/glitch/levelup: " + needle);
+const path1 = api.buildGoalPath({type:"website",purpose:"Fan page",experience:"beginner",
+  text:"fan site with leaderboard"}, LESSONS);
+assert(path1.steps.length >= 15 && path1.steps[path1.steps.length-1].publish,
+  "goal path ends with publish step");
+assert(path1.steps.filter(x=>x.lessonId).every(x=>LESSONS.some(l=>l.id===x.lessonId)),
+  "goal path lessons exist");
+assert(path1.steps[0].track === "web", "website goal starts web track");
+const path2 = api.buildGoalPath({type:"chess",experience:"advanced",text:"chess bot"}, LESSONS);
+assert(path2.steps[0].track === "chess", "chess goal starts chess track");
+const prog = api.goalPathProgress(path1, {[path1.steps[0].lessonId]:true});
+assert(prog.done === 1 && prog.next && prog.percent > 0, "goal progress");
+assert(api.validateGoal({type:"nope"}).goal.type === "website", "goal type fallback");
+assert(api.GLITCH_LESSONS.length === 200, "200 glitch lessons");
+for (const tr of ["web","python","game","chess","3d"])
+  assert(api.GLITCH_LESSONS.filter(l=>l.track===tr).length === 40, "40 glitch " + tr);
+assert(new Set(api.GLITCH_LESSONS.map(l=>l.id)).size === 200, "glitch ids unique");
+assert(new Set(api.GLITCH_LESSONS.map(l=>l.title)).size === 200, "glitch titles unique");
+assert(api.GLITCH_LESSONS.every(l=>l.xp===200 && l.glitch), "glitch lessons 200 XP");
+for (const lesson of api.GLITCH_LESSONS) {
+  let output = lesson.solution;
+  if (lesson.track === "python") {
+    const res = runPython(lesson.solution);
+    assert(!res.error, lesson.id + " python runs" + (res.error ? " " + res.error : ""));
+    output = res.output;
+  }
+  const results = checkLesson(lesson, lesson.solution, output);
+  assert(results.every(r=>r.ok), lesson.id + " solution passes: " +
+    results.filter(r=>!r.ok).map(r=>r.label).join(","));
+  assert(lesson.quiz.options.length === 4, lesson.id + " quiz");
+}
+assert(!api.glitchUnlocked(2969999) && api.glitchUnlocked(2970000), "glitch unlock level 100");
+assert(api.findAnyLesson("glitch-web-1").glitch, "findAnyLesson glitch");
+assert(parseRouteHash("#/goal").name === "goal" && parseRouteHash("#/glitch") === null,
+  "goal route, no glitch teaser route");
+// ---- v2.18.1 hidden admin panel ----
+assert(api.adminPanelHash() === "#/adminpanelcodequest", "admin panel hash");
+for (const h of ["#/adminpanelcodequest", "#adminpanelcodequest",
+                 "#/adminpanelcodequest#404", "#/adminpanelcodequest/"])
+  assert(api.isAdminPanelHash(h), "admin hash accepted " + h);
+for (const h of ["#/admin", "#/adminpanel", "#/status", "#/projects", ""])
+  assert(!api.isAdminPanelHash(h), "non-admin hash rejected " + h);
+assert(api.parseRouteHash("#/adminpanelcodequest").name === "adminpanel", "admin route");
+assert(api.parseRouteHash("#/adminpanelcodequest#404").name === "adminpanel", "admin route with 404 fragment");
+assert(api.canAccessAdminPanel(true, "Codequest", false), "owner username can access");
+assert(api.canAccessAdminPanel(true, "coder123", true), "codingAdmins admin can access");
+assert(!api.canAccessAdminPanel(true, "coder123", false), "normal user blocked");
+assert(!api.canAccessAdminPanel(false, "Codequest", true), "guest blocked");
+assert(!api.canAccessAdminPanel(true, "codequest123", false), "lookalike blocked");
+const rep = api.decodeModerationReport({name: "projects/x/documents/codingReports/abc",
+  fields: {reporterUid: {stringValue: "u1"}, targetType: {stringValue: "project"},
+    targetId: {stringValue: "p1"}, targetUsername: {stringValue: "bob"},
+    reason: {stringValue: "spam"}, createdAt: {integerValue: "123"}}});
+assert(rep.id === "abc" && rep.targetUsername === "bob" && rep.createdAt === 123, "report decode");
+const users = [{username: "Alice"}, {username: "bob"}, {username: "alicia"}];
+assert(api.adminSearchUsers(users, "ali").length === 2, "user search filters");
+assert(api.adminSearchUsers(users, "").length === 3, "user search empty = all");
+assert(api.adminSearchUsers(users, "zzz").length === 0, "user search no match");
+const sum = api.adminPanelSummary({registeredUsers: 5, projectsHosted: 2, reports: 1,
+  profiles: 4, banned: 1, lessons: 400});
+assert(sum.registeredUsers === 5 && sum.reports === 1 && sum.banned === 1, "admin summary");
+assert(api.adminPanelSummary({}).registeredUsers === null, "admin summary honest null");
+// PIN: hash only in code, lockout after max wrong tries
+assert(extract.includes("ADMIN_PIN_HASH") && extract.includes("checkAdminPin") &&
+       extract.includes("codequest-admin:"), "PIN salted hash comparison");
+assert(!/ADMIN_PIN\s*=\s*"/.test(extract), "no plaintext PIN constant");
+assert(api.ADMIN_PIN_MAX_TRIES === 5 && api.ADMIN_PIN_LOCKOUT_MS === 300000, "PIN lockout settings");
+let pinState = {tries: 0, lockedUntil: 0};
+for (let i = 0; i < 4; i++) pinState = api.adminPinAfterWrong(pinState.tries, 1000);
+assert(!pinState.locked && pinState.tries === 4, "4 wrong PIN tries not locked yet");
+pinState = api.adminPinAfterWrong(pinState.tries, 1000);
+assert(pinState.locked && pinState.lockedUntil === 301000, "5th wrong PIN locks 5 minutes");
+assert(api.adminPinLockout(pinState.tries, pinState.lockedUntil, 2000).locked, "lockout active");
+assert(!api.adminPinLockout(pinState.tries, pinState.lockedUntil, 301001).locked, "lockout expires");
+for (const needle of ["showAdminPanel", "renderAdminPin", "renderAdminPanel", "showNotFound",
+                      "admin-user-search", "data-admin-ban", "data-admin-unban",
+                      "data-admin-strikes", "data-admin-del-proj", "admin-reports-list",
+                      "codingAdminPinTries"])
+  assert(extract.includes(needle), "admin panel: " + needle);
+// hidden: no nav/footer/menu link to the admin route in static HTML
+const staticHtml = shell;
+assert(!staticHtml.includes("adminpanelcodequest"), "admin route not linked in page HTML");
+// ---- v2.18.1 admin route fix ----
+assert(extract.includes('id="admin-checking"'), "admin gate shows checking state, not instant 404");
+assert(extract.includes("Promise.race([checks,timeout])"), "admin auth check has timeout fallback");
+assert(extract.includes("auth.username"), "username persisted on saved session for owner check");
+assert(!/function showAdminPanel\(\)\{[^}]*<h1>404/.test(extract), "showAdminPanel does not paint 404 before auth check");
+assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){showNotFound();return;}"),
+  "404 only after auth check fails");
+// ---- v2.19.0 device detection + settings ----
+(function deviceSettingsTests(){
+  const d = api.detectDevice;
+  assert(d({width:390,height:844,userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)",maxTouchPoints:5,pointerCoarse:true}).type==="phone","iPhone = phone");
+  assert(d({width:844,height:390,userAgent:"iPhone",maxTouchPoints:5}).layout==="phone","iPhone landscape keeps phone layout");
+  assert(d({width:820,height:1180,userAgent:"Mozilla/5.0 (iPad; CPU OS 17_0)",maxTouchPoints:5}).type==="tablet","iPad = tablet");
+  assert(d({width:1180,height:820,platform:"MacIntel",maxTouchPoints:5,userAgent:"Macintosh"}).type==="tablet","iPad desktop UA = tablet");
+  assert(d({width:800,height:1280,userAgent:"Mozilla/5.0 (Linux; Android 14; SM-X710)",maxTouchPoints:5}).type==="tablet","Android tablet");
+  assert(d({width:412,height:915,userAgent:"Mozilla/5.0 (Linux; Android 14; Pixel) Mobile",maxTouchPoints:5}).type==="phone","Android phone");
+  assert(d({width:1440,height:900,userAgent:"Mozilla/5.0 (Windows NT 10.0)",maxTouchPoints:0}).type==="computer","Windows = computer");
+  assert(d({width:1440,height:900,userAgent:"Windows"}).layout==="computer","computer layout wide");
+  const narrow=d({width:600,height:800,userAgent:"Windows NT",maxTouchPoints:0});
+  assert(narrow.type==="computer"&&narrow.layout==="phone","narrow computer window gets compact layout");
+  assert(d({width:1024,height:768,maxTouchPoints:5,pointerCoarse:true}).layout==="tablet","touch 1024 = tablet layout");
+  // settings normalize / theme
+  assert(api.normalizeSettings({theme:"light",textSize:"large",deviceLayout:"tablet",sound:false,reduceMotion:true}).theme==="light","settings keep valid");
+  assert(api.normalizeSettings({theme:"neon",textSize:"huge",deviceLayout:"watch"}).theme==="system","settings reject invalid");
+  assert(api.normalizeSettings(null).deviceLayout==="auto"&&api.normalizeSettings(null).sound===true,"settings defaults");
+  assert(api.resolveTheme("system",true)==="dark"&&api.resolveTheme("system",false)==="light","system theme follows device");
+  assert(api.resolveTheme("light",true)==="light","light theme forced");
+  const store={_:{},getItem(k){return this._[k]||null;},setItem(k,v){this._[k]=v;}};
+  api.saveSettings({theme:"dark",textSize:"small",deviceLayout:"phone",sound:false,reduceMotion:true},store);
+  const back=api.loadSettings(store);
+  assert(back.theme==="dark"&&back.deviceLayout==="phone"&&back.sound===false,"settings save/load round-trip");
+  assert(api.parseRouteHash("#/settings").name==="settings","settings route");
+  for(const n of ["js/device.js","data-device-label","layout-phone","layout-tablet","layout-computer",
+      "#bottom-nav{display:none}","body.layout-phone #bottom-nav","body.layout-tablet .split",
+      "body.layout-computer main","data-theme=\"light\"","reduce-motion","text-large",
+      "showSettings","set-theme","set-device","set-motion","set-sound",
+      'action==="settings")goNav("settings")',"applyDeviceAndSettings","playUiSound"])
+    assert(html.includes(n)||extract.includes(n)||css.includes(n),"device/settings: "+n);
+  assert(!extract.includes('action==="settings"||action==="login")goNav("account")'),"Settings no longer opens profile/account");
+  assert(css.includes("body.layout-phone #bottom-nav{display:grid"),"phone bottom nav styled in real stylesheet");
+})();
+// ---- v2.21.0 secret World 2 ----
+(function world2Tests(){
+  assert(!api.worldUnlocked(2969999) && api.worldUnlocked(2970000), "World 2 unlocks at Level 100");
+  assert(api.normalizeWorld(2, 0) === 1, "World 2 forced back to 1 before Level 100");
+  assert(api.normalizeWorld(2, 2970000) === 2 && api.normalizeWorld(1, 2970000) === 1,
+    "world switch after unlock");
+  assert(api.worldName(1) === "World 1" && api.worldName(2) === "World 2", "world names");
+  const cross = api.levelUpInfo(2969990, 2970070);
+  assert(cross.world2 && cross.glitch, "crossing 100 triggers transformation");
+  assert(!api.levelUpInfo(2970000, 3000000).world2, "no re-transform after 100");
+  assert(api.parseRouteHash("#/world/1").world === 1 && api.parseRouteHash("#/world/2").world === 2,
+    "world routes");
+  assert(api.parseRouteHash("#/glitch") === null, "no glitch route shown");
+  // nothing spoils it before Level 100
+  for (const spoiler of ["After Level 100: the Glitch version", "GLITCH MODE",
+      "unlocks the glitched version", "Glitch locked", "200 Glitch lessons after",
+      'name==="glitch"', '"#/glitch"'])
+    assert(!extract.includes(spoiler) && !html.includes(spoiler), "no spoiler: " + spoiler);
+  assert(!api.supportAnswer("what is glitch mode", LESSONS).text.toLowerCase().includes("glitch lessons"),
+    "support does not spoil World 2");
+  for (const n of ["world-switcher", "data-world", "World 1", "World 2", "world-transform",
+      "playWorldTransform", "maybeTransformWorld", "setWorld", "currentWorld",
+      "world2Seen", "body.world-2", "wt-shake", "200 NEW LESSONS"])
+    assert(html.includes(n) || extract.includes(n) || css.includes(n), "world2: " + n);
+  assert(html.includes('id="world-switcher" hidden'), "switcher hidden before unlock");
+  assert(extract.includes('ws.hidden=!worldUnlocked(state.xp)'), "switcher only after Level 100");
+  assert(extract.includes('currentWorld()===2?glitchHomeHtml():goalHomeHtml()'),
+    "World 2 lessons only in World 2");
+})();
+
+// ---- v2.21.0 public/ + index.js server structure ----
+(function structureTests(){
+  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  assert(rootIndex.includes('location.replace("public/"+location.search+location.hash)'),
+    "root index.html is only the GitHub Pages redirect into public/");
+  const serverEntry = fs.readFileSync(path.join(dir, "index.js"), "utf8");
+  assert(serverEntry.includes("http.createServer") && serverEntry.includes("process.env.PORT") === false,
+    "index.js is the Node server entry");
+  for (const f of ["server/config.js","server/mime.js","server/static.js","server/routes.js",
+                   "package.json","render.yaml","Procfile",".gitignore",
+                   "public/manifest.webmanifest","public/assets/coding-platform-logo.svg",
+                   "public/status/index.html","public/adminpanelcodequest/index.html",
+                   "status/index.html","adminpanelcodequest/index.html"])
+    assert(fs.existsSync(path.join(dir, f)), "exists " + f);
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+  assert(pkg.main === "index.js" && pkg.scripts.start === "node index.js" && !pkg.dependencies,
+    "package.json: main+start index.js, zero dependencies");
+  const render = fs.readFileSync(path.join(dir, "render.yaml"), "utf8");
+  assert(render.includes("startCommand: node index.js") && render.includes("healthCheckPath: /healthz"),
+    "render.yaml starts index.js with /healthz");
+  assert(scriptSrcs.length >= 50, "50+ js modules (" + scriptSrcs.length + ")");
+  assert(scriptSrcs.filter(s => s.startsWith("js/lessons/")).length === 20,
+    "lessons split 20 files (4 per track)");
+  assert(scriptSrcs.filter(s => s.startsWith("js/app/")).length === 16,
+    "app split into 16 files, no giant app.js");
+  assert(!fs.existsSync(path.join(pub, "js/app.js")), "public/js/app.js gone (split)");
+  const biggest = Math.max(...scriptSrcs.map(s => fs.statSync(path.join(pub, s)).size));
+  assert(biggest < 90000, "biggest js file < 90KB (" + biggest + ")");
+  const { resolvePublicFile } = require(path.join(dir, "server/static.js"));
+  assert(resolvePublicFile("/../index.js") === null, "traversal outside public/ blocked");
+  assert(resolvePublicFile("/index.html") !== null, "public index resolves");
+  const { contentType } = require(path.join(dir, "server/mime.js"));
+  assert(contentType("x.webmanifest").includes("manifest"), "webmanifest mime");
+})();
