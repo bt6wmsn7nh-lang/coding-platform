@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/fun.css">
 <link rel="stylesheet" href="css/effects.css">
 <link rel="stylesheet" href="css/lessons-page.css">
+<link rel="stylesheet" href="css/organized.css">
 <script src="js/device.js"></script>
 <script src="js/site-theme.js"></script>
 <script src="js/site-config.js"></script>
@@ -35,7 +36,7 @@
 <body>
 <header>
   <button class="brand" id="brand-home" type="button" title="Coding Platform lessons" aria-label="Coding Platform lessons"><img id="brand-logo" class="cp-logo" src="assets/coding-platform-logo.png" alt="Coding Platform logo" width="44" height="44"><span>Coding Platform</span></button>
-  <nav aria-label="Main">
+  <nav class="main-nav" aria-label="Main">
     <button id="nav-lessons" type="button">Lessons</button>
     <button id="nav-projects" type="button">&#9733; Projects</button>
     <button id="nav-files" type="button">Files</button>
@@ -64,16 +65,18 @@
   <div class="menu-head"><div id="menu-user">Guest<span class="muted">Log in to save progress everywhere</span></div>
     <button id="menu-close" type="button" aria-label="Close menu" title="Close">&#10005;</button></div>
   <div class="menu-device" data-device-label>Detecting device...</div>
+  <div class="menu-group" aria-hidden="true">You</div>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="profile">&#128100; Profile</button>
-  <button type="button" class="menu-item" role="menuitem" data-menu-item="members">&#128101; Members</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="settings">&#9881; Settings</button>
+  <div class="menu-group" aria-hidden="true">Community</div>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="members">&#128101; Members</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="discord">&#128172; CodeQuest Discord</button>
+  <div class="menu-group" aria-hidden="true">Help &amp; site</div>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="support">&#129302; AI Support</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="status">&#128202; Status</button>
-  <div class="menu-sep"></div>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="terms">&#128220; Terms</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="privacy">&#128274; Privacy Policy</button>
-  <button type="button" class="menu-item" role="menuitem" data-menu-item="discord">&#128172; CodeQuest Discord</button>
-  <button type="button" class="menu-item" role="menuitem" data-menu-item="support">&#129302; AI Support</button>
-  <div class="menu-sep"></div>
+  <div class="menu-group" aria-hidden="true">Account</div>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="login" id="menu-login">&#128273; Log in / Sign up</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="logout" id="menu-logout" hidden>&#128682; Log out</button>
 </nav>
@@ -143,9 +146,23 @@
   </form>
 </section>
 <footer>
-  Coding Platform <span id="version-label">v2.36.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
-  Progress saves in this browser, and to your account on the server if you log in.
-  BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.
+  <div class="footer-inner">
+    <div class="footer-brand">Coding Platform <span id="version-label">v2.37.0</span>
+      <span class="muted">Free for everyone. Learn, build and host your projects.</span></div>
+    <nav class="footer-links" aria-label="Footer">
+      <strong>Site</strong>
+      <a href="#/lessons">Lessons</a>
+      <a href="#/projects">Projects</a>
+      <a href="#/status">Status</a>
+      <a href="#/privacy">Privacy Policy</a>
+      <a href="#/terms">Terms</a>
+      <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
+    </nav>
+    <div class="footer-notes">
+      <p>Progress saves in this browser, and to your account on the server if you log in.</p>
+      <p>BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.</p>
+    </div>
+  </div>
 </footer>
 <script src="js/core.js"></script>
 <script src="js/lessons/web-01.js"></script>
