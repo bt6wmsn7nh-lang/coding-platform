@@ -213,6 +213,103 @@ body.glitch-mode header{box-shadow:0 0 0 2px #e879f9,0 0 24px rgba(34,211,238,.4
 #support-input{flex:1;min-width:0}
 .support-discord{padding:0 12px 10px;font-size:13px;color:var(--muted)}
 @media (max-width:520px){#support-panel{right:8px;left:8px;width:auto}}
+/* ---- v2.19.0 device layouts (phone/tablet/computer) + settings ---- */
+html,body{overflow-x:clip;max-width:100%}
+img,svg,canvas,iframe,video{max-width:100%}
+pre,code{overflow-wrap:anywhere}
+#bottom-nav{display:none}
+.menu-device{padding:2px 12px 10px;color:var(--muted);font-size:13px}
+.settings-grid{display:grid;gap:14px}
+.settings-row{display:grid;gap:6px}
+.settings-row label{font-weight:700}
+.settings-row select{min-height:46px;width:100%}
+.settings-check{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer;min-height:44px}
+.settings-check input{width:22px;height:22px;accent-color:var(--accent2)}
+/* light theme (Settings -> Appearance) */
+html[data-theme="light"]{--bg:#eef4ff;--panel:#ffffff;--panel2:#e2ebfb;--text:#12203a;--muted:#4b5f82;--accent:#0369a1;--accent2:#2563eb;--border:#b9cbe8}
+html[data-theme="light"] body{background:var(--bg);color:var(--text)}
+html[data-theme="light"] header{background:rgba(238,244,255,.96)}
+html[data-theme="light"] .teach,html[data-theme="light"] .quick-card,html[data-theme="light"] .proj-card,html[data-theme="light"] .card{background:var(--panel)}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] .publish-form textarea{background:#fff;color:var(--text)}
+html[data-theme="light"] #menu-drawer,html[data-theme="light"] #support-panel,html[data-theme="light"] .levelup-card{background:#fff}
+html[data-theme="light"] .support-msg.bot{background:var(--panel2)}
+html[data-theme="light"] #bottom-nav{background:rgba(255,255,255,.98)}
+/* text size + reduce animations (Settings) */
+body.text-small{font-size:14px}
+body.text-large{font-size:18px}
+body.text-large button,body.text-large input,body.text-large select{font-size:1.05em}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.reduce-motion .confetti{display:none!important}
+/* PHONE layout: bottom nav, compact, stacked editor/preview */
+body.layout-phone{font-size:15px;line-height:1.45}
+body.layout-phone header{flex-wrap:nowrap;gap:8px;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+body.layout-phone header nav{display:none}
+body.layout-phone header .brand{font-size:16px;gap:7px;margin-right:0;min-height:44px;padding:2px}
+body.layout-phone header .brand .cp-logo{width:28px;height:28px}
+body.layout-phone .xpbox{margin-left:auto;width:auto;text-align:right;font-size:12px;white-space:nowrap}
+body.layout-phone .xpbox .bar{min-width:76px;width:76px;margin-left:auto;height:6px}
+body.layout-phone main{padding:12px max(12px,env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+body.layout-phone footer{padding:14px 12px calc(92px + env(safe-area-inset-bottom));font-size:13px}
+body.layout-phone h1{font-size:26px;line-height:1.15;margin:8px 0}
+body.layout-phone h2{font-size:20px;line-height:1.2}
+body.layout-phone .home-hero{gap:10px;flex-wrap:nowrap}
+body.layout-phone .home-hero .cp-logo{width:48px;height:48px}
+body.layout-phone .grid,body.layout-phone .quick-grid,body.layout-phone .proj-grid{grid-template-columns:1fr;gap:10px}
+body.layout-phone .card,body.layout-phone .quick-card,body.layout-phone .proj-card,body.layout-phone .teach{padding:12px;border-radius:12px}
+body.layout-phone button{min-height:44px;padding:9px 13px}
+body.layout-phone .row{gap:8px;margin:10px 0}
+body.layout-phone .row button{flex:1 1 auto}
+body.layout-phone input[type="text"],body.layout-phone input[type="search"],body.layout-phone input[type="email"],body.layout-phone input[type="password"],body.layout-phone select,body.layout-phone textarea{font-size:16px;min-height:44px}
+body.layout-phone .split{grid-template-columns:1fr;gap:10px}
+body.layout-phone textarea.editor{min-height:220px;padding:10px;font-size:16px;line-height:1.45;border-radius:12px}
+body.layout-phone iframe.preview{height:300px;border-radius:12px}
+body.layout-phone canvas.game{width:100%}
+body.layout-phone .quiz-opt{min-height:48px;padding:10px 12px}
+body.layout-phone .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+body.layout-phone .tabs button{flex:none}
+body.layout-phone .vscode{grid-template-columns:1fr;min-height:0;border-radius:12px}
+body.layout-phone .vs-explorer{max-height:240px;border-right:none;border-bottom:1px solid var(--border);padding:8px}
+body.layout-phone .vs-editor-wrap{grid-template-columns:38px 1fr;min-height:280px}
+body.layout-phone .vs-highlight,body.layout-phone .vs-code textarea{padding:10px;font-size:16px}
+body.layout-phone #bottom-nav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:1050;background:rgba(13,21,38,.98);border-top:1px solid var(--border);padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+body.layout-phone #bottom-nav button{border:none;background:none;border-radius:10px;min-height:52px;padding:4px 2px;font-size:11px;line-height:1.15;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+body.layout-phone #bottom-nav button .bn-icon{font-size:19px;line-height:1;color:var(--text)}
+body.layout-phone #bottom-nav button.nav-active{background:var(--accent2)!important;color:#fff!important}
+body.layout-phone #bottom-nav button.nav-active .bn-icon{color:#fff}
+body.fs-on #bottom-nav,body.fs-fill #bottom-nav{display:none!important}
+body.layout-phone #support-btn{right:max(10px,env(safe-area-inset-right));bottom:calc(68px + env(safe-area-inset-bottom));padding:10px 14px;min-height:44px}
+body.layout-phone #support-panel{right:8px;left:8px;width:auto;bottom:calc(120px + env(safe-area-inset-bottom));height:min(70dvh,560px);border-radius:16px}
+body.layout-phone #proj-home-logo{width:46px;height:46px;left:max(10px,env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom))}
+body.layout-phone .touch{display:flex;gap:12px;justify-content:space-between}
+body.layout-phone .dpad{grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px}
+body.layout-phone .jumpbtn{width:76px;height:76px}
+@media (max-width:380px){body.layout-phone header .brand span{font-size:15px}body.layout-phone .xpbox .bar{display:none}body.layout-phone #bottom-nav button{font-size:10px}}
+/* TABLET layout: medium top nav, side-by-side editor/preview, 2-col cards */
+body.layout-tablet main{max-width:1020px;padding:18px max(18px,env(safe-area-inset-right)) 36px max(18px,env(safe-area-inset-left))}
+body.layout-tablet header{gap:8px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
+body.layout-tablet header nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+body.layout-tablet header nav::-webkit-scrollbar{display:none}
+body.layout-tablet header nav button{flex:none;min-height:44px;padding:8px 12px}
+body.layout-tablet .xpbox{font-size:13px}
+body.layout-tablet .grid,body.layout-tablet .quick-grid,body.layout-tablet .proj-grid{grid-template-columns:repeat(2,1fr);gap:14px}
+body.layout-tablet .split{grid-template-columns:1fr 1fr;gap:14px}
+body.layout-tablet textarea.editor{min-height:320px;font-size:16px}
+body.layout-tablet iframe.preview{height:380px}
+body.layout-tablet .vscode{grid-template-columns:210px 1fr;min-height:520px}
+body.layout-tablet button{min-height:44px}
+body.layout-tablet input,body.layout-tablet select{font-size:16px;min-height:44px}
+body.layout-tablet .touch{display:flex}
+body.layout-tablet #support-panel{width:min(420px,calc(100vw - 32px))}
+body.layout-tablet .home-hero .cp-logo{width:60px;height:60px}
+/* COMPUTER layout: full nav, wide editor */
+body.layout-computer main{max-width:1240px;padding:24px 20px 48px}
+body.layout-computer .grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+body.layout-computer textarea.editor{min-height:420px}
+body.layout-computer iframe.preview{height:440px}
+body.layout-computer .vscode{grid-template-columns:270px 1fr;min-height:620px}
+body.layout-computer .vs-editor-wrap{min-height:420px}
+body.layout-computer canvas.game{max-width:560px}
+body.layout-computer .home-hero .cp-logo{width:84px;height:84px}
 footer{border-top:1px solid var(--border);padding:18px 16px;color:var(--muted);text-align:center;font-size:14px}
 @media (max-width:820px){
   .split{grid-template-columns:1fr}
