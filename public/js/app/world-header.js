@@ -77,11 +77,23 @@
     syncFsButtons();
   }
   function setActiveNav(name){
-    if(name==="home")name="lessons";
+    if(name==="home"||name==="goal")name="lessons";
+    if(document.body&&document.body.setAttribute)
+      document.body.setAttribute("data-page",name||"");
     ["lessons","projects","files","playground","cheats","account"].forEach(function(n){
       const el=document.getElementById("nav-"+n);
-      if(el&&el.classList)el.classList.toggle("nav-active",n===name);
+      if(el&&el.classList){el.classList.toggle("nav-active",n===name);
+        el.setAttribute("aria-current",n===name?"page":"false");}
       const bn=document.getElementById("bn-"+n);
       if(bn&&bn.classList){bn.classList.toggle("nav-active",n===name);bn.setAttribute("aria-current",n===name?"page":"false");}
     });
+    /* the same current page is marked inside the hamburger menu */
+    const menuFor={account:"profile",profile:"profile",settings:"settings",
+      members:"members",status:"status",terms:"terms",privacy:"privacy"};
+    if(document.querySelectorAll)
+      document.querySelectorAll("[data-menu-item]").forEach(function(item){
+        const on=item.getAttribute("data-menu-item")===(menuFor[name]||"");
+        if(item.classList)item.classList.toggle("menu-active",on);
+        item.setAttribute("aria-current",on?"page":"false");
+      });
   }

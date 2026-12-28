@@ -1,7 +1,7 @@
 "use strict";
 /* Coding Platform app/settings-status.js - classic script, shared scope, load order matters (see public/index.html) */
   function showSettings(){
-    stopLoop();renderHeader();setActiveNav("");
+    stopLoop();renderHeader();setActiveNav("settings");
     const s=loadSettings();
     function sel(id,label,opts,val){
       return '<div class="settings-row"><label for="'+id+'">'+label+'</label><select id="'+id+'">'
@@ -39,7 +39,7 @@
     window.scrollTo(0,0);
   }
   function showStatus(){
-    stopLoop();renderHeader();setActiveNav("");
+    stopLoop();renderHeader();setActiveNav("status");
     app.innerHTML='<h1>Status</h1><p class="muted">Real numbers only, straight from the server. If a number is not available yet, it says so.</p>'
       +'<div class="quick-grid" id="status-grid"><section class="quick-card"><h3>Server</h3><p>Checking...</p></section></div>'
       +'<section class="card" style="margin-top:16px"><h2>Safety</h2><p>Built-in detection blocks inappropriate usernames, bios and project titles/descriptions (including leetspeak tricks). Blocked publish attempts add a strike; '+BAN_STRIKE_LIMIT+' strikes or serious rule-breaking = banned from hosting. It is built into the page, not a hosted AI, and not perfect - appeal mistakes in the <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a> support channel. See the <a href="#/terms">Terms</a>.</p></section>'
@@ -92,7 +92,7 @@
     window.scrollTo(0,0);
   }
   function showLegal(which){
-    stopLoop();renderHeader();setActiveNav("");
+    stopLoop();renderHeader();setActiveNav(which);
     const privacy='<h1>Privacy Policy</h1><p class="muted">Last updated '+TERMS_VERSION+'. Plain language.</p>'
       +'<section class="card"><h2>What we save</h2><p>Without an account: your progress, code and files save only in your browser on your device. With a free account: your username, email, XP, finished lessons, code, files and project count save on our server (Google Firebase) so they follow you between devices. Projects you publish are public: title, your chosen name, description and code can be seen and remixed by anyone. Your public profile (#/user/your-username) shows your username, bio, level/XP, lessons done, badges and hosted projects - never your email. At signup we also ask your full name and birthday for account recovery: that is private information, saved only in your private account record, never shown on your profile, projects or the status page, and only used to verify you during recovery/support.</p>'
       +'<h2>What we never do</h2><p>No selling your data. No ads. No tracking you around the web. We never see or store your password - Firebase Auth handles passwords. Never put passwords, addresses or other private info in a project or username. Safety: our built-in detection checks usernames, bios and project titles/descriptions on your device/in the page and blocks inappropriate text; strikes, bans and reports you send are saved with your account so rule-breaking can be enforced and appealed.</p>'

@@ -103,7 +103,7 @@
       +'<p class="proj-msg" data-member-msg="'+esc(m.uid)+'" aria-live="polite"></p></article>';
   }
   function showMembers(){
-    stopLoop();renderHeader();setActiveNav("");
+    stopLoop();renderHeader();setActiveNav("members");
     pushHash("#/members");
     if(!auth||!auth.uid){
       app.innerHTML='<h1>&#128101; Members</h1><section class="card">'
@@ -264,7 +264,7 @@
   }
   function collabHash(id){return "#/collab/"+encodeURIComponent(id);}
   function showCollab(id,known){
-    stopLoop();renderHeader();setActiveNav("");
+    stopLoop();renderHeader();setActiveNav("members");
     pushHash(collabHash(id));
     if(!auth||!auth.uid){
       app.innerHTML='<h1>Project together</h1><section class="card"><p>Log in to open this shared project.</p>'
