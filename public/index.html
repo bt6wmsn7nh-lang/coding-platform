@@ -26,13 +26,14 @@
 <link rel="stylesheet" href="css/profile.css">
 <link rel="stylesheet" href="css/members.css">
 <link rel="stylesheet" href="css/fun.css">
+<link rel="stylesheet" href="css/effects.css">
 <script src="js/device.js"></script>
 <script src="js/site-theme.js"></script>
 <script src="js/site-config.js"></script>
 </head>
 <body>
 <header>
-  <button class="brand" id="brand-home" type="button" title="Coding Platform lessons" aria-label="Coding Platform lessons"><svg class="cp-logo" aria-hidden="true" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="92" height="92" rx="22" fill="#0b1220" stroke="#24365c" stroke-width="3"/><path d="M37 29 L20 50 L37 71" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 25 L43 75" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/><path d="M63 29 L80 50 L63 71" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Coding Platform</span></button>
+  <button class="brand" id="brand-home" type="button" title="Coding Platform lessons" aria-label="Coding Platform lessons"><img id="brand-logo" class="cp-logo" src="assets/coding-platform-logo.png" alt="Coding Platform logo" width="44" height="44"><span>Coding Platform</span></button>
   <nav aria-label="Main">
     <button id="nav-lessons" type="button">Lessons</button>
     <button id="nav-projects" type="button">&#9733; Projects</button>
@@ -141,7 +142,7 @@
   </form>
 </section>
 <footer>
-  Coding Platform <span id="version-label">v2.31.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
+  Coding Platform <span id="version-label">v2.32.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
   Progress saves in this browser, and to your account on the server if you log in.
   BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.
 </footer>
@@ -201,6 +202,7 @@
 <script src="js/admin-ai.js"></script>
 <script src="js/members.js"></script>
 <script src="js/code-access.js"></script>
+<script src="js/effects.js"></script>
 <script src="js/app/state.js"></script>
 <script src="js/app/fullscreen-ui.js"></script>
 <script src="js/app/world-header.js"></script>
