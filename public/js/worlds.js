@@ -16,10 +16,33 @@ const WORLD_THEMES=["Quest","Glitch","Neon","Crystal","Void","Solar","Frost","Em
 function worldTheme(world){return WORLD_THEMES[(Math.max(1,world)-1)%WORLD_THEMES.length];}
 function xpForWorld(world){return 1000*Math.max(1,Math.floor(world)||1);}
 function worldUnlockLevel(world){return world<=1?1:(world-1)*100;}
-function highestUnlockedWorld(xp){
+const MAX_LEVEL=1000;
+const MAX_WORLD=11; /* World 11 unlocks exactly at Level 1,000 */
+function ownerMaxActive(username){
+  if(username!==undefined&&username!==null&&username!=="")
+    return typeof isOwnerUsername==="function"&&isOwnerUsername(username);
+  try{ /* current logged-in user (app scope); guests/authorName do not count */
+    if(typeof auth!=="undefined"&&auth&&auth.uid)
+      return typeof isOwnerUsername==="function"
+        &&isOwnerUsername((typeof cloudUser!=="undefined"&&cloudUser&&cloudUser.username)||auth.username);
+  }catch(e){}
+  return false;
+}
+function displayLevelFor(username,xp){
+  if(ownerMaxActive(username))return MAX_LEVEL;
   const lvl=(typeof levelForXp==="function")?levelForXp(xp)
     :Math.floor(Math.max(0,xp||0)/30000)+1;
-  return Math.floor(lvl/100)+1;
+  return Math.min(MAX_LEVEL,lvl);
+}
+function highestUnlockedWorld(xp,username){
+  if(ownerMaxActive(username))return MAX_WORLD;
+  const lvl=(typeof levelForXp==="function")?levelForXp(xp)
+    :Math.floor(Math.max(0,xp||0)/30000)+1;
+  return Math.min(MAX_WORLD,Math.floor(Math.min(MAX_LEVEL,lvl)/100)+1);
+}
+function normalizeWorldFor(username,world,xp){
+  const w=Math.floor(Number(world))||1;
+  return Math.min(Math.max(1,w),highestUnlockedWorld(xp,username));
 }
 function worldLessonCount(world){
   world=Math.max(1,Math.floor(world)||1);

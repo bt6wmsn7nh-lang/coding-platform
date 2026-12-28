@@ -1,6 +1,6 @@
 "use strict";
 const XP_PER_LESSON=1000,XP_PER_LEVEL=30000;
-function levelForXp(xp){return Math.floor(Math.max(0,xp||0)/XP_PER_LEVEL)+1;}
+function levelForXp(xp){const l=Math.floor(Math.max(0,xp||0)/XP_PER_LEVEL)+1;return typeof MAX_LEVEL!=="undefined"?Math.min(MAX_LEVEL,l):l;}
 function xpIntoLevel(xp){return Math.max(0,xp||0)%XP_PER_LEVEL;}
 function levelUpInfo(oldXp,newXp){const a=levelForXp(oldXp),b=levelForXp(newXp);const wa=Math.floor(a/100)+1,wb=Math.floor(b/100)+1;return {leveledUp:b>a,from:a,to:b,glitch:wb>wa,world2:a<100&&b>=100,newWorld:wb>wa?wb:0};}
 function checkLesson(lesson,code,output){
