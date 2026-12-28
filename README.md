@@ -37,9 +37,9 @@ Open `index.html` in a browser, or visit the GitHub Pages site: https://bt6wmsn7
 
 **v2.17.0 goal form + Glitch + level-up:** homepage goal form (what you want to create, site kind, experience, goal in your words) builds a personal lesson path toward publishing your project. Each lesson is **80 XP** (40 if you peek at the solution), each level is **30,000 XP**, progress shows /30,000, and every level up shows an animation (confetti/badge/XP bar, reduced-motion respected). After **Level 100** (2,970,000 XP) the glitched theme + **200 Glitch lessons** unlock (40 per track, advanced generated variants, 80 Glitch XP each). Honest grind: 600 lessons = 48,000 XP, so replaying finished lessons for practice XP (+80 each) is how Level 100 is eventually reachable.
 
-**v2.18.0 hidden admin panel:** an unlinked admin page (typed address only, not in nav/footer/menu) for the owner/admin account with a PIN gate and lockout; everyone else sees 404. Shows counts, reports, user search, ban/unban, strike reset and project delete.
+**v2.18.1 hidden admin panel:** an unlinked admin page (typed address only, not in nav/footer/menu) for the owner/admin account with a PIN gate and lockout; everyone else sees 404. Shows counts, reports, user search, ban/unban, strike reset and project delete.
 
-**v2.18.0 multi-file tree (like Blox):** the site is no longer one single file. `index.html` is a small shell that loads `css/style.css` and the `js/` modules in order (core, lessons split by track, goal, glitch, python, lesson-engine, chess, cheats/playground, files, projects, moderation, admin, hints, fullscreen, logo/routes, account, support, app). No build step; relative paths work on GitHub Pages and opening via a local server. `status/` and `adminpanelcodequest/` redirect folders stay. Upload ALL of these paths to the GitHub repo (folders matter — do not flatten):
+**v2.18.1 multi-file tree (like Blox):** the site is no longer one single file. `index.html` is a small shell that loads `css/style.css` and the `js/` modules in order (core, lessons split by track, goal, glitch, python, lesson-engine, chess, cheats/playground, files, projects, moderation, admin, hints, fullscreen, logo/routes, account, support, app). No build step; relative paths work on GitHub Pages and opening via a local server. `status/` and `adminpanelcodequest/` redirect folders stay. Upload ALL of these paths to the GitHub repo (folders matter — do not flatten):
 
 - `index.html` — 10,316 bytes, md5 `8c4ea482613e5bbc875a63ee80fecda0`
 - `css/style.css` — 20,263 bytes, md5 `03c560d5af094f331fb2084add591c2a`
@@ -75,3 +75,5 @@ Open `index.html` in a browser, or visit the GitHub Pages site: https://bt6wmsn7
 - `README.md` — 9,339 bytes, md5 `bd777631c748993c67a00f7fb0edf8ef`
 
 Total upload: 32 files, 1,436,329 bytes. Do not upload gen.py, patch-*.py, split-multifile.py, curriculum-*.json, expansion.py, test-lessons.js, check-extract.js, rules txt, or PUBLISH.md.
+
+**v2.18.1 admin route fix:** `/adminpanelcodequest/`, `#/adminpanelcodequest` and `#/adminpanelcodequest#404` now reach the admin PIN gate for the owner/admin account (checking state first; 404 only for guests/non-admins after the auth check). Upload `js/app.js`, `js/core.js` and `index.html`.
