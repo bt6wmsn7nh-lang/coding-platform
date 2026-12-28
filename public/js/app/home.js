@@ -1,6 +1,9 @@
 "use strict";
 /* Coding Platform app/home.js - classic script, shared scope, load order matters (see public/index.html) */
-  let homeQuery="",selectedTrack="web",trackTouched=false,lessonShowCount=80;
+  let homeQuery="",selectedTrack="web",trackTouched=false,lessonShowCount=80,showLearnedLessons=false,editingGoalForm=false;
+  function knownTopicsNow(){return state.goal?validateGoal(state.goal).goal.knownTopics:[];}
+  function isLearned(l){return isLessonLearned(l,state.done,knownTopicsNow(),state.skippedLessons);}
+  function visibleLessons(list){return showLearnedLessons?list:list.filter(function(l){return !isLearned(l);});}
   function tierName(num){return num<=8?"Beginner":num<=26?"Intermediate":num<=44?"Advanced":num<=62?"Expert":"Master";}
 
   function xpBadge(l){
@@ -19,7 +22,8 @@
   }
   function lessonsHtml(){
     const q=homeQuery.trim().toLowerCase();
-    let h='<h2 class="section-head" id="lessons-heading">Lessons</h2>'
+    let h='<h2 class="section-head" id="lessons-heading">Lessons - new concepts for you</h2>'
+      +'<label class="learned-toggle"><input type="checkbox" id="show-learned"'+(showLearnedLessons?" checked":"")+'> Show learned lessons (practice - finished, known and skipped)</label>'
       +'<div class="lesson-search"><input type="search" id="lesson-search" '
       +'placeholder="Search '+worldLessonCount(currentWorld()).toLocaleString()+' lessons..." aria-label="Search lessons" value="'+esc(homeQuery)+'">'
       +(q?'<button type="button" class="clear-search" data-clear-search="1">Clear</button>':"")
@@ -41,7 +45,7 @@
       let total=0;
       const groups=TRACKS.map(function(t){
         const lessons=trackLessons(t);
-        const visible=lessons.filter(function(l){return lessonMatches(l,q);});
+        const visible=visibleLessons(lessons).filter(function(l){return lessonMatches(l,q);});
         total+=visible.length;
         if(!visible.length)return "";
         return '<section class="tier-group"><div class="tier-head-row"><h4>'+esc(t.name)
@@ -58,8 +62,9 @@
       return h;
     }
     const t=TRACKS.find(function(x){return x.id===selectedTrack;})||TRACKS[0];
-    const lessons=trackLessons(t);
-    const done=lessons.filter(function(l){return state.done[l.id];}).length;
+    const allTrack=trackLessons(t);
+    const lessons=visibleLessons(allTrack);
+    const done=allTrack.filter(function(l){return state.done[l.id];}).length;
     const next=lessons.find(function(l){return!state.done[l.id];});
     h+='<section class="lesson-panel" role="tabpanel" aria-label="'+esc(t.name)+' lessons">'
       +'<div class="lesson-panel-head"><div><h3>'+esc(t.name)+'</h3>'
@@ -68,9 +73,12 @@
         +esc(next.title)+'</button>':'<span class="xp-badge done-badge">&#10003; track done</span>')
       +'</div>'
       +'<div class="bar" role="progressbar" aria-label="'+esc(t.name)+' progress" '
-      +'aria-valuemin="0" aria-valuemax="'+lessons.length+'" aria-valuenow="'+done+'">'
-      +'<div style="width:'+(done/lessons.length*100)+'%"></div></div>'
-      +'<p class="muted">'+done+' / '+lessons.length+' lessons done</p>';
+      +'aria-valuemin="0" aria-valuemax="'+allTrack.length+'" aria-valuenow="'+done+'">'
+      +'<div style="width:'+(allTrack.length?done/allTrack.length*100:0)+'%"></div></div>'
+      +'<p class="muted">'+done+' / '+allTrack.length+' lessons done &middot; showing '
+      +lessons.length.toLocaleString()+(showLearnedLessons?' lessons':' new lessons - learned ones are hidden')+'</p>';
+    if(!lessons.length)h+='<p class="done">Every lesson here is already learned. Tick Show learned lessons to practice, or update your form.</p>';
+    if(!lessons.length)h+='<p class="done">Every lesson here is already learned. Tick Show learned lessons to practice, or update your form.</p>';
     const ranges=[[1,8],[9,26],[27,44],[45,62],[63,80]];
     for(let start=81;start<=Math.min(lessonShowCount,lessons.length);start+=80)
       ranges.push([start,Math.min(start+79,lessons.length)]);
@@ -96,57 +104,105 @@
       +(lessons.length-lessonShowCount).toLocaleString()+' more in this track)</button></p>';
     return h+'</section>';
   }
-  function goalHomeHtml(){
-    const g=state.goal?validateGoal(state.goal).goal:null;
-    let h='<section class="card" id="goal-section"><h2>What do you want to create?</h2>'
-      +'<p class="muted">Fill in this form and the lessons turn into a path that helps you build it, step by step, '
-      +'until you publish your own site/project.</p>'
-      +'<form class="goal-form" id="goal-form">'
-      +'<label>What do you want to learn and create?<select id="goal-type">'
+  function goalFormHtml(g,required){
+    const known=g?g.knownTopics:[];
+    let h='<form class="goal-form" id="goal-form" novalidate>'
+      +'<label>What do you want to make? *<select id="goal-type" required>'
+      +'<option value="">Pick one...</option>'
       +GOAL_TYPES.map(function(t){return '<option value="'+t.id+'"'+(g&&g.type===t.id?" selected":"")+'>'+esc(t.name)+'</option>';}).join("")
       +'</select></label>'
       +'<label>If it is a site, what kind?<select id="goal-purpose">'
       +GOAL_PURPOSES.map(function(x){return '<option'+(g&&g.purpose===x?" selected":"")+'>'+esc(x)+'</option>';}).join("")
       +'</select></label>'
-      +'<label>Your experience<select id="goal-experience">'
+      +'<label>Your experience *<select id="goal-experience" required>'
+      +'<option value="">Pick one...</option>'
       +'<option value="beginner"'+(g&&g.experience==="beginner"?" selected":"")+'>Beginner - start from the start</option>'
       +'<option value="some"'+(g&&g.experience==="some"?" selected":"")+'>Some coding already</option>'
       +'<option value="advanced"'+(g&&g.experience==="advanced"?" selected":"")+'>Advanced - skip to harder lessons</option>'
       +'</select></label>'
+      +'<fieldset class="known-topics"><legend>Topics you already know *</legend>'
+      +'<p class="muted" style="margin:0">Tick everything you already know - those lessons are left out, so every lesson in your path teaches you something new.</p>'
+      +TRACKS.map(function(t){
+        return '<div class="known-group"><h4>'+esc(t.name)+'</h4>'
+          +GOAL_KNOWN_TOPICS.filter(function(k){return k.track===t.id;}).map(function(k){
+            return '<label class="known-check"><input type="checkbox" name="goal-known" value="'+k.id+'"'
+              +(known.indexOf(k.id)>=0?" checked":"")+'> <span>'+esc(k.label)+'</span></label>';
+          }).join("")+'</div>';
+      }).join("")
+      +'<label class="known-check"><input type="checkbox" id="goal-known-none"'
+      +(g&&g.knownNone?" checked":"")+'> <span>I don\'t know any of these yet</span></label>'
+      +'</fieldset>'
       +'<label>Your goal in your words<input id="goal-text" type="text" maxlength="200" '
       +'placeholder="e.g. a fan site with games and a leaderboard" value="'+esc(g?g.text:"")+'"></label>'
-      +'<button class="primary" type="submit">'+(g?"Update my path":"Make my lesson path")+'</button></form>';
-    if(g){
-      const path=buildGoalPath(g),prog=goalPathProgress(path,state.done);
-      h+='<h3>Your path to '+esc(path.build)+'</h3>'
-        +'<p class="muted">'+prog.done+' / '+prog.total+' path lessons done ('+prog.percent+'%)'
-        +(prog.next?' &middot; next: <strong>'+esc(prog.next.title)+'</strong>':' &middot; path finished - publish it!')+'</p>'
-        +'<div class="bar" role="progressbar" aria-label="Goal path progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+prog.percent+'"><div style="width:'+prog.percent+'%"></div></div>'
-        +'<ul class="lesson-list">'
-        +path.steps.map(function(step,i){
-          if(step.publish)return '<li><button type="button" class="goal-step" data-goal-publish="1"><span>'
-            +(i+1)+'. &#9733; '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span></button></li>';
-          return '<li><button type="button" class="goal-step" data-goal-lesson="'+step.lessonId+'"><span>'
-            +(i+1)+'. '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span><span>'
-            +(state.done[step.lessonId]?'<span class="xp-badge done-badge">&#10003; done</span>':'<span class="xp-badge">1,000 XP</span>')+'</span></button></li>';
-        }).join("")+'</ul>';
+      +'<p class="goal-error" id="goal-error" hidden></p>'
+      +'<button class="primary" type="submit">'+(required?"Pick my lessons":"Update my path")+'</button></form>';
+    return h;
+  }
+  function goalHomeHtml(){
+    const raw=state.goal||null;
+    const g=raw?validateGoal(raw).goal:null;
+    const complete=goalFormComplete(raw);
+    if(!complete||editingGoalForm){
+      return '<section class="card goal-required" id="goal-section"><h2>'
+        +(complete?"Update your form":"First, fill this form to pick your lessons")+'</h2>'
+        +'<p class="muted">Tell us what you want to make, your experience, and what you already know. '
+        +'Your lessons are then picked for you - every one teaches a new concept, nothing you already learned.</p>'
+        +goalFormHtml(g,!complete)+'</section>';
     }
-    return h+'</section>';
+    const path=buildGoalPath(g,worldLessons(currentWorld()),state.done,state.skippedLessons);
+    const prog=goalPathProgress(path,state.done);
+    const learnedCount=worldLessons(currentWorld()).filter(function(l){return isLearned(l);}).length;
+    let h='<section class="card" id="goal-section"><h2>Your path to '+esc(path.build)+'</h2>'
+      +'<p class="muted">'+prog.total+' new lessons picked for you - finished, known and skipped lessons never repeat here. '
+      +learnedCount.toLocaleString()+' lessons in this world already learned. '
+      +(prog.next?'Next new concept: <strong>'+esc(prog.next.title)+'</strong>':'Path finished - publish it!')
+      +'</p><p><button type="button" id="goal-edit">Update my form</button></p>'
+      +'<ul class="lesson-list">'
+      +path.steps.map(function(step,i){
+        if(step.publish)return '<li><button type="button" class="goal-step" data-goal-publish="1"><span>'
+          +(i+1)+'. &#9733; '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span></button></li>';
+        return '<li class="goal-step-wrap"><button type="button" class="goal-step" data-goal-lesson="'+step.lessonId+'"><span>'
+          +(i+1)+'. '+esc(step.title)+'<br><span class="muted">'+esc(step.why)+'</span></span>'
+          +'<span class="xp-badge">'+step.xp.toLocaleString()+' XP</span></button>'
+          +'<button type="button" class="goal-skip" data-goal-skip="'+step.lessonId+'">I already know this - skip</button></li>';
+      }).join("")+'</ul></section>';
+    return h;
   }
   function wireGoalHome(){
     const form=document.getElementById("goal-form");
     if(form)form.addEventListener("submit",function(e){
       e.preventDefault();
-      state.goal=validateGoal({type:document.getElementById("goal-type").value,
+      const type=document.getElementById("goal-type").value;
+      const experience=document.getElementById("goal-experience").value;
+      const known=[].slice.call(form.querySelectorAll('input[name="goal-known"]:checked'))
+        .map(function(c){return c.value;});
+      const knownNone=document.getElementById("goal-known-none").checked;
+      const err=document.getElementById("goal-error");
+      function fail(msg){if(err){err.textContent=msg;err.hidden=false;}}
+      if(!type)return fail("Pick what you want to make first.");
+      if(!experience)return fail("Pick your experience first.");
+      if(!known.length&&!knownNone)
+        return fail("Tick the topics you already know, or tick I don't know any of these yet.");
+      state.goal=validateGoal({type:type,
         purpose:document.getElementById("goal-purpose").value,
-        experience:document.getElementById("goal-experience").value,
+        experience:experience,knownTopics:known,knownNone:knownNone&&!known.length,
+        formVersion:2,
         text:document.getElementById("goal-text").value}).goal;
-      save();showHome();
+      editingGoalForm=false;save();showHome();
       const el=document.getElementById("goal-section");
       if(el&&el.scrollIntoView)el.scrollIntoView();
     });
+    const edit=document.getElementById("goal-edit");
+    if(edit)edit.addEventListener("click",function(){editingGoalForm=true;showHome();
+      const el=document.getElementById("goal-section");
+      if(el&&el.scrollIntoView)el.scrollIntoView();});
     app.querySelectorAll("[data-goal-lesson]").forEach(function(b){
       b.addEventListener("click",function(){showLesson(b.getAttribute("data-goal-lesson"));});});
+    app.querySelectorAll("[data-goal-skip]").forEach(function(b){
+      b.addEventListener("click",function(){
+        if(!state.skippedLessons)state.skippedLessons={};
+        state.skippedLessons[b.getAttribute("data-goal-skip")]=true;
+        save();showHome();});});
     app.querySelectorAll("[data-goal-publish]").forEach(function(b){
       b.addEventListener("click",function(){goNav("projects");});});
   }
@@ -216,7 +272,11 @@
   function showHome(){
     stopLoop();renderHeader();setActiveNav("home");
     const totalXp=worldXpTotal(currentWorld());
-    const next=worldLessons(currentWorld()).find(function(l){return!state.done[l.id];});
+    const formDone=goalFormComplete(state.goal);
+    const pathNext=formDone?goalPathProgress(
+      buildGoalPath(state.goal,worldLessons(currentWorld()),state.done,state.skippedLessons),state.done).next:null;
+    const next=pathNext?worldLessons(currentWorld()).find(function(l){return l.id===pathNext.lessonId;})
+      :(formDone?worldLessons(currentWorld()).find(function(l){return!isLearned(l);}):null);
     if(!trackTouched&&typeof currentSiteConfig!=="undefined"&&currentSiteConfig.featuredTrack)
       selectedTrack=currentSiteConfig.featuredTrack;
     const heroText=(typeof currentSiteConfig!=="undefined"&&currentSiteConfig.heroText)?currentSiteConfig.heroText:"";
@@ -229,10 +289,14 @@
       +'There are '+worldLessonCount(currentWorld()).toLocaleString()+' lessons here ('
       +totalXp.toLocaleString()+' XP in total), so you never have to replay a lesson to keep leveling - '
       +'practice replays earn 0 XP. Peeking at a solution first earns half XP.</p>'
-      +worldEventCardHtml();
+      +(formDone?worldEventCardHtml():"");
+    if(!formDone){
+      h+=goalHomeHtml();
+      app.innerHTML=h;wireGoalHome();return;
+    }
     if(next)h+='<p><button class="primary" id="continue-btn" type="button">Continue: '+esc(next.title)+' ('+next.xp.toLocaleString()+' XP)</button></p>';
-    else h+='<p class="done">All '+worldLessonCount(currentWorld()).toLocaleString()+' lessons here finished. Nice work - try the Playground.</p>';
-    h+=currentWorld()>=2?glitchHomeHtml():goalHomeHtml();
+    else h+='<p class="done">Every lesson here is already learned. Nice work - update your form or try the Playground.</p>';
+    h+=currentWorld()>=2?glitchHomeHtml()+goalHomeHtml():goalHomeHtml();
     h+='<h2 class="section-head">Start here</h2><div class="quick-grid">'
       +'<section class="quick-card"><h3>1. Learn</h3><p class="muted">Step-by-step lessons in 5 tracks, code in every lesson - new ones keep coming as you level.</p><button type="button" data-nav-go="lessons">Go to Lessons</button></section>'
       +'<section class="quick-card"><h3>2. Build</h3><p class="muted">Free-code in the Playground, or use the VS Code-style Files workspace.</p><button type="button" data-nav-go="playground">Playground</button> <button type="button" data-nav-go="files">Files</button></section>'
@@ -247,6 +311,9 @@
       b.addEventListener("click",function(){goNav(b.getAttribute("data-nav-go"));});
     });
     wireGoalHome();wireGlitchHome();
+    const learnedToggle=document.getElementById("show-learned");
+    if(learnedToggle)learnedToggle.addEventListener("change",function(){
+      showLearnedLessons=learnedToggle.checked;showHome();});
     app.querySelectorAll("[data-show-more-lessons]").forEach(function(b){
       b.addEventListener("click",function(){lessonShowCount+=160;showHome();});});
     wireProjectCards(app);
