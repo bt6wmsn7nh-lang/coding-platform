@@ -77,3 +77,5 @@ Open `index.html` in a browser, or visit the GitHub Pages site: https://bt6wmsn7
 Total upload: 32 files, 1,436,329 bytes. Do not upload gen.py, patch-*.py, split-multifile.py, curriculum-*.json, expansion.py, test-lessons.js, check-extract.js, rules txt, or PUBLISH.md.
 
 **v2.18.1 admin route fix:** `/adminpanelcodequest/`, `#/adminpanelcodequest` and `#/adminpanelcodequest#404` now reach the admin PIN gate for the owner/admin account (checking state first; 404 only for guests/non-admins after the auth check). Upload `js/app.js`, `js/core.js` and `index.html`.
+
+**v2.19.0 device detection + Settings:** detects phone/tablet/computer (screen, touch, UA hints) and adjusts layout for each — phone bottom nav/compact, tablet medium nav + side-by-side editor, computer full nav + wide editor; re-applies on resize/rotate. Settings (`#/settings`, hamburger) controls light/dark/system theme, text size, reduce animations, sound, and device layout Auto/Phone/Tablet/Computer; profile editing stays in Account. Upload `index.html`, `css/style.css`, `js/device.js` (new), `js/app.js`, `js/core.js`, `js/logo-routes.js`, `README.md`.

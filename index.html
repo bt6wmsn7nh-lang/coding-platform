@@ -13,6 +13,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%20100%20100%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20role%3D%22img%22%20aria-label%3D%22Coding%20Platform%20logo%22%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2292%22%20height%3D%2292%22%20rx%3D%2222%22%20fill%3D%22%230b1220%22%20stroke%3D%22%2324365c%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M37%2029%20L20%2050%20L37%2071%22%20fill%3D%22none%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M57%2025%20L43%2075%22%20fill%3D%22none%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M63%2029%20L80%2050%20L63%2071%22%20fill%3D%22none%22%20stroke%3D%22%2334d399%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <title>Coding Platform</title>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/device.js"></script>
 </head>
 <body>
 <header>
@@ -45,6 +46,7 @@
 <nav id="menu-drawer" role="menu" aria-label="Menu" hidden>
   <div class="menu-head"><div id="menu-user">Guest<span class="muted">Log in to save progress everywhere</span></div>
     <button id="menu-close" type="button" aria-label="Close menu" title="Close">&#10005;</button></div>
+  <div class="menu-device" data-device-label>Detecting device...</div>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="profile">&#128100; Profile</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="settings">&#9881; Settings</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="status">&#128202; Status</button>
@@ -102,7 +104,7 @@
   </form>
 </section>
 <footer>
-  Coding Platform <span id="version-label">v2.18.1</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
+  Coding Platform <span id="version-label">v2.19.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
   Progress saves in this browser, and to your account on the server if you log in.
   BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.
 </footer>
