@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.37.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.37.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.38.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.38.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.37.0", "exported VERSION");
+assert(VERSION === "v2.38.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -1508,7 +1508,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1549,7 +1549,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api.logoSvg().includes('src="assets/coding-platform-logo.png"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1613,7 +1613,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
 })();
 
 // ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
@@ -1646,7 +1646,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
 })();
 
 
@@ -1712,7 +1712,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
     assert(extract.includes(n), "required-form UI: "+n);
   assert(css.includes(".known-topics"), "known topics css");
-  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
 })();
 
 // ---- v2.36.0 Lessons page upgrade: dashboard, path trail, toolbar ----
@@ -1748,7 +1748,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // no colors next to buttons: no per-track/button border colors return
   assert(!/data-track-tab="(web|python|game|chess|3d)"\]\{border-top-color/.test(lp+css),
     "no per-track tab colors");
-  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
 })();
 
 // ---- v2.37.0 whole-site organization: grouped menu, tidy sections ----
@@ -1774,7 +1774,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!shell.includes('data-menu-item="showcase"'), "no Showcase on site");
   // organized footer: brand + links + notes, version kept
   for(const n of ["footer-inner","footer-brand","footer-links","footer-notes",
-                   'href="#/lessons"','href="#/projects"','id="version-label">v2.37.0<'])
+                   'href="#/lessons"','href="#/projects"','id="version-label">v2.38.0<'])
     assert(shell.includes(n), "footer organized: "+n);
   // current page marked in top nav, bottom nav and menu
   for(const n of ["data-page","menu-active","menuFor","aria-current",
@@ -1787,5 +1787,40 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     assert(extract.includes(n), "feature preserved: "+n);
   assert(!shell.includes('id="nav-home"') && !shell.includes('data-bottom-nav="home"'),
     "still no Home button");
-  assert(shell.includes("v2.37.0"), "footer v2.37.0");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
+})();
+
+// ---- v2.38.0 show password: eye inside right of every password box ----
+(function showPasswordTests(){
+  const pw = fs.readFileSync(path.join(pub,"js","password-toggle.js"),"utf8");
+  const pwCss = fs.readFileSync(path.join(pub,"css","password-toggle.css"),"utf8");
+  assert(shell.includes('href="css/password-toggle.css"'), "password-toggle.css linked");
+  assert(shell.indexOf("css/password-toggle.css") > shell.indexOf("css/organized.css"),
+    "password-toggle.css after organized.css");
+  assert((shell.match(/css\/password-toggle\.css/g)||[]).length===1, "css linked once");
+  assert(shell.includes('<script src="js/password-toggle.js"></script>'), "password-toggle.js linked");
+  assert(shell.indexOf("js/password-toggle.js") < shell.indexOf("js/app/boot.js"),
+    "password-toggle.js before boot");
+  assert((shell.match(/js\/password-toggle\.js/g)||[]).length===1, "js linked once");
+  // eye inside right, slash while hidden, open eye while shown
+  for(const n of [".pw-wrap{position:relative",".pw-eye{position:absolute;right:4px",
+                   "padding-right:46px","PW_EYE_SLASH","PW_EYE_OPEN","<line x1=",
+                   'input.type = shown ? "text" : "password"',
+                   'btn.type = "button"',"aria-pressed","aria-label","aria-controls",
+                   "MutationObserver","enhancePasswordFields","default hidden"])
+    assert((pw+pwCss).includes(n), "show password wiring: "+n);
+  // every current password field is covered by the generic enhancer
+  for(const id of ["su-password","li-password","admin-pin","support-key"])
+    assert(extract.includes('id="'+id+'"') || shell.includes('id="'+id+'"'),
+      "password field present: "+id);
+  assert(pw.includes('input[type="password"]'), "enhancer targets all password inputs");
+  // labels: accessible Show/Hide per field
+  const api2 = require(path.join(__dirname,"check-extract.js"));
+  assert(api2.passwordToggleLabel(false,"password")==="Show password", "show label");
+  assert(api2.passwordToggleLabel(true,"password")==="Hide password", "hide label");
+  assert(api2.passwordToggleLabel(false,"admin PIN")==="Show admin PIN", "pin label");
+  assert(api2.passwordFieldName({id:"admin-pin"})==="admin PIN", "pin field name");
+  assert(api2.passwordFieldName({id:"support-key"})==="API key", "key field name");
+  assert(api2.passwordFieldName({id:"li-password"})==="password", "login field name");
+  assert(shell.includes("v2.38.0"), "footer v2.38.0");
 })();
