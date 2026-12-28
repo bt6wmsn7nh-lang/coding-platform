@@ -24,6 +24,7 @@ function parseRouteHash(hash){
   if(uname!==null)return {name:"user",username:uname};
   const wm=/^#\/world\/([12])\/?$/.exec(String(hash||""));
   if(wm)return {name:"world",world:Number(wm[1])};
+  if(/^#\/account\/recovery\/?$/.test(String(hash||"")))return {name:"account-recovery"};
   const m=/^#\/(home|lessons|projects|files|playground|cheats|account|recover|status|privacy|terms|goal|settings)\/?$/.exec(String(hash||""));
   if(m)return {name:m[1]};
   if(!hash||hash==="#"||hash==="#/")return {name:"home"};
