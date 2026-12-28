@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.35.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.35.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.36.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.36.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.35.0", "exported VERSION");
+assert(VERSION === "v2.36.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -1508,7 +1508,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.35.0"), "footer v2.35.0");
+  assert(shell.includes("v2.36.0"), "footer v2.36.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1549,7 +1549,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api.logoSvg().includes('src="assets/coding-platform-logo.png"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.35.0"), "footer v2.35.0");
+  assert(shell.includes("v2.36.0"), "footer v2.36.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1613,7 +1613,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.35.0"), "footer v2.35.0");
+  assert(shell.includes("v2.36.0"), "footer v2.36.0");
 })();
 
 // ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
@@ -1646,7 +1646,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.35.0"), "footer v2.35.0");
+  assert(shell.includes("v2.36.0"), "footer v2.36.0");
 })();
 
 
@@ -1712,5 +1712,41 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
     assert(extract.includes(n), "required-form UI: "+n);
   assert(css.includes(".known-topics"), "known topics css");
-  assert(shell.includes("v2.35.0"), "footer v2.35.0");
+  assert(shell.includes("v2.36.0"), "footer v2.36.0");
+})();
+
+// ---- v2.36.0 Lessons page upgrade: dashboard, path trail, toolbar ----
+(function lessonsUpgradeTests(){
+  const lp = fs.readFileSync(path.join(pub,"css","lessons-page.css"),"utf8");
+  assert(shell.includes('href="css/lessons-page.css"'), "lessons-page.css linked");
+  assert(shell.indexOf("css/lessons-page.css") > shell.indexOf("css/effects.css"),
+    "lessons-page.css after effects.css");
+  assert((shell.match(/css\/lessons-page\.css/g)||[]).length===1, "lessons-page.css linked once");
+  for(const n of [".lessons-dash",".dash-stats",".dash-stat",".continue-card",".path-trail",
+                   ".path-node",".next-badge",".lesson-toolbar",".toolbar-field",".learned-toggle",
+                   ".lesson-meta",".new-badge","layout-phone","layout-tablet","layout-computer",
+                   "prefers-reduced-motion"])
+    assert(lp.includes(n), "lessons page css: "+n);
+  for(const n of ["lessons-dash","dash-stats","Continue learning","continue-card","path-trail",
+                   "path-node","NEXT","path-toggle","Show all ","lesson-toolbar","lesson-tier",
+                   "lesson-sort","All tiers","New first","A to Z","new-badge","NEW",
+                   "filterLessonPairs","tierGroupsHtml","progressBarHtml","pctOf",
+                   "new lessons waiting","path progress","Event progress","Path progress"])
+    assert(extract.includes(n), "lessons upgrade UI: "+n);
+  // duplicated Show-more / empty-state fixed to exactly one each
+  assert((extract.match(/data-show-more-lessons="1">Show more lessons/g)||[]).length===1,
+    "exactly one Show more lessons button");
+  assert((extract.match(/Every lesson here is already learned\. Tick/g)||[]).length===1,
+    "exactly one empty-track message");
+  // tier grouping by real lesson number, not filtered position
+  assert(extract.includes("tierName(p.num)"), "tier from real lesson number");
+  assert(!extract.includes("const ranges=[[1,8]"), "old position ranges gone");
+  // form gate + new-only preserved
+  for(const n of ["goalFormComplete(state.goal)","First, fill this form to pick your lessons",
+                   "show-learned","Show learned lessons","data-goal-skip","Update my form"])
+    assert(extract.includes(n), "gate/new-only preserved: "+n);
+  // no colors next to buttons: no per-track/button border colors return
+  assert(!/data-track-tab="(web|python|game|chess|3d)"\]\{border-top-color/.test(lp+css),
+    "no per-track tab colors");
+  assert(shell.includes("v2.36.0"), "footer v2.36.0");
 })();
