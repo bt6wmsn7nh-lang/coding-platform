@@ -8,6 +8,7 @@
     if(route.name==="user"){showProfile(route.username);return true;}
     if(route.name==="account-recovery"){showAccountRecovery();return true;}
     if(route.name==="members"){showMembers();return true;}
+    if(route.name==="showcase"){showShowcase();return true;}
     if(route.name==="collab"){showCollab(route.id);return true;}
     if(route.name==="world"){
       if(route.world>highestUnlockedWorld(state.xp)){showNotFound();return true;}

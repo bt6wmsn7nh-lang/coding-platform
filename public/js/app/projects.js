@@ -33,6 +33,7 @@
     else if(name==="account")showAccount();
     else if(name==="account-recovery")showAccountRecovery();
     else if(name==="members")showMembers();
+    else if(name==="showcase")showShowcase();
     else if(name==="recover")showRecover();
     else if(name==="status")showStatus();
     else if(name==="settings")showSettings();
