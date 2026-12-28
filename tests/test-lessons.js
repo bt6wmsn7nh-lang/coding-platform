@@ -24,15 +24,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.22.0<'), "footer version v2.22.0 visible");
-assert(extract.includes('const VERSION = "v2.22.0"'), "JS VERSION constant v2.22.0 identical");
+assert(html.includes('id="version-label">v2.23.0<'), "footer version v2.23.0 visible");
+assert(extract.includes('const VERSION = "v2.23.0"'), "JS VERSION constant v2.23.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.22.0", "exported VERSION");
+assert(VERSION === "v2.23.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -289,7 +289,7 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
   }
   assert(html.includes("Level 100 goal") || extract.includes("Level 100 goal"), "home shows Level 100 goal");
   assert(extract.includes("lesson-search"), "lesson search UI present");
-  assert(extract.includes("data-track-toggle"), "collapsible track sections present");
+  assert(extract.includes("data-track-tab"), "track tab selector present");
   assert(extract.includes("tierName"), "tier grouping present");
   // VS Code-style Files
   for (const needle of ["EXPLORER","vs-explorer","vs-tabs","vs-gutter","vs-highlight","vs-status",
@@ -414,7 +414,7 @@ assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
   assert(merged.xp===250 && merged.done.a && merged.done.b && merged.code.x && merged.code.y, "merge xp max + union done/code");
   assert(merged.files.length===2 && merged.files.find(f=>f.id==="f1").content==="new", "merge files newest wins");
   const enc = encodeCodingUser({username:"Sam",email:"s@e.com",xp:42,done:{a:true},agreedAt:123,termsVersion:TERMS_VERSION,createdAt:1,updatedAt:2});
-  assert(Object.keys(enc.fields).sort().join(",")==="agreedAt,banReason,banned,bannedAt,bio,birthday,codeJson,color,createdAt,doneJson,email,emailVerified,filesJson,fullName,helpJson,playgroundJson,projectsCount,quizJson,strikes,termsVersion,updatedAt,username,xp","codingUser encode exact rule fields");
+  assert(Object.keys(enc.fields).sort().join(",")==="agreedAt,avatar,avatarUpdatedAt,banReason,banned,bannedAt,bio,birthday,codeJson,color,createdAt,doneJson,email,emailVerified,filesJson,fullName,helpJson,playgroundJson,projectsCount,quizJson,strikes,termsVersion,updatedAt,username,xp","codingUser encode exact rule fields");
   const dec = decodeCodingUser({name:"projects/blox-b273c/databases/(default)/documents/codingUsers/uid1",fields:enc.fields});
   assert(dec.uid==="uid1" && dec.username==="Sam" && dec.xp===42 && dec.done.a && dec.agreedAt===123, "codingUser decode round-trip incl agreement");
   const s1 = statusSummary(null,null,400);
@@ -594,12 +594,12 @@ chessPlayTest().then(() => {
   for(const b of ["Verified email","All 400 lessons","Level 100","5 projects hosted"])assert(badges.includes(b),"badge "+b);
   assert(profileBadges({}).length===0,"no badges empty profile");
   const encP=encodeCodingProfile({username:"Sam",uid:"u1",bio:"hi",color:"#38bdf8",xp:42,lessonsDone:3,projectsCount:1,emailVerified:true,joinedAt:5,updatedAt:6});
-  assert(Object.keys(encP.fields).sort().join(",")==="banned,bio,color,emailVerified,joinedAt,lessonsDone,projectsCount,uid,updatedAt,username,xp","profile encode exact rule fields (no email)");
+  assert(Object.keys(encP.fields).sort().join(",")==="avatar,avatarUpdatedAt,banned,bio,color,emailVerified,joinedAt,lessonsDone,projectsCount,uid,updatedAt,username,xp","profile encode exact rule fields (no email)");
   const decP=decodeCodingProfile({name:"x/codingProfiles/sam",fields:encP.fields});
   assert(decP.username==="Sam"&&decP.uid==="u1"&&decP.xp===42&&decP.emailVerified===true&&decP.bio==="hi","profile decode round-trip");
   const rulesP=require("fs").readFileSync(require("path").join(dir,"firestore-coding-projects.rules.txt"),"utf8");
   assert(rulesP.includes("match /codingProfiles/{usernameLower}")&&rulesP.includes("request.auth.token.email_verified == true")
-      &&rulesP.includes("'bio','color','emailVerified'"),"rules verified-email hosting + public profiles");
+      &&rulesP.includes("'bio','color','avatar','avatarUpdatedAt'"),"rules verified-email hosting + public profiles");
 })();
 
 
@@ -942,4 +942,118 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(resolvePublicFile("/index.html") !== null, "public index resolves");
   const { contentType } = require(path.join(dir, "server/mime.js"));
   assert(contentType("x.webmanifest").includes("manifest"), "webmanifest mime");
+})();
+
+
+// ---- v2.23.0 organized lessons + owner site themes ----
+(function lessonsThemeTests(){
+  // Lessons: tabs, one selected track, tier groups, nowrap XP badge
+  for (const n of ["track-tabs","data-track-tab","selectedTrack","lessonsHtml",
+      "lesson-panel","tier-group","lesson-grid","lesson-row","xp-badge",
+      "data-clear-search","Search 400 lessons","Beginner","Master"])
+    assert(extract.includes(n) || css.includes(n), "organized lessons: " + n);
+  assert(!extract.includes("data-track-toggle"), "no tall track columns toggle");
+  assert(!extract.includes("lesson-track-filter"), "no track filter select (tabs instead)");
+  assert(!extract.includes("openTracks"), "no openTracks column state");
+  assert(extract.includes("l.xp.toLocaleString()+' XP</span>'"), "XP badge uses comma 1,000 XP");
+  assert(css.includes(".xp-badge{flex:none;white-space:nowrap"), "XP badge never wraps");
+  assert(css.includes("body.layout-computer .lesson-grid{grid-template-columns:repeat(3"),
+    "computer lessons 3 columns");
+  assert(css.includes("body.layout-tablet .lesson-grid{grid-template-columns:repeat(2"),
+    "tablet lessons 2 columns");
+  assert(css.includes("body.layout-phone .lesson-grid{grid-template-columns:1fr}"),
+    "phone lessons 1 column");
+  assert(shell.includes('href="css/lessons.css"'), "lessons.css linked");
+  // Site themes: data, normalize, encode/decode, persistence helpers
+  assert(shell.includes('href="css/site-themes.css"'), "site-themes.css linked");
+  assert(shell.includes('src="js/site-theme.js"'), "site-theme.js loaded in head");
+  const themes = api.SITE_THEMES;
+  assert(Array.isArray(themes) && themes.length >= 15, "15+ site themes");
+  for (const id of ["normal","spring","summer","fall","winter","newyear",
+      "valentines","stpatricks","easter","earthday","july4","backtoschool",
+      "halloween","thanksgiving","christmas","birthday"])
+    assert(themes.some(t => t.id === id), "theme exists: " + id);
+  assert(themes.filter(t => t.group === "Season").length === 4, "4 seasons");
+  assert(themes.filter(t => t.group === "Holiday").length >= 10, "10+ holidays");
+  for (const t of themes) {
+    if (t.id === "normal") continue;
+    assert(t.decor && t.dark && t.light && t.dark.accent && t.light.accent,
+      "theme " + t.id + " has decor + dark/light colors");
+  }
+  assert(api.normalizeSiteTheme("christmas") === "christmas", "normalize keeps valid");
+  assert(api.normalizeSiteTheme("nope") === "normal", "normalize rejects unknown");
+  assert(api.normalizeSiteTheme(null) === "normal", "normalize null -> normal");
+  const enc = api.encodeSiteThemeDoc("halloween", 123);
+  assert(enc.fields.siteTheme.stringValue === "halloween"
+      && enc.fields.themeUpdatedAt.integerValue === "123", "theme doc encode");
+  assert(api.encodeSiteThemeDoc("bogus", 1).fields.siteTheme.stringValue === "normal",
+    "theme doc encode normalizes");
+  assert(api.decodeSiteThemeDoc(enc) === "halloween", "theme doc decode");
+  assert(api.decodeSiteThemeDoc({fields:{}}) === null, "theme doc decode empty");
+  assert(api.decodeSiteThemeDoc(null) === null, "theme doc decode null");
+  const store = {v:{},getItem(k){return this.v[k]||null;},setItem(k,val){this.v[k]=val;}};
+  assert(api.saveSiteTheme("winter", store) === "winter"
+      && api.loadSiteTheme(store) === "winter", "theme local save/load");
+  store.v[api.SITE_THEME_KEY] = "bogus";
+  assert(api.loadSiteTheme(store) === "normal", "theme local load normalizes");
+  // Admin picker: owner only, preview/apply/cancel, server save honest
+  for (const n of ["adminThemeHtml","wireAdminTheme","data-theme-pick",
+      "theme-apply","theme-cancel","Previewing","Apply theme for everyone",
+      "Only the owner (Codequest) can change the site theme",
+      "codingStatus/public?updateMask.fieldPaths=siteTheme",
+      "Other visitors"])
+    assert(extract.includes(n), "admin theme picker: " + n);
+  assert(extract.includes("fetchSiteTheme"), "visitors fetch server theme");
+  assert(css.includes("#site-decor"), "decorations css present");
+  assert(css.includes("prefers-reduced-motion:reduce"), "decor respects reduced motion");
+})();
+
+
+// ---- v2.23.0 profile redesign + profile picture ----
+(function profileTests(){
+  assert(shell.includes('href="css/profile.css"'), "profile.css linked");
+  for (const n of ["profile-banner","profile-avatar-wrap","profile-level-chip",
+      "profile-stats","profile-badge","track-progress","owner-pill",
+      "profile-xp","Projects by","No hosted projects yet"])
+    assert(extract.includes(n) || css.includes(n), "profile redesign: " + n);
+  assert(css.includes("body.layout-phone .profile-stats"), "phone profile stats");
+  assert(css.includes("body.layout-tablet .profile-stats"), "tablet profile stats");
+  // avatar validation + crop math
+  const tiny = "data:image/jpeg;base64," + "A".repeat(100);
+  assert(api.validateAvatarDataUrl(tiny).ok, "avatar data url ok");
+  assert(api.validateAvatarDataUrl("").ok, "avatar empty ok (removed)");
+  assert(!api.validateAvatarDataUrl("https://evil.example/x.png").ok, "avatar url rejected");
+  assert(!api.validateAvatarDataUrl("data:text/html;base64,PHNjcmlwdD4=").ok, "avatar html rejected");
+  assert(!api.validateAvatarDataUrl("data:image/jpeg;base64," + "A".repeat(api.AVATAR_MAX_CHARS)).ok,
+    "avatar oversize rejected");
+  const rect = api.avatarCropRect(1000, 500, 256);
+  assert(rect.side === 500 && rect.sx === 250 && rect.sy === 0 && rect.out === 256,
+    "avatar center crop landscape");
+  const rect2 = api.avatarCropRect(400, 900, 256);
+  assert(rect2.side === 400 && rect2.sx === 0 && rect2.sy === 250, "avatar center crop portrait");
+  // encode/decode round-trip incl. avatar; invalid avatar dropped
+  const encA = encodeCodingProfile({username:"Sam",uid:"u1",avatar:tiny,avatarUpdatedAt:9});
+  const decA = decodeCodingProfile({name:"x/codingProfiles/sam",fields:encA.fields});
+  assert(decA.avatar === tiny && decA.avatarUpdatedAt === 9, "profile avatar round-trip");
+  const encBad = encodeCodingProfile({username:"Sam",uid:"u1",avatar:"javascript:alert(1)"});
+  assert(encBad.fields.avatar.stringValue === "", "bad avatar never encoded");
+  const encU = encodeCodingUser({username:"Sam",avatar:tiny,avatarUpdatedAt:7});
+  const decU = decodeCodingUser({name:"x/codingUsers/u1",fields:encU.fields});
+  assert(decU.avatar === tiny && decU.avatarUpdatedAt === 7, "user avatar round-trip");
+  // merge: newer avatar wins, removal wins over older cloud copy
+  const m1 = mergeProgress({avatar:"new",avatarUpdatedAt:10},{avatar:"old",avatarUpdatedAt:5});
+  assert(m1.avatar === "new", "merge newer avatar");
+  const m2 = mergeProgress({avatar:"",avatarUpdatedAt:10},{avatar:"old",avatarUpdatedAt:5});
+  assert(m2.avatar === "", "merge removal wins");
+  const m3 = mergeProgress({avatar:"",avatarUpdatedAt:1},{avatar:"cloud",avatarUpdatedAt:5});
+  assert(m3.avatar === "cloud", "merge cloud avatar on new device");
+  // picker UI + header avatar + honest server-fail text
+  for (const n of ["acct-avatar-file","acct-avatar-remove","Upload picture",
+      "profile-avatar-btn","profile-avatar-file","Change picture","Remove picture",
+      "handleAvatarFile","nav-avatar","menu-avatar","Shrinking your picture",
+      "server save failed","accept=\"image/jpeg,image/png,image/webp,image/gif\""])
+    assert(extract.includes(n), "avatar upload UI: " + n);
+  const rulesA = fs.readFileSync(path.join(dir,"firestore-coding-projects.rules.txt"),"utf8");
+  assert(rulesA.includes("'avatar','avatarUpdatedAt'"), "rules allow avatar fields");
+  assert(rulesA.includes("avatar', '').size() <= 60000"), "rules cap avatar size");
 })();
