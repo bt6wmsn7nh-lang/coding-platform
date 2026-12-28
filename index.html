@@ -40,6 +40,10 @@
     <div><strong id="xp-label">0 XP</strong> &middot; <span id="level-label">Level 1</span></div>
     <div class="bar" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="30000" aria-valuenow="0" id="xp-bar-wrap"><div id="xp-bar" style="width:0%"></div></div>
   </div>
+  <div id="world-switcher" hidden role="group" aria-label="World">
+    <button type="button" data-world="1">World 1</button>
+    <button type="button" data-world="2">World 2</button>
+  </div>
   <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-drawer" aria-label="Menu" title="Menu">&#9776;</button>
 </header>
 <div id="menu-backdrop" hidden></div>
@@ -59,6 +63,9 @@
   <button type="button" class="menu-item" role="menuitem" data-menu-item="login" id="menu-login">&#128273; Log in / Sign up</button>
   <button type="button" class="menu-item" role="menuitem" data-menu-item="logout" id="menu-logout" hidden>&#128682; Log out</button>
 </nav>
+<div id="world-transform" hidden role="alert" aria-label="World 2 unlocked">
+  <div class="wt-text">WORLD 2<span class="wt-sub">200 NEW LESSONS</span></div>
+</div>
 <main id="app"></main>
 <nav id="bottom-nav" aria-label="Main mobile">
   <button type="button" id="bn-home" data-bottom-nav="home"><span class="bn-icon" aria-hidden="true">&#8962;</span>Home</button>
@@ -104,7 +111,7 @@
   </form>
 </section>
 <footer>
-  Coding Platform <span id="version-label">v2.19.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
+  Coding Platform <span id="version-label">v2.20.0</span> &middot; Free for everyone. <a href="#/privacy">Privacy Policy</a> &middot; <a href="#/terms">Terms</a> &middot; <a href="#/status">Status</a> &middot; <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
   Progress saves in this browser, and to your account on the server if you log in.
   BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.
 </footer>

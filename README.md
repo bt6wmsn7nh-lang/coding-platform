@@ -79,3 +79,7 @@ Total upload: 32 files, 1,436,329 bytes. Do not upload gen.py, patch-*.py, split
 **v2.18.1 admin route fix:** `/adminpanelcodequest/`, `#/adminpanelcodequest` and `#/adminpanelcodequest#404` now reach the admin PIN gate for the owner/admin account (checking state first; 404 only for guests/non-admins after the auth check). Upload `js/app.js`, `js/core.js` and `index.html`.
 
 **v2.19.0 device detection + Settings:** detects phone/tablet/computer (screen, touch, UA hints) and adjusts layout for each — phone bottom nav/compact, tablet medium nav + side-by-side editor, computer full nav + wide editor; re-applies on resize/rotate. Settings (`#/settings`, hamburger) controls light/dark/system theme, text size, reduce animations, sound, and device layout Auto/Phone/Tablet/Computer; profile editing stays in Account. Upload `index.html`, `css/style.css`, `js/device.js` (new), `js/app.js`, `js/core.js`, `js/logo-routes.js`, `README.md`.
+
+**v2.20.0 worlds:** World 1 / World 2 switching after Level 100, with a transformation animation at Level 100. Upload `index.html`, `css/style.css`, `js/app.js`, `js/core.js`, `js/glitch.js`, `js/lesson-engine.js`, `js/logo-routes.js`, `js/support.js`, `README.md`.
+
+**v2.20.0 XP:** 200 XP per lesson (100 if you peek at the solution first), 30,000 XP per level. Also upload `js/lessons-xp.js`, `js/lesson-engine.js`, `js/goal.js`.
