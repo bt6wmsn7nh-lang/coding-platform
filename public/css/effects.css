@@ -35,14 +35,6 @@ header .brand:hover .cp-logo{transform:rotate(-6deg) scale(1.08);
   background-size:250% 100%;animation:fx-shine 5.5s ease-in-out infinite}
 @keyframes fx-shine{0%{background-position:120% 0}55%,100%{background-position:-130% 0}}
 
-/* ---- nav underline sweep + active glow ---- */
-header nav button,#bottom-nav button{position:relative;overflow:hidden}
-header nav button::after,#bottom-nav button::after{content:"";position:absolute;left:12%;right:12%;
-  bottom:4px;height:3px;border-radius:99px;background:var(--fx-grad);background-size:200% 100%;
-  transform:scaleX(0);transform-origin:left;transition:transform .22s}
-header nav button:hover::after,header nav button[aria-current="true"]::after,
-header nav button.active::after,#bottom-nav button[aria-current="true"]::after,
-#bottom-nav button.active::after{transform:scaleX(1);animation:fx-grad-slide 3s linear infinite}
 header nav button:active,#bottom-nav button:active{transform:scale(.96)}
 
 /* ---- button shine sweep + press ripple ---- */

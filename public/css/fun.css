@@ -31,11 +31,6 @@ html[data-theme="light"] header{background:rgba(255,255,255,.85)}
 header .brand span{background:var(--fun-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 header nav button{transition:transform .15s,border-color .15s,background .15s}
 header nav button:hover{transform:translateY(-1px);border-color:var(--fun-violet)}
-#nav-lessons{border-color:rgba(56,189,248,.55)}
-#nav-projects{border-color:rgba(250,204,21,.55)}
-#nav-files{border-color:rgba(52,211,153,.55)}
-#nav-playground{border-color:rgba(236,72,153,.55)}
-#nav-cheats{border-color:rgba(139,92,246,.55)}
 #menu-btn{background:var(--fun-grad);color:#fff;border:none;font-weight:800}
 .xpbox strong{background:var(--fun-grad-warm);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bar{background:rgba(127,150,200,.25);height:10px}
@@ -80,14 +75,9 @@ html[data-theme="light"] .home-hero{background:linear-gradient(120deg,rgba(56,18
 .home-hero .cp-logo{filter:drop-shadow(0 8px 18px rgba(56,189,248,.45));animation:fun-bob 3.2s ease-in-out infinite}
 @keyframes fun-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 
-/* ---- track tabs: one color per track ---- */
+/* ---- track tabs: no colors next to buttons (v2.33.0) ---- */
 .track-tab{border-top:4px solid var(--border);transition:transform .15s,border-color .15s}
 .track-tab:hover{transform:translateY(-2px)}
-.track-tab[data-track-tab="web"]{border-top-color:var(--fun-sky)}
-.track-tab[data-track-tab="python"]{border-top-color:var(--fun-gold)}
-.track-tab[data-track-tab="game"]{border-top-color:var(--fun-pink)}
-.track-tab[data-track-tab="chess"]{border-top-color:var(--fun-violet)}
-.track-tab[data-track-tab="3d"]{border-top-color:var(--fun-green)}
 .track-tab .tab-bar>div{background:var(--fun-grad)}
 .track-tab[aria-selected="true"]{background:var(--fun-grad);border-color:transparent;color:#fff;
   box-shadow:0 8px 22px rgba(99,102,241,.45)}
@@ -138,3 +128,9 @@ body.layout-computer main{max-width:1180px}
   button:hover,.quick-card:hover,.proj-card:hover,.track-tab:hover,.lesson-row:hover,.menu-item:hover{transform:none}
 }
 body.reduce-motion .home-hero .cp-logo,body.reduce-motion .bar>div{animation:none!important}
+
+/* ---- world event card (v2.33.0) ---- */
+.world-event-card{border-radius:18px;box-shadow:var(--fun-shadow);padding:16px 18px;margin:14px 0;
+  background:linear-gradient(120deg,rgba(56,189,248,.16),rgba(139,92,246,.16) 55%,rgba(236,72,153,.14)),var(--panel)}
+html[data-theme="light"] .world-event-card{background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(139,92,246,.14) 55%,rgba(236,72,153,.16)),#fff}
+.world-event-card h3{margin:0 0 6px}
