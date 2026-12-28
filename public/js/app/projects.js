@@ -19,11 +19,11 @@
     suppressHashRoute=true;location.hash="";
     setTimeout(function(){suppressHashRoute=false;},0);
   }
-  function goHome(){clearHash();showHome();}
+  function goHome(){goNav("lessons");}
   function goNav(name,skipHash){
-    if(!skipHash)pushHash(name==="home"?"#/":"#/"+name);
-    if(name==="home")showHome();
-    else if(name==="lessons"){showHome();setActiveNav("lessons");
+    if(name==="home")name="lessons";
+    if(!skipHash)pushHash("#/"+name);
+    if(name==="lessons"){showHome();setActiveNav("lessons");
       const el=document.getElementById(currentWorld()===2?"world2-section":"lessons-heading");
       if(el&&el.scrollIntoView)el.scrollIntoView();}
     else if(name==="projects")showProjects();
@@ -33,7 +33,6 @@
     else if(name==="account")showAccount();
     else if(name==="account-recovery")showAccountRecovery();
     else if(name==="members")showMembers();
-    else if(name==="showcase")showShowcase();
     else if(name==="recover")showRecover();
     else if(name==="status")showStatus();
     else if(name==="settings")showSettings();
@@ -369,7 +368,7 @@
       +'<button type="button" id="proj-fs-btn" class="fs-btn" data-fs-btn data-fs-target="#proj-work" data-fs-landscape="1" aria-pressed="false" title="Fullscreen project (Esc to exit)">&#9974; Fullscreen</button></div>'
       +'<p data-proj-msg="'+esc(p.id)+'" aria-live="polite"></p></div>'
       +codePaneHtml(p)
-      +'<button type="button" id="proj-home-logo" title="Coding Platform home" aria-label="Coding Platform home">'+logoSvg()+'</button></div>';
+      +'<button type="button" id="proj-home-logo" title="Coding Platform lessons" aria-label="Coding Platform lessons">'+logoSvg()+'</button></div>';
     wireTouch();wireProjectCards(app);
     document.getElementById("back-projects").addEventListener("click",function(){pushHash("#/projects");showProjects();});
     document.getElementById("proj-home-logo").addEventListener("click",function(){

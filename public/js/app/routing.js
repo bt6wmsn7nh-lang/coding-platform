@@ -8,12 +8,10 @@
     if(route.name==="user"){showProfile(route.username);return true;}
     if(route.name==="account-recovery"){showAccountRecovery();return true;}
     if(route.name==="members"){showMembers();return true;}
-    if(route.name==="showcase"){showShowcase();return true;}
     if(route.name==="collab"){showCollab(route.id);return true;}
     if(route.name==="world"){
       if(route.world>highestUnlockedWorld(state.xp)){showNotFound();return true;}
       state.world=normalizeWorld(route.world,state.xp);save();showHome();return true;}
-    if(route.name==="home"){showHome();return true;}
     goNav(route.name,true);
     return true;
   }

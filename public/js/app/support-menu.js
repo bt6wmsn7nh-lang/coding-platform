@@ -210,7 +210,6 @@
         setMenu(false);
         if(action==="profile")openMyProfileOrAccount();
         else if(action==="members")goNav("members");
-        else if(action==="showcase")goNav("showcase");
         else if(action==="settings")goNav("settings");
         else if(action==="login")goNav("account");
         else if(action==="status")goNav("status");

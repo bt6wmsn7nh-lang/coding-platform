@@ -268,7 +268,7 @@
             +'<p id="verify-msg" aria-live="polite"></p></div>')
         +'<section class="card">'
         +'<p>'+authorLinkHtml(myName,false)+' &middot; '+esc(auth.email)+'</p>'
-        +'<p class="muted">Level '+levelForXp(state.xp)+' &middot; '+state.xp+' XP &middot; '+done+' lessons done. Progress saves to the server and follows you to any device.</p>'
+        +'<p class="muted">Level '+displayLevelFor(myName,state.xp).toLocaleString()+(displayLevelFor(myName,state.xp)>=MAX_LEVEL?' MAX':'')+' &middot; '+state.xp.toLocaleString()+' XP &middot; '+done+' lessons done. Progress saves to the server and follows you to any device.</p>'
         +'<p>Account created: <strong>'+esc(formatAccountDate((cloudUser&&cloudUser.createdAt)||Date.now()))+'</strong></p>'
         +'<p><a class="author-link" href="'+profileHash(myName)+'">View your profile: '+esc(profileHash(myName))+'</a></p>'
         +'<p id="sync-msg" aria-live="polite">'+esc(syncMsg)+'</p>'

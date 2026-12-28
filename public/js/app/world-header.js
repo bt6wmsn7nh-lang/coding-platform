@@ -25,6 +25,7 @@
     },reduced?350:2400);
   }
   function maybeTransformWorld(){
+    if(ownerMaxActive())return;
     const top=highestUnlockedWorld(state.xp);
     const seen=state.worldsSeen||(state.world2Seen?[1,2]:[1]);
     if(top>=2&&seen.indexOf(top)<0&&!worldTransforming)playWorldTransform(null,top);
@@ -37,10 +38,12 @@
   }
   function renderHeader(){
     document.getElementById("xp-label").textContent=state.xp.toLocaleString()+" / 30,000 XP";
-    document.getElementById("level-label").textContent="Level "+levelForXp(state.xp)
+    const ownerMax=ownerMaxActive();
+    document.getElementById("level-label").textContent="Level "
+      +displayLevelFor(null,state.xp).toLocaleString()+(ownerMax?" MAX":"")
       +(highestUnlockedWorld(state.xp)>=2?" \u00b7 "+worldName(currentWorld()):"");
     const into=xpIntoLevel(state.xp);
-    document.getElementById("xp-bar").style.width=(into/XP_PER_LEVEL*100)+"%";
+    document.getElementById("xp-bar").style.width=(ownerMax?100:into/XP_PER_LEVEL*100)+"%";
     if(document.body&&document.body.classList){
       document.body.classList.toggle("glitch-mode",currentWorld()>=2);
       document.body.classList.toggle("world-2",currentWorld()>=2);
@@ -64,7 +67,8 @@
     syncFsButtons();
   }
   function setActiveNav(name){
-    ["home","lessons","projects","files","playground","cheats","account"].forEach(function(n){
+    if(name==="home")name="lessons";
+    ["lessons","projects","files","playground","cheats","account"].forEach(function(n){
       const el=document.getElementById("nav-"+n);
       if(el&&el.classList)el.classList.toggle("nav-active",n===name);
       const bn=document.getElementById("bn-"+n);

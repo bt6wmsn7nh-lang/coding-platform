@@ -5,7 +5,7 @@
     const color=PROFILE_COLORS.indexOf(profile.color)>=0?profile.color:avatarColor(name);
     const badges=profileBadges(profile);
     const joined=profile.joinedAt?new Date(profile.joinedAt).toLocaleDateString():"";
-    const xp=profile.xp||0,level=levelForXp(xp),into=xpIntoLevel(xp);
+    const xp=profile.xp||0,level=displayLevelFor(name,xp),into=xpIntoLevel(xp);
     const lessonsDone=profile.lessonsDone||0;
     const owner=isOwnerUsername(name);
     const avatar=validateAvatarDataUrl(profile.avatar).clean;
@@ -35,8 +35,8 @@
       +(profile.banned?'<p class="muted">This account is banned for breaking the rules.</p>'
         :(profile.bio?'<p class="profile-bio">'+esc(profile.bio)+'</p>'
                      :'<p class="profile-bio muted">No bio yet.</p>'))
-      +'<div class="profile-xp"><div class="profile-xp-row"><span>Level '+level+'</span>'
-      +'<span>'+into.toLocaleString()+' / 30,000 XP to Level '+(level+1)+'</span></div>'
+      +'<div class="profile-xp"><div class="profile-xp-row"><span>Level '+level.toLocaleString()+(level>=MAX_LEVEL?' MAX':'')+'</span>'
+      +'<span>'+(level>=MAX_LEVEL?'Max level':into.toLocaleString()+' / 30,000 XP to Level '+(level+1))+'</span></div>'
       +'<div class="bar" role="progressbar" aria-label="XP progress to next level" '
       +'aria-valuemin="0" aria-valuemax="30000" aria-valuenow="'+into+'">'
       +'<div style="width:'+(into/XP_PER_LEVEL*100)+'%"></div></div></div>'

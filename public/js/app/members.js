@@ -89,7 +89,7 @@
     return '<article class="member-card"><div class="member-head">'+memberAvatarHtml(m)
       +'<div><h3><a href="'+profileHash(m.username)+'" data-user-link="'+esc(m.username)+'">'
       +usernameHtml(m.username)+'</a></h3>'
-      +'<p class="proj-meta">Level '+levelForXp(m.xp||0)+' &middot; '+(m.xp||0).toLocaleString()
+      +'<p class="proj-meta">Level '+displayLevelFor(m.username,m.xp||0).toLocaleString()+(displayLevelFor(m.username,m.xp||0)>=MAX_LEVEL?' MAX':'')+' &middot; '+(m.xp||0).toLocaleString()
       +' XP &middot; '+(m.lessonsDone||0)+' lessons'
       +(m.emailVerified?' &middot; <span class="verified-pill">Verified</span>':"")+'</p></div></div>'
       +(m.bio?'<p class="muted">'+esc(m.bio)+'</p>':"")
