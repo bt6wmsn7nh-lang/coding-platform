@@ -24,27 +24,27 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.21.0<'), "footer version v2.21.0 visible");
-assert(extract.includes('const VERSION = "v2.21.0"'), "JS VERSION constant v2.21.0 identical");
+assert(html.includes('id="version-label">v2.22.0<'), "footer version v2.22.0 visible");
+assert(extract.includes('const VERSION = "v2.22.0"'), "JS VERSION constant v2.22.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.21.0", "exported VERSION");
+assert(VERSION === "v2.22.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
 }
 // Exact titles/XP for first 24 (from original artifact)
 const expected = [
-  ["Your First Webpage",200],["Links, Lists & Buttons",200],["CSS Color & Style",200],["Layout with Flexbox",200],
-  ["JavaScript Variables",200],["Clicks & Events",200],["Decisions & Loops",200],["Project: Player Profile Page",200],
-  ["Hello Python",200],["Variables & Numbers",200],["Strings & f-strings",200],["Decisions: if / elif / else",200],
-  ["Loops: for & while",200],["Lists: Your Inventory",200],["Functions: Reusable Powers",200],["Dictionaries & Project: Leaderboard",200],
-  ["Drawing Your First Scene",200],["Characters from Variables",200],["The Game Loop",200],["Keyboard Controls",200],
-  ["Walls & Pickups",200],["Score, Timer & Game Over",200],["Gravity & Jumping",200],["Project: Coin Rush",200]
+  ["Your First Webpage",1000],["Links, Lists & Buttons",1000],["CSS Color & Style",1000],["Layout with Flexbox",1000],
+  ["JavaScript Variables",1000],["Clicks & Events",1000],["Decisions & Loops",1000],["Project: Player Profile Page",1000],
+  ["Hello Python",1000],["Variables & Numbers",1000],["Strings & f-strings",1000],["Decisions: if / elif / else",1000],
+  ["Loops: for & while",1000],["Lists: Your Inventory",1000],["Functions: Reusable Powers",1000],["Dictionaries & Project: Leaderboard",1000],
+  ["Drawing Your First Scene",1000],["Characters from Variables",1000],["The Game Loop",1000],["Keyboard Controls",1000],
+  ["Walls & Pickups",1000],["Score, Timer & Game Over",1000],["Gravity & Jumping",1000],["Project: Coin Rush",1000]
 ];
 expected.forEach(([title, xp], i) => {
   assert(LESSONS[i].title === title && LESSONS[i].xp === xp,
@@ -268,9 +268,9 @@ assert(html.includes("3D Games"), "3D Games in page");
 // ---- v2.2.0 expansion: XP/level math, duplicates, tiers, VS Code files ----
 (function expansionTests() {
   const totalXp = LESSONS.reduce((a, l) => a + l.xp, 0);
-  assert(totalXp === 80000, "400 lessons x 200 XP = 80000 (got " + totalXp + ")");
+  assert(totalXp === 400000, "400 lessons x 1000 XP = 400000 (got " + totalXp + ")");
   assert(levelForXp(2970000) === 100, "2,970,000 XP = level 100");
-  assert(levelForXp(totalXp) === 3, "400 lessons = 80,000 XP = level 3");
+  assert(levelForXp(totalXp) === 14, "400 lessons = 400,000 XP = level 14");
   assert(totalXp < 2970000, "level 100 needs practice replays (honest grind)");
   const uniq = key => new Set(LESSONS.map(l => l[key])).size;
   assert(uniq("id") === 400, "400 unique ids");
@@ -285,7 +285,7 @@ assert(html.includes("3D Games"), "3D Games in page");
   for (const t of ["web","python","game","chess","3d"]) {
     const ls = LESSONS.filter(l => l.track === t);
     const byNum = n => ls.find(l => l.id === t + "-" + n);
-assert(ls.every(l => l.xp === 200), t + " every lesson 200 XP");
+assert(ls.every(l => l.xp === 1000), t + " every lesson 1000 XP");
   }
   assert(html.includes("Level 100 goal") || extract.includes("Level 100 goal"), "home shows Level 100 goal");
   assert(extract.includes("lesson-search"), "lesson search UI present");
@@ -745,9 +745,9 @@ assert(ownerMenu.items.includes("logout") && !ownerMenu.items.includes("login") 
 assert(!api.hamburgerMenuItems(true, "coder123").ownerShield, "no shield for normal user");
 
 // ---- v2.17.0 goal glitch levelup ----
-assert(api.XP_PER_LESSON === 200 && api.XP_PER_LEVEL === 30000, "200 XP/lesson, 30,000 XP/level");
-assert(LESSONS.every(l => l.xp === 200), "every lesson 200 XP");
-assert(api.xpForLesson(LESSONS[0], {solution:true}, false) === 100, "solution peek = 100 XP");
+assert(api.XP_PER_LESSON === 1000 && api.XP_PER_LEVEL === 30000, "1000 XP/lesson, 30,000 XP/level");
+assert(LESSONS.every(l => l.xp === 1000), "every lesson 1000 XP");
+assert(api.xpForLesson(LESSONS[0], {solution:true}, false) === 500, "solution peek = 500 XP");
 assert(api.xpIntoLevel(30080) === 80, "xp into level");
 const lu = api.levelUpInfo(29990, 30070);
 assert(lu.leveledUp && lu.from === 1 && lu.to === 2 && !lu.glitch, "level up info");
@@ -755,7 +755,7 @@ assert(api.levelUpInfo(2969990, 2970070).glitch, "level 100 glitch flag");
 assert(!api.levelUpInfo(100, 180).leveledUp, "no level up same level");
 for (const needle of ["goal-form","goal-type","goal-purpose","goal-experience","goal-text",
   "goal-section","world2-section","levelup-overlay","levelup-close","prefers-reduced-motion",
-  "Practice again (+200 XP)","30,000 XP","200 new lessons","What do you want to create?"])
+  "Practice again (+1,000 XP)","30,000 XP","200 new lessons","What do you want to create?"])
   assert(html.includes(needle) || extract.includes(needle), "goal/glitch/levelup: " + needle);
 const path1 = api.buildGoalPath({type:"website",purpose:"Fan page",experience:"beginner",
   text:"fan site with leaderboard"}, LESSONS);
@@ -774,7 +774,7 @@ for (const tr of ["web","python","game","chess","3d"])
   assert(api.GLITCH_LESSONS.filter(l=>l.track===tr).length === 40, "40 glitch " + tr);
 assert(new Set(api.GLITCH_LESSONS.map(l=>l.id)).size === 200, "glitch ids unique");
 assert(new Set(api.GLITCH_LESSONS.map(l=>l.title)).size === 200, "glitch titles unique");
-assert(api.GLITCH_LESSONS.every(l=>l.xp===200 && l.glitch), "glitch lessons 200 XP");
+assert(api.GLITCH_LESSONS.every(l=>l.xp===1000 && l.glitch), "glitch lessons 1000 XP");
 for (const lesson of api.GLITCH_LESSONS) {
   let output = lesson.solution;
   if (lesson.track === "python") {
