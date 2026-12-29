@@ -134,3 +134,9 @@ body.reduce-motion .home-hero .cp-logo,body.reduce-motion .bar>div{animation:non
   background:linear-gradient(120deg,rgba(56,189,248,.16),rgba(139,92,246,.16) 55%,rgba(236,72,153,.14)),var(--panel)}
 html[data-theme="light"] .world-event-card{background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(139,92,246,.14) 55%,rgba(236,72,153,.16)),#fff}
 .world-event-card h3{margin:0 0 6px}
+
+/* ---- v2.48.0 featured game card (Projects) ---- */
+.featured-game{border-radius:18px;box-shadow:var(--fun-shadow);margin:14px 0;
+  background:linear-gradient(120deg,rgba(250,204,21,.16),rgba(34,197,94,.14) 55%,rgba(56,189,248,.16)),var(--panel)}
+.featured-game h2{margin:0 0 6px}
+html[data-theme="light"] .featured-game{background:linear-gradient(120deg,rgba(250,204,21,.22),rgba(34,197,94,.16) 55%,rgba(56,189,248,.20)),#fff}
