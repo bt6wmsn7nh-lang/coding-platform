@@ -13,7 +13,10 @@
    Generated lessons are labelled generated variants, not hand-written.
    Future worlds stay secret: nothing lists a world before it unlocks. */
 const WORLD_THEMES=["Quest","Glitch","Neon","Crystal","Void","Solar","Frost","Ember","Storm","Astral"];
-function worldTheme(world){return WORLD_THEMES[(Math.max(1,world)-1)%WORLD_THEMES.length];}
+function worldTheme(world){world=Math.max(1,Math.floor(Number(world))||1);
+  if(world===3)return "Anime"; /* v2.46.0: World 3 is the anime world */
+  if(world===4)return "Game"; /* v2.46.0: World 4 is the game world */
+  return WORLD_THEMES[(world-1)%WORLD_THEMES.length];}
 function xpForWorld(world){return 1000*Math.max(1,Math.floor(world)||1);}
 function worldUnlockLevel(world){return world<=1?1:(world-1)*100;}
 const MAX_LEVEL=10000;
@@ -102,7 +105,7 @@ const WORLD_EVENT_TYPES=[
  {name:"Legend",metric:"total",goal:60,challenge:"Finish {goal} new lessons in this world."}];
 function worldEvent(world){
   world=Math.min(MAX_WORLD,Math.max(1,Math.floor(Number(world))||1));
-  const realm=WORLD_EVENT_REALMS[(world-1)%10];
+  const realm=(world===3?"Anime":world===4?"Game":WORLD_EVENT_REALMS[(world-1)%10]);
   const type=WORLD_EVENT_TYPES[Math.floor((world-1)/10)%10];
   const count=worldLessonCount(world),perTrack=count/5;
   let goal=type.goal;

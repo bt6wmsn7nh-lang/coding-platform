@@ -12,7 +12,7 @@ function makeGlitchLesson(track,title,i,world){
   world=Math.max(1,Math.floor(world)||2);
   const slug=glitchSlug(title)+"-w"+world+"-"+(i+1),cam=glitchCamel(title)+world+"x"+(i+1),n=3+(i%7);
   let starter,solution,checks,teach;
-  teach=(world===2?"GLITCH LESSON":"WORLD "+world+" LESSON")+" (generated variant): build "+title+". Combine what you learned so far, "
+  teach=(world===2?"GLITCH LESSON":world===3?"ANIME LESSON":world===4?"GAME LESSON":"WORLD "+world+" LESSON")+" (generated variant): build "+title+". Combine what you learned so far, "
     +"then change one value and run it again. Goal: a working "+title+" you could put in your own project.";
   if(track==="web"){
     starter="<h1>"+title+"</h1>\n<p>Build it here.</p>";
@@ -48,7 +48,7 @@ function makeGlitchLesson(track,title,i,world){
       {label:"Draws on canvas",kind:"code",pattern:"rect\\("},
       {label:"Prints score",kind:"code",pattern:"print\\("}];
   }
-  return {id:(world===2&&i<40?"glitch-"+track+"-"+(i+1):"w"+world+"-"+track+"-"+(i+1)),track:track,title:(world===2?"Glitch "+track+": ":"")+title,xp:1000*world,glitch:world===2,world:world,generated:true,
+  return {id:(world===2&&i<40?"glitch-"+track+"-"+(i+1):"w"+world+"-"+track+"-"+(i+1)),track:track,title:(world===2?"Glitch "+track+": ":world===3?"Anime "+track+": ":world===4?"Game "+track+": ":"")+title,xp:1000*world,glitch:world===2,world:world,generated:true,
     teach:teach,starter:starter,solution:solution,
     hint:"Build "+title+" in small pieces: structure first, then the function/handler, then Run and check.",
     quiz:{q:"What is the best way to learn this lesson?",
@@ -67,7 +67,8 @@ function normalizeWorld(world,xp){
   const w=Math.floor(Number(world))||1;
   return Math.min(Math.max(1,w),max);
 }
-function worldName(world){return "World "+Math.max(1,Math.floor(Number(world))||1);}
+function worldName(world){world=Math.max(1,Math.floor(Number(world))||1);
+  return "World "+world+(world===3?" \u00b7 Anime":world===4?" \u00b7 Game":"");}
 function findAnyLesson(id){
   if(typeof findWorldLesson==="function")return findWorldLesson(id);
   return LESSONS.find(function(l){return l.id===id;})
