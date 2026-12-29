@@ -5,16 +5,16 @@
   "orientation": "any",
   "background_color": "#0b1220",
   "theme_color": "#0b1220",
-  "start_url": "./?v=2.48",
+  "start_url": "./?v=2.49",
   "scope": ".",
   "icons": [
     {
-      "src": "assets/coding-platform-logo.svg?v=2.48",
+      "src": "assets/coding-platform-logo.svg?v=2.49",
       "sizes": "any",
       "type": "image/svg+xml"
     },
     {
-      "src": "assets/coding-platform-logo.png?v=2.48",
+      "src": "assets/coding-platform-logo.png?v=2.49",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
