@@ -9,7 +9,8 @@ const { contentType } = require("./mime");
 function resolvePublicFile(urlPath) {
   let decoded;
   try { decoded = decodeURIComponent(urlPath); } catch (e) { return null; }
-  const filePath = path.normalize(path.join(PUBLIC_DIR, decoded));
+  const rel = decoded.replace(/^\/+/, "").replace(/^public\//, "");
+  const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
   if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) return null;
   try {
     const stat = fs.statSync(filePath);

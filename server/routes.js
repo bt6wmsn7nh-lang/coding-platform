@@ -1,6 +1,6 @@
 "use strict";
 const path = require("path");
-const { PUBLIC_DIR, VERSION } = require("./config");
+const { ROOT_DIR, VERSION } = require("./config");
 const { resolvePublicFile, sendFile } = require("./static");
 
 // Clean-path shortcuts into the hash-routed app.
@@ -41,16 +41,19 @@ function handleRequest(req, res) {
     return res.end();
   }
   if (urlPath === "/") {
-    return sendFile(req, res, path.join(PUBLIC_DIR, "index.html"));
+    return sendFile(req, res, path.join(ROOT_DIR, "index.html"));
   }
 
+  if (urlPath === "/manifest.webmanifest") {
+    return sendFile(req, res, path.join(ROOT_DIR, "manifest.webmanifest"));
+  }
   const filePath = resolvePublicFile(urlPath);
   if (filePath) return sendFile(req, res, filePath);
 
   // Extensionless paths are app routes -> serve the shell (hash routing
   // takes over). Missing assets (with an extension) are a real 404.
   if (!path.extname(urlPath)) {
-    return sendFile(req, res, path.join(PUBLIC_DIR, "index.html"));
+    return sendFile(req, res, path.join(ROOT_DIR, "index.html"));
   }
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("404 Not Found");
