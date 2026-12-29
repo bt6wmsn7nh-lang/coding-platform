@@ -158,8 +158,12 @@ if(typeof document!=="undefined"){
    Chosen in the hidden admin panel (owner only), saved in this browser and
    to Firestore codingStatus/public.siteTheme so every visitor sees it once
    the rules allow admin writes there. Loaded in <head> after device.js so
-   the saved theme applies before first paint; the server copy is fetched
-   after load and wins over the local cache. */
+   the saved theme applies before first paint.
+   v2.49.0: the theme STAYS until the owner changes it. No date/season
+   auto-expiry or override, ever. Local and cloud copies carry updatedAt
+   and the newest owner change wins, so a stale cloud copy can no longer
+   revert a theme the owner just applied (e.g. when its cloud save failed);
+   that pending change is retried to the cloud on the owner's next visit. */
 const SITE_THEME_KEY = "codingSiteTheme";
 /* v2.44.0: every theme icon is custom-drawn SVG (no emoji). One 48x48
    drawing per key; themeIconSvg() renders it at any size, and
@@ -282,22 +286,52 @@ function encodeSiteThemeDoc(themeId,now){
   }};
 }
 function decodeSiteThemeDoc(doc){
+  const rec=decodeSiteThemeRecord(doc);
+  return rec?rec.id:null;
+}
+function decodeSiteThemeRecord(doc){
   const f=doc&&doc.fields;
   if(!f||!f.siteTheme||f.siteTheme.stringValue==null)return null;
-  return normalizeSiteTheme(f.siteTheme.stringValue);
+  const ts=f.themeUpdatedAt&&f.themeUpdatedAt.integerValue!=null
+    ?Number(f.themeUpdatedAt.integerValue):0;
+  return {id:normalizeSiteTheme(f.siteTheme.stringValue),
+    updatedAt:isFinite(ts)&&ts>0?ts:0,pending:false};
+}
+/* Newest owner change wins; age alone never expires a theme. A cloud copy
+   with no timestamp (legacy doc) never beats a timestamped local choice. */
+function resolveSiteTheme(local,cloud){
+  if(!cloud)return local||null;
+  if(!local)return cloud;
+  return local.updatedAt>cloud.updatedAt?local:cloud;
 }
 let currentSiteTheme="normal";
-function loadSiteTheme(storage){
+function loadSiteThemeRecord(storage){
   try{
     const s=storage||(typeof localStorage!=="undefined"?localStorage:null);
-    return normalizeSiteTheme(s?s.getItem(SITE_THEME_KEY):null);
-  }catch(e){return "normal";}
+    const raw=s?s.getItem(SITE_THEME_KEY):null;
+    if(!raw)return null;
+    try{
+      const rec=JSON.parse(raw);
+      if(rec&&typeof rec==="object"&&rec.id!=null)
+        return {id:normalizeSiteTheme(rec.id),
+          updatedAt:Number(rec.updatedAt)>0?Number(rec.updatedAt):0,
+          pending:!!rec.pending};
+    }catch(e){}
+    /* legacy plain-string value from before v2.49.0 */
+    return {id:normalizeSiteTheme(raw),updatedAt:0,pending:false};
+  }catch(e){return null;}
 }
-function saveSiteTheme(themeId,storage){
+function loadSiteTheme(storage){
+  const rec=loadSiteThemeRecord(storage);
+  return rec?rec.id:"normal";
+}
+function saveSiteTheme(themeId,storage,now,pending){
   const clean=normalizeSiteTheme(themeId);
   try{
     const s=storage||(typeof localStorage!=="undefined"?localStorage:null);
-    if(s)s.setItem(SITE_THEME_KEY,clean);
+    if(s)s.setItem(SITE_THEME_KEY,JSON.stringify({id:clean,
+      updatedAt:typeof now==="number"&&now>0?now:Date.now(),
+      pending:!!pending}));
   }catch(e){}
   return clean;
 }
@@ -385,10 +419,10 @@ function renderThemeDecor42(theme){
       +themeIconSvg(chars[(pair[1]+2)%chars.length],24);
   });
 }
-function applySiteTheme(themeId,persist){
+function applySiteTheme(themeId,persist,updatedAt,pending){
   const theme=siteThemeById(normalizeSiteTheme(themeId));
   currentSiteTheme=theme.id;
-  if(persist)saveSiteTheme(theme.id);
+  if(persist)saveSiteTheme(theme.id,null,updatedAt,pending);
   if(typeof document==="undefined"||!document.documentElement)return theme;
   const root=document.documentElement;
   if(root.dataset)root.dataset.siteTheme=theme.id;
@@ -439,9 +473,20 @@ function fetchSiteTheme(){
   return fetch("https://firestore.googleapis.com/v1/projects/blox-b273c/databases/(default)/documents/codingStatus/public")
     .then(function(res){if(!res.ok)throw new Error("HTTP "+res.status);return res.json();})
     .then(function(doc){
-      const id=decodeSiteThemeDoc(doc);
-      if(id&&id!==currentSiteTheme)applySiteTheme(id,true);
-      return id;
+      const cloud=decodeSiteThemeRecord(doc);
+      const local=loadSiteThemeRecord();
+      const winner=resolveSiteTheme(local,cloud);
+      if(!winner)return null;
+      if(winner===cloud){
+        /* cloud is the newest owner change: adopt + cache it as-is */
+        if(cloud.id!==currentSiteTheme||!local||local.pending)
+          applySiteTheme(cloud.id,true,cloud.updatedAt||undefined,false);
+      }else if(local.id!==currentSiteTheme){
+        /* local owner change is newer (its cloud save is still pending):
+           keep it - a stale cloud copy must never revert it */
+        applySiteTheme(local.id,false);
+      }
+      return winner.id;
     }).catch(function(){return null;});
 }
 if(typeof document!=="undefined"&&document.documentElement){
@@ -603,7 +648,7 @@ if (typeof document !== "undefined" && document.documentElement) {
 
 
 "use strict";
-const VERSION = "v2.48.0";
+const VERSION = "v2.49.0";
 const TRACKS = [
   { id: "web", name: "Websites", blurb: "HTML, CSS (including curved corners) and JavaScript." },
   { id: "python", name: "Python", blurb: "Real Python basics, run right in this page." },
@@ -2455,7 +2500,7 @@ function shouldLockLandscape(id){return id==="proj-work";}
 
 "use strict";
 const LOGO_SVG='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Coding Platform logo"><rect x="4" y="4" width="92" height="92" rx="22" fill="#0b1220" stroke="#24365c" stroke-width="3"/><path d="M37 29 L20 50 L37 71" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 25 L43 75" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/><path d="M63 29 L80 50 L63 71" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const LOGO_PNG=(typeof location!=="undefined"&&/\/public(\/|$)/.test(location.pathname)?"assets/":"public/assets/")+"coding-platform-logo.png?v=2.48"; /* exact CodeQuest Discord server icon */
+const LOGO_PNG=(typeof location!=="undefined"&&/\/public(\/|$)/.test(location.pathname)?"assets/":"public/assets/")+"coding-platform-logo.png?v=2.49"; /* exact CodeQuest Discord server icon */
 function logoSvg(cls){
   return '<img class="cp-logo'+(cls?" "+cls:"")+'" src="'+LOGO_PNG+'" alt="Coding Platform logo" width="96" height="96">';
 }
@@ -7040,7 +7085,7 @@ function initEffects(){
     if(auth&&myUsername()){pushHash(profileHash(myUsername()));showProfile(myUsername());}
     else goNav("account");
   }
-  function initAuth(){updateAccountNav();if(auth)checkEmailVerified().then(function(){return pullProgress();}).then(function(){return checkAdmin();}).then(updateAccountNav);}
+  function initAuth(){updateAccountNav();if(auth)checkEmailVerified().then(function(){return pullProgress();}).then(function(){return checkAdmin();}).then(updateAccountNav).then(function(){if(typeof pushPendingSiteTheme==="function")pushPendingSiteTheme();});}
 
   function avatarPreviewHtml(name,color){
     const av=validateAvatarDataUrl(state.avatar).clean;
@@ -7618,7 +7663,8 @@ function initEffects(){
     let h='<section class="card" style="margin-top:16px"><h2>Site theme</h2>'
       +'<p class="muted">Pick a holiday or season theme for the whole site. '
       +'Clicking one previews it right away - then Apply to keep it for everyone, '
-      +'or Cancel to go back. Normal turns decorations off. '
+      +'or Cancel to go back. The theme you apply stays until you change it - '
+      +'it never expires or switches by itself. Normal turns decorations off. '
       +'Preview shows the real thing: holiday topper on top of the logo (like a Santa hat), theme chip, '
       +'garland/lights under the header, corners, card icons and falling decorations - '
       +'in every World too.</p>';
@@ -7667,25 +7713,44 @@ function initEffects(){
     });
     applyBtn.addEventListener("click",function(){
       const id=adminThemePreview||currentSiteTheme;
-      applySiteTheme(id,true);
+      const now=Date.now();
+      /* pending until the cloud confirms; stays on this device either way */
+      applySiteTheme(id,true,now,true);
       adminThemeSaved=id;adminThemePreview=null;
       applyBtn.disabled=true;cancelBtn.disabled=true;
       msg.textContent="Saving "+siteThemeById(id).name+" for everyone...";
       cloudFetch("/codingStatus/public?updateMask.fieldPaths=siteTheme"
           +"&updateMask.fieldPaths=themeUpdatedAt",
           {method:"PATCH",headers:{"Content-Type":"application/json"},
-           body:JSON.stringify(encodeSiteThemeDoc(id))})
+           body:JSON.stringify(encodeSiteThemeDoc(id,now))})
         .then(function(){
+          saveSiteTheme(id,null,now,false);
           msg.textContent=siteThemeById(id).name
-            +" theme is live for everyone. Visitors get it on their next page load.";
+            +" theme is live for everyone and stays until you change it. "
+            +"Visitors get it on their next page load.";
         })
         .catch(function(e){
-          msg.textContent=siteThemeById(id).name+" theme is applied on this device, "
-            +"but the server save failed ("+((e&&e.message)||e)+"). Other visitors "
-            +"will not see it yet - publish the updated Firestore rules and make sure "
-            +"your codingAdmins doc exists, then Apply again.";
+          msg.textContent=siteThemeById(id).name+" theme is applied and stays "
+            +"on this device until you change it, but the server save failed ("
+            +((e&&e.message)||e)+"). Other visitors will not see it yet - it "
+            +"retries by itself next time you visit signed in, or publish the "
+            +"updated Firestore rules / check your codingAdmins doc, then Apply again.";
         });
     });
+  }
+  /* v2.49.0: if the owner's last theme change never reached the cloud,
+     push it again (owner signed in only). Until then it stays applied
+     locally and no stale cloud copy can revert it. */
+  function pushPendingSiteTheme(){
+    const rec=typeof loadSiteThemeRecord==="function"?loadSiteThemeRecord():null;
+    if(!rec||!rec.pending||!auth||!isOwnerUsername(myUsername()))
+      return Promise.resolve(false);
+    return cloudFetch("/codingStatus/public?updateMask.fieldPaths=siteTheme"
+        +"&updateMask.fieldPaths=themeUpdatedAt",
+        {method:"PATCH",headers:{"Content-Type":"application/json"},
+         body:JSON.stringify(encodeSiteThemeDoc(rec.id,rec.updatedAt||Date.now()))})
+      .then(function(){saveSiteTheme(rec.id,null,rec.updatedAt,false);return true;})
+      .catch(function(){return false;});
   }
   /* ---- Admin AI: owner tells it, safe changes with preview/confirm/undo ---- */
   let adminAiPending=null;
@@ -7708,24 +7773,26 @@ function initEffects(){
   function adminAiSavedState(){
     return {config:normalizeSiteConfig(currentSiteConfig),theme:currentSiteTheme};
   }
-  function adminAiApplyState(state,persist){
-    applySiteTheme(state.theme,persist);
+  function adminAiApplyState(state,persist,now,pending){
+    applySiteTheme(state.theme,persist,now,pending);
     applySiteConfig(state.config,persist);
   }
   function adminAiPersist(state,msgEl){
-    adminAiApplyState(state,true);
+    const now=Date.now();
+    adminAiApplyState(state,true,now,true);
     const fields=["siteTheme","themeUpdatedAt","bannerOn","bannerText","maintenanceOn",
       "maintenanceText","featuredTrack","heroText","configUpdatedAt"];
     const qs=fields.map(function(f){return "updateMask.fieldPaths="+f;}).join("&");
     return cloudFetch("/codingStatus/public?"+qs,
         {method:"PATCH",headers:{"Content-Type":"application/json"},
-         body:JSON.stringify(encodeSiteConfigDoc(state.config,state.theme))})
+         body:JSON.stringify(encodeSiteConfigDoc(state.config,state.theme,now))})
       .then(function(){
-        if(msgEl)msgEl.textContent="Saved for everyone. Visitors get it on their next page load.";
+        saveSiteTheme(state.theme,null,now,false);
+        if(msgEl)msgEl.textContent="Saved for everyone. The theme stays until you change it. Visitors get it on their next page load.";
         return true;
       }).catch(function(e){
-        if(msgEl)msgEl.textContent="Applied on this device, but the server save failed ("
-          +((e&&e.message)||e)+"). Other visitors will not see it yet - publish the updated "
+        if(msgEl)msgEl.textContent="Applied on this device and stays until you change it, but the server save failed ("
+          +((e&&e.message)||e)+"). Other visitors will not see it yet - it retries by itself next time you visit signed in, or publish the updated "
           +"Firestore rules and make sure your codingAdmins doc exists, then apply again.";
         return false;
       });
@@ -8797,8 +8864,8 @@ if(typeof document!=="undefined"&&app){
   maybeTransformWorld();
   maybeTransformWorld();
 }
-  /* v2.48.0: if this copy is old (stale cache), prompt a reload.
-     Asset URLs carry ?v=2.48 so new JS/CSS never mix with old. */
+  /* v2.49.0: if this copy is old (stale cache), prompt a reload.
+     Asset URLs carry ?v=2.49 so new JS/CSS never mix with old. */
   function versionNewer41(a,b){
     const pa=String(a||"").replace(/^v/,"").split(".").map(Number);
     const pb=String(b||"").replace(/^v/,"").split(".").map(Number);
@@ -8814,7 +8881,7 @@ if(typeof document!=="undefined"&&app){
       +'<button type="button" id="update-later">Later</button>';
     document.body.appendChild(bar);
     document.getElementById("update-reload").addEventListener("click",function(){
-      const url=location.pathname+"?v=2.48&r="+Date.now()+location.hash;
+      const url=location.pathname+"?v=2.49&r="+Date.now()+location.hash;
       location.replace(url);});
     document.getElementById("update-later").addEventListener("click",function(){bar.remove();});
   }
@@ -8834,7 +8901,7 @@ if(typeof document!=="undefined"&&app){
   }
   if(typeof document!=="undefined"&&app){
     checkForUpdate41();
-    /* v2.48.0: a stale tab left open still learns about updates */
+    /* v2.49.0: a stale tab left open still learns about updates */
     if(window.addEventListener){
       window.addEventListener("focus",checkForUpdate41);
       if(document.addEventListener)document.addEventListener("visibilitychange",function(){
@@ -8845,5 +8912,5 @@ if(typeof document!=="undefined"&&app){
 
 "use strict";
 /* Coding Platform app/exports.js - classic script, shared scope, load order matters (see public/index.html) */
-if (typeof window !== "undefined") window.CodingPlatform={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,CASTLE_BUGS_CODE:CASTLE_BUGS_CODE,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportDictionarySearch:supportDictionarySearch,supportKnowledgeStats:supportKnowledgeStats,SUPPORT_DICTIONARY:SUPPORT_DICTIONARY,SUPPORT_EXTRA_KB:SUPPORT_EXTRA_KB,supportNormalizeText:supportNormalizeText,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,canonicalUsername:canonicalUsername,OWNER_DISPLAY_USERNAME:OWNER_DISPLAY_USERNAME,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GOAL_KNOWN_TOPICS:GOAL_KNOWN_TOPICS,goalFormComplete:goalFormComplete,lessonConcept:lessonConcept,lessonKnownTopicIds:lessonKnownTopicIds,isLessonLearned:isLessonLearned,filterNewLessons:filterNewLessons,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,findAnyLesson:findAnyLesson,worldLessons:worldLessons,worldLessonCount:worldLessonCount,xpForWorld:xpForWorld,worldXpTotal:worldXpTotal,highestUnlockedWorld:highestUnlockedWorld,worldUnlockLevel:worldUnlockLevel,MAX_LEVEL:MAX_LEVEL,MAX_WORLD:MAX_WORLD,ownerMaxActive:ownerMaxActive,displayLevelFor:displayLevelFor,normalizeWorldFor:normalizeWorldFor,worldTheme:worldTheme,findWorldLesson:findWorldLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,isExactAdminPanelHash:isExactAdminPanelHash,canonicalAdminPanelHash:canonicalAdminPanelHash,ADMIN_PANEL_HASH:ADMIN_PANEL_HASH,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY,SITE_THEMES:SITE_THEMES,THEME_SVG:THEME_SVG,themeIconSvg:themeIconSvg,themeIconDataUri:themeIconDataUri,siteThemeById:siteThemeById,normalizeSiteTheme:normalizeSiteTheme,encodeSiteThemeDoc:encodeSiteThemeDoc,decodeSiteThemeDoc:decodeSiteThemeDoc,loadSiteTheme:loadSiteTheme,saveSiteTheme:saveSiteTheme,SITE_THEME_KEY:SITE_THEME_KEY,validateAvatarDataUrl:validateAvatarDataUrl,avatarCropRect:avatarCropRect,AVATAR_MAX_CHARS:AVATAR_MAX_CHARS,AVATAR_SIZE:AVATAR_SIZE,reviewCode:reviewCode,detectReviewLanguage:detectReviewLanguage,REVIEW_LANGUAGES:REVIEW_LANGUAGES,parseAdminAiCommand:parseAdminAiCommand,applyAdminAiChanges:applyAdminAiChanges,adminAiStatusText:adminAiStatusText,ADMIN_AI_EXAMPLES:ADMIN_AI_EXAMPLES,ADMIN_AI_HELP:ADMIN_AI_HELP,normalizeSiteConfig:normalizeSiteConfig,encodeSiteConfigDoc:encodeSiteConfigDoc,decodeSiteConfigDoc:decodeSiteConfigDoc,loadSiteConfig:loadSiteConfig,saveSiteConfig:saveSiteConfig,applySiteConfig:applySiteConfig,SITE_CONFIG_KEY:SITE_CONFIG_KEY,SITE_CONFIG_DEFAULTS:SITE_CONFIG_DEFAULTS,isSignedUpMember:isSignedUpMember,filterSignedUpMembers:filterSignedUpMembers,memberProjects:memberProjects,friendPairId:friendPairId,friendOther:friendOther,friendStatusFor:friendStatusFor,encodeCodingFriend:encodeCodingFriend,decodeCodingFriend:decodeCodingFriend,collabStarter:collabStarter,validateCollab:validateCollab,encodeCodingCollab:encodeCodingCollab,decodeCodingCollab:decodeCodingCollab,collabPartner:collabPartner,coAuthorText:coAuthorText,fxConfettiCount:fxConfettiCount,fxParticleCount:fxParticleCount,fxEffectsEnabled:fxEffectsEnabled,FX_CONFETTI_COLORS:FX_CONFETTI_COLORS,LOGO_PNG:LOGO_PNG,codeRequestId:codeRequestId,codeRequestStatusFor:codeRequestStatusFor,canSeeProjectCode:canSeeProjectCode,encodeCodingCodeRequest:encodeCodingCodeRequest,decodeCodingCodeRequest:decodeCodingCodeRequest,worldEvent:worldEvent,worldEventProgress:worldEventProgress,WORLD_EVENT_REALMS:WORLD_EVENT_REALMS,WORLD_EVENT_TYPES:WORLD_EVENT_TYPES};
-if (typeof module !== "undefined" && module.exports) module.exports={passwordToggleLabel:passwordToggleLabel,passwordFieldName:passwordFieldName,enhancePasswordFields:enhancePasswordFields,VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,FILE_TYPES:FILE_TYPES,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,CASTLE_BUGS_CODE:CASTLE_BUGS_CODE,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportDictionarySearch:supportDictionarySearch,supportKnowledgeStats:supportKnowledgeStats,SUPPORT_DICTIONARY:SUPPORT_DICTIONARY,SUPPORT_EXTRA_KB:SUPPORT_EXTRA_KB,supportNormalizeText:supportNormalizeText,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,canonicalUsername:canonicalUsername,OWNER_DISPLAY_USERNAME:OWNER_DISPLAY_USERNAME,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GOAL_KNOWN_TOPICS:GOAL_KNOWN_TOPICS,goalFormComplete:goalFormComplete,lessonConcept:lessonConcept,lessonKnownTopicIds:lessonKnownTopicIds,isLessonLearned:isLessonLearned,filterNewLessons:filterNewLessons,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,findAnyLesson:findAnyLesson,worldLessons:worldLessons,worldLessonCount:worldLessonCount,xpForWorld:xpForWorld,worldXpTotal:worldXpTotal,highestUnlockedWorld:highestUnlockedWorld,worldUnlockLevel:worldUnlockLevel,MAX_LEVEL:MAX_LEVEL,MAX_WORLD:MAX_WORLD,ownerMaxActive:ownerMaxActive,displayLevelFor:displayLevelFor,normalizeWorldFor:normalizeWorldFor,worldTheme:worldTheme,findWorldLesson:findWorldLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,isExactAdminPanelHash:isExactAdminPanelHash,canonicalAdminPanelHash:canonicalAdminPanelHash,ADMIN_PANEL_HASH:ADMIN_PANEL_HASH,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY,SITE_THEMES:SITE_THEMES,THEME_SVG:THEME_SVG,themeIconSvg:themeIconSvg,themeIconDataUri:themeIconDataUri,siteThemeById:siteThemeById,normalizeSiteTheme:normalizeSiteTheme,encodeSiteThemeDoc:encodeSiteThemeDoc,decodeSiteThemeDoc:decodeSiteThemeDoc,loadSiteTheme:loadSiteTheme,saveSiteTheme:saveSiteTheme,SITE_THEME_KEY:SITE_THEME_KEY,validateAvatarDataUrl:validateAvatarDataUrl,avatarCropRect:avatarCropRect,AVATAR_MAX_CHARS:AVATAR_MAX_CHARS,AVATAR_SIZE:AVATAR_SIZE,reviewCode:reviewCode,detectReviewLanguage:detectReviewLanguage,REVIEW_LANGUAGES:REVIEW_LANGUAGES,parseAdminAiCommand:parseAdminAiCommand,applyAdminAiChanges:applyAdminAiChanges,adminAiStatusText:adminAiStatusText,ADMIN_AI_EXAMPLES:ADMIN_AI_EXAMPLES,ADMIN_AI_HELP:ADMIN_AI_HELP,normalizeSiteConfig:normalizeSiteConfig,encodeSiteConfigDoc:encodeSiteConfigDoc,decodeSiteConfigDoc:decodeSiteConfigDoc,loadSiteConfig:loadSiteConfig,saveSiteConfig:saveSiteConfig,applySiteConfig:applySiteConfig,SITE_CONFIG_KEY:SITE_CONFIG_KEY,SITE_CONFIG_DEFAULTS:SITE_CONFIG_DEFAULTS,isSignedUpMember:isSignedUpMember,filterSignedUpMembers:filterSignedUpMembers,memberProjects:memberProjects,friendPairId:friendPairId,friendOther:friendOther,friendStatusFor:friendStatusFor,encodeCodingFriend:encodeCodingFriend,decodeCodingFriend:decodeCodingFriend,collabStarter:collabStarter,validateCollab:validateCollab,encodeCodingCollab:encodeCodingCollab,decodeCodingCollab:decodeCodingCollab,collabPartner:collabPartner,coAuthorText:coAuthorText,fxConfettiCount:fxConfettiCount,fxParticleCount:fxParticleCount,fxEffectsEnabled:fxEffectsEnabled,FX_CONFETTI_COLORS:FX_CONFETTI_COLORS,LOGO_PNG:LOGO_PNG,codeRequestId:codeRequestId,codeRequestStatusFor:codeRequestStatusFor,canSeeProjectCode:canSeeProjectCode,encodeCodingCodeRequest:encodeCodingCodeRequest,decodeCodingCodeRequest:decodeCodingCodeRequest,worldEvent:worldEvent,worldEventProgress:worldEventProgress,WORLD_EVENT_REALMS:WORLD_EVENT_REALMS,WORLD_EVENT_TYPES:WORLD_EVENT_TYPES};
+if (typeof window !== "undefined") window.CodingPlatform={VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,CASTLE_BUGS_CODE:CASTLE_BUGS_CODE,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportDictionarySearch:supportDictionarySearch,supportKnowledgeStats:supportKnowledgeStats,SUPPORT_DICTIONARY:SUPPORT_DICTIONARY,SUPPORT_EXTRA_KB:SUPPORT_EXTRA_KB,supportNormalizeText:supportNormalizeText,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,canonicalUsername:canonicalUsername,OWNER_DISPLAY_USERNAME:OWNER_DISPLAY_USERNAME,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GOAL_KNOWN_TOPICS:GOAL_KNOWN_TOPICS,goalFormComplete:goalFormComplete,lessonConcept:lessonConcept,lessonKnownTopicIds:lessonKnownTopicIds,isLessonLearned:isLessonLearned,filterNewLessons:filterNewLessons,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,findAnyLesson:findAnyLesson,worldLessons:worldLessons,worldLessonCount:worldLessonCount,xpForWorld:xpForWorld,worldXpTotal:worldXpTotal,highestUnlockedWorld:highestUnlockedWorld,worldUnlockLevel:worldUnlockLevel,MAX_LEVEL:MAX_LEVEL,MAX_WORLD:MAX_WORLD,ownerMaxActive:ownerMaxActive,displayLevelFor:displayLevelFor,normalizeWorldFor:normalizeWorldFor,worldTheme:worldTheme,findWorldLesson:findWorldLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,isExactAdminPanelHash:isExactAdminPanelHash,canonicalAdminPanelHash:canonicalAdminPanelHash,ADMIN_PANEL_HASH:ADMIN_PANEL_HASH,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY,SITE_THEMES:SITE_THEMES,THEME_SVG:THEME_SVG,themeIconSvg:themeIconSvg,themeIconDataUri:themeIconDataUri,siteThemeById:siteThemeById,normalizeSiteTheme:normalizeSiteTheme,encodeSiteThemeDoc:encodeSiteThemeDoc,decodeSiteThemeDoc:decodeSiteThemeDoc,decodeSiteThemeRecord:decodeSiteThemeRecord,loadSiteTheme:loadSiteTheme,loadSiteThemeRecord:loadSiteThemeRecord,saveSiteTheme:saveSiteTheme,resolveSiteTheme:resolveSiteTheme,SITE_THEME_KEY:SITE_THEME_KEY,validateAvatarDataUrl:validateAvatarDataUrl,avatarCropRect:avatarCropRect,AVATAR_MAX_CHARS:AVATAR_MAX_CHARS,AVATAR_SIZE:AVATAR_SIZE,reviewCode:reviewCode,detectReviewLanguage:detectReviewLanguage,REVIEW_LANGUAGES:REVIEW_LANGUAGES,parseAdminAiCommand:parseAdminAiCommand,applyAdminAiChanges:applyAdminAiChanges,adminAiStatusText:adminAiStatusText,ADMIN_AI_EXAMPLES:ADMIN_AI_EXAMPLES,ADMIN_AI_HELP:ADMIN_AI_HELP,normalizeSiteConfig:normalizeSiteConfig,encodeSiteConfigDoc:encodeSiteConfigDoc,decodeSiteConfigDoc:decodeSiteConfigDoc,loadSiteConfig:loadSiteConfig,saveSiteConfig:saveSiteConfig,applySiteConfig:applySiteConfig,SITE_CONFIG_KEY:SITE_CONFIG_KEY,SITE_CONFIG_DEFAULTS:SITE_CONFIG_DEFAULTS,isSignedUpMember:isSignedUpMember,filterSignedUpMembers:filterSignedUpMembers,memberProjects:memberProjects,friendPairId:friendPairId,friendOther:friendOther,friendStatusFor:friendStatusFor,encodeCodingFriend:encodeCodingFriend,decodeCodingFriend:decodeCodingFriend,collabStarter:collabStarter,validateCollab:validateCollab,encodeCodingCollab:encodeCodingCollab,decodeCodingCollab:decodeCodingCollab,collabPartner:collabPartner,coAuthorText:coAuthorText,fxConfettiCount:fxConfettiCount,fxParticleCount:fxParticleCount,fxEffectsEnabled:fxEffectsEnabled,FX_CONFETTI_COLORS:FX_CONFETTI_COLORS,LOGO_PNG:LOGO_PNG,codeRequestId:codeRequestId,codeRequestStatusFor:codeRequestStatusFor,canSeeProjectCode:canSeeProjectCode,encodeCodingCodeRequest:encodeCodingCodeRequest,decodeCodingCodeRequest:decodeCodingCodeRequest,worldEvent:worldEvent,worldEventProgress:worldEventProgress,WORLD_EVENT_REALMS:WORLD_EVENT_REALMS,WORLD_EVENT_TYPES:WORLD_EVENT_TYPES};
+if (typeof module !== "undefined" && module.exports) module.exports={passwordToggleLabel:passwordToggleLabel,passwordFieldName:passwordFieldName,enhancePasswordFields:enhancePasswordFields,VERSION:VERSION,LESSONS:LESSONS,TRACKS:TRACKS,runPython:runPython,checkLesson:checkLesson,levelForXp:levelForXp,makeFile:makeFile,addFile:addFile,renameFile:renameFile,duplicateFile:duplicateFile,deleteFile:deleteFile,zipBytes:zipBytes,crc32:crc32,FILE_TYPES:FILE_TYPES,fileIcon:fileIcon,highlightCode:highlightCode,validateProjectInput:validateProjectInput,encodeFirestoreProject:encodeFirestoreProject,decodeFirestoreDoc:decodeFirestoreDoc,filterProjects:filterProjects,sortProjects:sortProjects,EXAMPLE_PROJECTS:EXAMPLE_PROJECTS,CASTLE_BUGS_CODE:CASTLE_BUGS_CODE,PROJECT_TYPES:PROJECT_TYPES,fullscreenMode:fullscreenMode,isIosLike:isIosLike,isStandaloneDisplay:isStandaloneDisplay,shouldLockLandscape:shouldLockLandscape,fsManifest:fsManifest,LOGO_SVG:LOGO_SVG,logoSvg:logoSvg,projectHash:projectHash,parseProjectHash:parseProjectHash,parseRouteHash:parseRouteHash,validateSignup:validateSignup,mergeProgress:mergeProgress,encodeCodingUser:encodeCodingUser,decodeCodingUser:decodeCodingUser,statusSummary:statusSummary,TERMS_VERSION:TERMS_VERSION,supportAnswer:supportAnswer,supportDictionarySearch:supportDictionarySearch,supportKnowledgeStats:supportKnowledgeStats,SUPPORT_DICTIONARY:SUPPORT_DICTIONARY,SUPPORT_EXTRA_KB:SUPPORT_EXTRA_KB,supportNormalizeText:supportNormalizeText,supportSuggestions:supportSuggestions,supportDiscordUrl:supportDiscordUrl,validateAiKey:validateAiKey,SUPPORT_DISCORD_INVITE:SUPPORT_DISCORD_INVITE,canHostProjects:canHostProjects,publishGateText:publishGateText,validateEmail:validateEmail,isDisposableEmail:isDisposableEmail,DISPOSABLE_EMAIL_DOMAINS:DISPOSABLE_EMAIL_DOMAINS,profileHash:profileHash,parseProfileHash:parseProfileHash,avatarColor:avatarColor,PROFILE_COLORS:PROFILE_COLORS,validateBio:validateBio,profileBadges:profileBadges,encodeCodingProfile:encodeCodingProfile,decodeCodingProfile:decodeCodingProfile,isCompactMobile:isCompactMobile,lessonHints:lessonHints,solutionExplanation:solutionExplanation,xpForLesson:xpForLesson,recordHelp:recordHelp,mergeHelp:mergeHelp,PIECES:PIECES,CHESS_START_FEN:CHESS_START_FEN,chessStartBoard:chessStartBoard,boardToFen:boardToFen,pieceSvg:pieceSvg,drawChessPiece:drawChessPiece,PIECE_PATHS:PIECE_PATHS,pieceColors:pieceColors,moderateText:moderateText,moderateFields:moderateFields,normalizeModerationText:normalizeModerationText,isBanned:isBanned,applyStrike:applyStrike,BAN_STRIKE_LIMIT:BAN_STRIKE_LIMIT,encodeModerationReport:encodeModerationReport,validateFullName:validateFullName,validateBirthday:validateBirthday,validateRecovery:validateRecovery,matchRecoveryDetails:matchRecoveryDetails,recoveryRateLimit:recoveryRateLimit,recoveryGenericMessage:recoveryGenericMessage,formatAccountDate:formatAccountDate,RECOVERY_COOLDOWN_MS:RECOVERY_COOLDOWN_MS,isOwnerUsername:isOwnerUsername,canonicalUsername:canonicalUsername,OWNER_DISPLAY_USERNAME:OWNER_DISPLAY_USERNAME,ownerBadgeHtml:ownerBadgeHtml,usernameHtml:usernameHtml,usernameImpersonation:usernameImpersonation,OWNER_USERNAME:OWNER_USERNAME,hamburgerMenuItems:hamburgerMenuItems,XP_PER_LESSON:XP_PER_LESSON,XP_PER_LEVEL:XP_PER_LEVEL,xpIntoLevel:xpIntoLevel,levelUpInfo:levelUpInfo,GOAL_TYPES:GOAL_TYPES,GOAL_PURPOSES:GOAL_PURPOSES,validateGoal:validateGoal,buildGoalPath:buildGoalPath,goalPathProgress:goalPathProgress,GOAL_KNOWN_TOPICS:GOAL_KNOWN_TOPICS,goalFormComplete:goalFormComplete,lessonConcept:lessonConcept,lessonKnownTopicIds:lessonKnownTopicIds,isLessonLearned:isLessonLearned,filterNewLessons:filterNewLessons,GLITCH_LESSONS:GLITCH_LESSONS,GLITCH_TOPICS:GLITCH_TOPICS,glitchUnlocked:glitchUnlocked,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,worldUnlocked:worldUnlocked,normalizeWorld:normalizeWorld,worldName:worldName,findAnyLesson:findAnyLesson,worldLessons:worldLessons,worldLessonCount:worldLessonCount,xpForWorld:xpForWorld,worldXpTotal:worldXpTotal,highestUnlockedWorld:highestUnlockedWorld,worldUnlockLevel:worldUnlockLevel,MAX_LEVEL:MAX_LEVEL,MAX_WORLD:MAX_WORLD,ownerMaxActive:ownerMaxActive,displayLevelFor:displayLevelFor,normalizeWorldFor:normalizeWorldFor,worldTheme:worldTheme,findWorldLesson:findWorldLesson,adminPanelHash:adminPanelHash,isAdminPanelHash:isAdminPanelHash,isExactAdminPanelHash:isExactAdminPanelHash,canonicalAdminPanelHash:canonicalAdminPanelHash,ADMIN_PANEL_HASH:ADMIN_PANEL_HASH,canAccessAdminPanel:canAccessAdminPanel,decodeModerationReport:decodeModerationReport,adminSearchUsers:adminSearchUsers,adminPanelSummary:adminPanelSummary,adminPinLockout:adminPinLockout,adminPinAfterWrong:adminPinAfterWrong,ADMIN_PIN_MAX_TRIES:ADMIN_PIN_MAX_TRIES,ADMIN_PIN_LOCKOUT_MS:ADMIN_PIN_LOCKOUT_MS,detectDevice:detectDevice,deviceInfoFromBrowser:deviceInfoFromBrowser,normalizeSettings:normalizeSettings,loadSettings:loadSettings,saveSettings:saveSettings,resolveTheme:resolveTheme,DEFAULT_SETTINGS:DEFAULT_SETTINGS,SETTINGS_KEY:SETTINGS_KEY,SITE_THEMES:SITE_THEMES,THEME_SVG:THEME_SVG,themeIconSvg:themeIconSvg,themeIconDataUri:themeIconDataUri,siteThemeById:siteThemeById,normalizeSiteTheme:normalizeSiteTheme,encodeSiteThemeDoc:encodeSiteThemeDoc,decodeSiteThemeDoc:decodeSiteThemeDoc,decodeSiteThemeRecord:decodeSiteThemeRecord,loadSiteTheme:loadSiteTheme,loadSiteThemeRecord:loadSiteThemeRecord,saveSiteTheme:saveSiteTheme,resolveSiteTheme:resolveSiteTheme,SITE_THEME_KEY:SITE_THEME_KEY,validateAvatarDataUrl:validateAvatarDataUrl,avatarCropRect:avatarCropRect,AVATAR_MAX_CHARS:AVATAR_MAX_CHARS,AVATAR_SIZE:AVATAR_SIZE,reviewCode:reviewCode,detectReviewLanguage:detectReviewLanguage,REVIEW_LANGUAGES:REVIEW_LANGUAGES,parseAdminAiCommand:parseAdminAiCommand,applyAdminAiChanges:applyAdminAiChanges,adminAiStatusText:adminAiStatusText,ADMIN_AI_EXAMPLES:ADMIN_AI_EXAMPLES,ADMIN_AI_HELP:ADMIN_AI_HELP,normalizeSiteConfig:normalizeSiteConfig,encodeSiteConfigDoc:encodeSiteConfigDoc,decodeSiteConfigDoc:decodeSiteConfigDoc,loadSiteConfig:loadSiteConfig,saveSiteConfig:saveSiteConfig,applySiteConfig:applySiteConfig,SITE_CONFIG_KEY:SITE_CONFIG_KEY,SITE_CONFIG_DEFAULTS:SITE_CONFIG_DEFAULTS,isSignedUpMember:isSignedUpMember,filterSignedUpMembers:filterSignedUpMembers,memberProjects:memberProjects,friendPairId:friendPairId,friendOther:friendOther,friendStatusFor:friendStatusFor,encodeCodingFriend:encodeCodingFriend,decodeCodingFriend:decodeCodingFriend,collabStarter:collabStarter,validateCollab:validateCollab,encodeCodingCollab:encodeCodingCollab,decodeCodingCollab:decodeCodingCollab,collabPartner:collabPartner,coAuthorText:coAuthorText,fxConfettiCount:fxConfettiCount,fxParticleCount:fxParticleCount,fxEffectsEnabled:fxEffectsEnabled,FX_CONFETTI_COLORS:FX_CONFETTI_COLORS,LOGO_PNG:LOGO_PNG,codeRequestId:codeRequestId,codeRequestStatusFor:codeRequestStatusFor,canSeeProjectCode:canSeeProjectCode,encodeCodingCodeRequest:encodeCodingCodeRequest,decodeCodingCodeRequest:decodeCodingCodeRequest,worldEvent:worldEvent,worldEventProgress:worldEventProgress,WORLD_EVENT_REALMS:WORLD_EVENT_REALMS,WORLD_EVENT_TYPES:WORLD_EVENT_TYPES};
