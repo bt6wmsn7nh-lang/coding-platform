@@ -100,7 +100,10 @@
     let h='<section class="card" style="margin-top:16px"><h2>Site theme</h2>'
       +'<p class="muted">Pick a holiday or season theme for the whole site. '
       +'Clicking one previews it right away - then Apply to keep it for everyone, '
-      +'or Cancel to go back. Normal turns decorations off.</p>';
+      +'or Cancel to go back. Normal turns decorations off. '
+      +'Preview shows the real thing: holiday icon badge on the logo, theme chip, '
+      +'garland/lights under the header, corners, card icons and falling decorations - '
+      +'in every World too.</p>';
     groups.forEach(function(g){
       h+='<h3>'+g+(g==="Default"?"":"s")+'</h3><div class="theme-grid">'
         +SITE_THEMES.filter(function(t){return t.group===g;}).map(function(t){
@@ -109,6 +112,7 @@
             +'aria-pressed="'+(currentSiteTheme===t.id)+'">'
             +'<span class="theme-icon" aria-hidden="true">'+t.icon+'</span>'
             +'<span class="theme-name">'+esc(t.name)+'</span>'
+            +(t.look?'<span class="theme-look">'+esc(t.look)+'</span>':"")
             +'<span class="theme-swatches" aria-hidden="true"><i style="background:'+vars.bg
             +'"></i><i style="background:'+vars.accent+'"></i><i style="background:'
             +vars.accent2+'"></i></span>'
@@ -135,7 +139,8 @@
           x.setAttribute("aria-pressed",String(x===b));});
         applyBtn.disabled=false;cancelBtn.disabled=false;
         msg.textContent="Previewing "+siteThemeById(adminThemePreview).name
-          +" - Apply to keep it, or Cancel to go back.";
+          +" - look at the logo badge, garland/lights and cards. "
+          +"Apply to keep it, or Cancel to go back.";
       });
     });
     cancelBtn.addEventListener("click",function(){
