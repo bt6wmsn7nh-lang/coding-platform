@@ -5,7 +5,7 @@ const path = require("path");
 const dir = path.join(__dirname, "..");
 const pub = path.join(dir, "public");
 const rawShell = fs.readFileSync(path.join(pub, "index.html"), "utf8");
-const shell = rawShell.replace(/\?v=2\.43/g, "");
+const shell = rawShell.replace(/\?v=2\.44/g, "");
 
 // Multi-file tree: load css + js files in the order index.html references them
 const scriptSrcs = [...shell.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
@@ -25,15 +25,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.43.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.43.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.44.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.44.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.43.0", "exported VERSION");
+assert(VERSION === "v2.44.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -919,7 +919,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 
 // ---- v2.21.0 public/ + index.js server structure ----
 (function structureTests(){
-  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.43/g, "");
+  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.44/g, "");
   assert(!rootIndex.includes('location.replace("public/"'),
     "root index.html is the real shell, not a redirect into public/");
   const serverEntry = fs.readFileSync(path.join(dir, "index.js"), "utf8");
@@ -1509,7 +1509,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1546,11 +1546,11 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // exact Discord logo clearly visible, no Home button
   assert(shell.includes('id="brand-logo"') &&
          shell.includes('src="assets/coding-platform-logo.png"'), "header exact Discord logo PNG");
-  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png?v=2.43", "LOGO_PNG root-relative exact Discord icon");
-  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png?v=2.43"') &&
+  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png?v=2.44", "LOGO_PNG root-relative exact Discord icon");
+  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png?v=2.44"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1614,7 +1614,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 // ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
@@ -1647,7 +1647,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 
@@ -1713,7 +1713,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
     assert(extract.includes(n), "required-form UI: "+n);
   assert(css.includes(".known-topics"), "known topics css");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 // ---- v2.36.0 Lessons page upgrade: dashboard, path trail, toolbar ----
@@ -1749,7 +1749,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // no colors next to buttons: no per-track/button border colors return
   assert(!/data-track-tab="(web|python|game|chess|3d)"\]\{border-top-color/.test(lp+css),
     "no per-track tab colors");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 // ---- v2.37.0 whole-site organization: grouped menu, tidy sections ----
@@ -1775,7 +1775,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!shell.includes('data-menu-item="showcase"'), "no Showcase on site");
   // organized footer: brand + links + notes, version kept
   for(const n of ["footer-inner","footer-brand","footer-links","footer-notes",
-                   'href="#/lessons"','href="#/projects"','id="version-label">v2.43.0<'])
+                   'href="#/lessons"','href="#/projects"','id="version-label">v2.44.0<'])
     assert(shell.includes(n), "footer organized: "+n);
   // current page marked in top nav, bottom nav and menu
   for(const n of ["data-page","menu-active","menuFor","aria-current",
@@ -1788,7 +1788,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     assert(extract.includes(n), "feature preserved: "+n);
   assert(!shell.includes('id="nav-home"') && !shell.includes('data-bottom-nav="home"'),
     "still no Home button");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 // ---- v2.38.0 show password: eye inside right of every password box ----
@@ -1823,7 +1823,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api2.passwordFieldName({id:"admin-pin"})==="admin PIN", "pin field name");
   assert(api2.passwordFieldName({id:"support-key"})==="API key", "key field name");
   assert(api2.passwordFieldName({id:"li-password"})==="password", "login field name");
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 
 // ---- v2.39.0 account form: prefill, dark bio, tidy color row, rename ----
@@ -1859,12 +1859,12 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    'method:"DELETE"',
                    "err.status===404"])
     assert(extract.includes(n), "account save wiring: "+n);
-  assert(shell.includes("v2.43.0"), "footer v2.43.0");
+  assert(shell.includes("v2.44.0"), "footer v2.44.0");
 })();
 // ---- v2.40.0 runs off root index.html, separate CSS/JS only ----
 (function rootIndexTests(){
-  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.43/g, "");
-  assert(root.includes('id="version-label">v2.43.0<'), "root footer v2.43.0");
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.44/g, "");
+  assert(root.includes('id="version-label">v2.44.0<'), "root footer v2.44.0");
   assert(root.includes('id="app"') && root.includes("brand-logo"), "root shell is the app");
   assert(!root.includes('url=public/') && !root.includes('location.replace("public/"'),
     "root shell does not redirect into public/");
@@ -1910,8 +1910,8 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 })();
 // ---- v2.41.0 owner detection: stale names must not hide Codequest ----
 (function ownerDetectionTests(){
-  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.43/g, "");
-  assert(root.includes('id="version-label">v2.43.0<'), "root footer v2.43.0");
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.44/g, "");
+  assert(root.includes('id="version-label">v2.44.0<'), "root footer v2.44.0");
   // exact Codequest in any case, from any source, wins over stale names
   for (const n of ["Codequest","codequest","CODEQUEST"," CodeQuest "])
     assert(api.isOwnerUsername(n), "owner any case: "+JSON.stringify(n));
@@ -1956,33 +1956,33 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!extract.includes("state.authorName=cloudUser.username"),
     "pull no longer overwrites local name with stale cloud name");
 })();
-// ---- v2.41.0 cache-bust: ?v=2.43 assets, visible version, reload prompt ----
+// ---- v2.41.0 cache-bust: ?v=2.44 assets, visible version, reload prompt ----
 (function cacheBustTests(){
   const rawRoot = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   for (const [name, doc] of [["root", rawRoot], ["public", rawShell]]) {
     const assets = [...doc.matchAll(/(?:href|src)="([^"]+\.(?:css|js|png|svg|webmanifest)[^"]*)"/g)]
       .map(m=>m[1]);
     assert(assets.length >= 90, name+" shell asset urls ("+assets.length+")");
-    assert(assets.every(u=>u.endsWith("?v=2.43")),
-      name+" every asset url cache-busted ?v=2.43: "+
-      assets.filter(u=>!u.endsWith("?v=2.43")).slice(0,3).join(","));
-    assert(doc.includes('id="header-version" class="header-version">v2.43.0<'),
-      name+" header version visible v2.43.0");
-    assert(doc.includes('id="version-label">v2.43.0<'), name+" footer version v2.43.0");
+    assert(assets.every(u=>u.endsWith("?v=2.44")),
+      name+" every asset url cache-busted ?v=2.44: "+
+      assets.filter(u=>!u.endsWith("?v=2.44")).slice(0,3).join(","));
+    assert(doc.includes('id="header-version" class="header-version">v2.44.0<'),
+      name+" header version visible v2.44.0");
+    assert(doc.includes('id="version-label">v2.44.0<'), name+" footer version v2.44.0");
   }
   for (const n of ["function checkForUpdate41()","function showUpdatePrompt41(latest)",
                    "function versionNewer41(a,b)",'cache:"no-store"',
                    "update-check=","Reload now","update-reload","update-later",
-                   'location.pathname+"?v=2.43&r="',"shellVersion!==VERSION",
+                   'location.pathname+"?v=2.44&r="',"shellVersion!==VERSION",
                    "versionNewer41(m[1],VERSION)",
                    'getElementById("header-version")'])
     assert(extract.includes(n), "update prompt wiring: "+n);
   assert(css.includes(".update-banner{") && css.includes(".header-version{"),
     "update banner + header version css");
-  assert(api.LOGO_PNG.endsWith("?v=2.43"), "logo url cache-busted");
+  assert(api.LOGO_PNG.endsWith("?v=2.44"), "logo url cache-busted");
 })();
 
-// ---- v2.43.0 theme decorations: logo topper, garland/lights, every World ----
+// ---- v2.44.0 theme decorations: logo topper, garland/lights, every World ----
 (function themeDecorTests(){
   const themes = api.SITE_THEMES;
   assert(themes.length === 16, "16 site themes (normal + 4 seasons + 11 holidays)");
@@ -1999,15 +1999,15 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   }
   const xmas = themes.find(t => t.id === "christmas");
   assert(/Christmas lights/.test(xmas.look), "christmas look says Christmas lights");
-  assert(xmas.topper === "🎅" && /Santa hat/.test(xmas.look),
+  assert(xmas.topper === "santahat" && /Santa hat/.test(xmas.look),
     "christmas topper is Santa, like a Santa hat on top of the logo");
   for (const n of ["function renderThemeDecor42(theme)",
                    "function themeDecorHtml42(theme)",
                    '"theme-logo-topper"', '"theme-chip"', '"theme-garland"',
                    '"theme-corner-l"', '"theme-corner-r"',
-                   "topper.textContent=theme.topper||theme.icon",
-                   'chip.textContent=theme.icon+" "+theme.name',
-                   'root.style.setProperty("--theme-icon"',
+                   "topper.innerHTML=themeIconSvg(theme.topper||theme.icon,34)",
+                   'chip.innerHTML=themeIconSvg(theme.icon,18)',
+                   'root.style.setProperty("--theme-icon-url"',
                    'root.style.setProperty("--g"+(i+1),c)',
                    "renderThemeDecor42(theme);return theme;",
                    "look at the topper on top of the logo, garland/lights and cards",
@@ -2016,7 +2016,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   for (const n of ["#theme-logo-topper{", "#theme-chip{", "#theme-garland{",
                    "#theme-garland .bulb.c0{", "#theme-garland .bulb.c4{",
                    "theme-bulb-twinkle", "theme-garland-sway",
-                   "content:var(--theme-icon)",
+                   "background:var(--theme-icon-url)",
                    "body.world-2 #theme-garland",
                    "body.glitch-mode #theme-logo-topper",
                    "body.layout-phone #theme-corner-l",
@@ -2028,7 +2028,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     "reduce motion stops garland/topper animation, decorations stay");
   const topperCss = css.slice(css.indexOf("#theme-logo-topper{"),
                               css.indexOf("#theme-chip{"));
-  assert(topperCss.includes("left:26px") && topperCss.includes("top:-17px") &&
+  assert(topperCss.includes("left:26px") && topperCss.includes("top:-20px") &&
          topperCss.includes("translateX(-50%) rotate(-8deg)") &&
          !topperCss.includes("border-radius:50%") &&
          !css.includes("#theme-logo-badge"),
@@ -2050,4 +2050,47 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   const g = extract.slice(extract.indexOf("function themeDecorHtml42"));
   assert(g.includes("garland-wire") && g.includes("g-item") &&
          g.includes('bulb c'+String.fromCharCode(39)+'+(i%5)'), "garland = wire + 5-color bulbs + icons");
+})();
+
+// ---- v2.44.0: custom-drawn SVG theme icons, no emoji ----
+(function customSvgIconTests(){
+  const themes = api.SITE_THEMES;
+  assert(typeof api.themeIconSvg === "function" &&
+         typeof api.themeIconDataUri === "function", "svg icon helpers exported");
+  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u;
+  for (const t of themes) {
+    assert(api.THEME_SVG[t.icon], t.id + " icon key drawn: " + t.icon);
+    assert(api.THEME_SVG[t.topper], t.id + " topper key drawn: " + t.topper);
+    assert(Array.isArray(t.decor), t.id + " decor is icon key list");
+    for (const d of t.decor)
+      assert(api.THEME_SVG[d], t.id + " decor key drawn: " + d);
+    assert(!emoji.test(t.icon + t.topper + t.decor.join("")),
+      t.id + " no emoji in icon/topper/decor");
+    const svg = api.themeIconSvg(t.icon, 30);
+    assert(svg.startsWith('<svg class="theme-svg" width="30"') &&
+           svg.includes('viewBox="0 0 48 48"') && !emoji.test(svg),
+      t.id + " renders custom svg");
+    assert(api.themeIconDataUri(t.icon).startsWith('url("data:image/svg+xml,'),
+      t.id + " data uri for card icons");
+  }
+  const keys = Object.keys(api.THEME_SVG);
+  assert(keys.length >= 36, "36+ custom drawings, got " + keys.length);
+  for (const k of ["santahat","tree","pumpkin","bunny","turkey","shamrock",
+                   "blossom","sun","snowman","fireworks","cake","gradcap","code"])
+    assert(api.THEME_SVG[k] && api.THEME_SVG[k].length > 60, "drawn: " + k);
+  const xmas = themes.find(t => t.id === "christmas");
+  assert(xmas.icon === "tree" && xmas.topper === "santahat",
+    "christmas = drawn tree + Santa hat topper");
+  for (const n of ["themeIconSvg(chars[(i>>2)%chars.length],17)",
+                   "themeIconSvg(theme.icon,18)",
+                   "themeIconSvg(chars[i%chars.length],size)",
+                   "themeIconSvg(t.icon,30)",
+                   "--theme-topper-url"])
+    assert(extract.includes(n), "svg wiring: " + n);
+  for (const n of ["background:var(--theme-topper-url)",
+                   ".theme-svg{display:inline-block"])
+    assert(css.includes(n), "svg css: " + n);
+  const themeJs = extract.slice(extract.indexOf("const THEME_SVG"),
+                                extract.indexOf("function siteThemeById"));
+  assert(!emoji.test(themeJs), "no emoji anywhere in theme icon definitions");
 })();
