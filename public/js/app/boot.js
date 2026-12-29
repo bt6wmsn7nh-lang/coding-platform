@@ -34,3 +34,39 @@ if(typeof document!=="undefined"&&app){
   maybeTransformWorld();
   maybeTransformWorld();
 }
+  /* v2.41.0: if this copy is old (stale cache), prompt a reload.
+     Asset URLs carry ?v=2.41 so new JS/CSS never mix with old. */
+  function versionNewer41(a,b){
+    const pa=String(a||"").replace(/^v/,"").split(".").map(Number);
+    const pb=String(b||"").replace(/^v/,"").split(".").map(Number);
+    for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)>(pb[i]||0);}
+    return false;
+  }
+  function showUpdatePrompt41(latest){
+    if(document.getElementById("update-banner"))return;
+    const bar=document.createElement("div");
+    bar.id="update-banner";bar.className="update-banner";bar.setAttribute("role","alert");
+    bar.innerHTML="<span>Update ready: "+latest+" - reload to get the newest lessons page.</span>"
+      +'<button type="button" class="primary" id="update-reload">Reload now</button>'
+      +'<button type="button" id="update-later">Later</button>';
+    document.body.appendChild(bar);
+    document.getElementById("update-reload").addEventListener("click",function(){
+      const url=location.pathname+"?v=2.41&r="+Date.now()+location.hash;
+      location.replace(url);});
+    document.getElementById("update-later").addEventListener("click",function(){bar.remove();});
+  }
+  function checkForUpdate41(){
+    try{
+      const label=document.getElementById("version-label");
+      const shellVersion=label?label.textContent.trim():"";
+      if(shellVersion&&shellVersion!==VERSION){showUpdatePrompt41(VERSION);return;}
+      if(!window.fetch||location.protocol==="file:")return;
+      fetch(location.pathname+"?update-check="+Date.now(),{cache:"no-store"})
+        .then(function(r){return r.ok?r.text():"";})
+        .then(function(html){
+          const m=/id="version-label">(v[0-9.]+)</.exec(html||"");
+          if(m&&versionNewer41(m[1],VERSION))showUpdatePrompt41(m[1]);
+        }).catch(function(){});
+    }catch(e){}
+  }
+  if(typeof document!=="undefined"&&app)checkForUpdate41();

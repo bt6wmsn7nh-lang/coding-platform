@@ -129,7 +129,9 @@
     publishDraft=draft||{};
     showProjects(true);
   }
-  function currentUsername(){return (typeof cloudUser!=="undefined"&&cloudUser&&cloudUser.username)||state.authorName||"Coder";}
+  function currentUsername(){return canonicalUsername([(typeof cloudUser!=="undefined"&&cloudUser&&cloudUser.username),
+      (typeof auth!=="undefined"&&auth&&auth.username),
+      (typeof auth!=="undefined"&&auth&&auth.displayName),state.authorName])||"Coder";}
   function wireProjectCards(root){
     if(!root||!root.querySelectorAll)return;
     function msg(id,text){

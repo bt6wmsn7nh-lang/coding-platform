@@ -34,9 +34,9 @@
       return fsFetch(path,opts);});
   }
   function progressSnapshot(){
-    return {username:(cloudUser&&cloudUser.username)||state.authorName||"",email:auth?auth.email:"",
+    return {username:myUsername(),email:auth?auth.email:"",
       fullName:(cloudUser&&cloudUser.fullName)||"",birthday:(cloudUser&&cloudUser.birthday)||"",
-      bio:(cloudUser&&cloudUser.bio)||"",color:(cloudUser&&cloudUser.color)||avatarColor((cloudUser&&cloudUser.username)||state.authorName),
+      bio:(cloudUser&&cloudUser.bio)||"",color:(cloudUser&&cloudUser.color)||avatarColor(myUsername()),
       avatar:state.avatar||"",avatarUpdatedAt:state.avatarUpdatedAt||0,
       emailVerified:!!(auth&&auth.emailVerified),
       xp:state.xp||0,done:state.done||{},code:state.code||{},quiz:state.quiz||{},help:state.help||{},playground:state.playground||{},
@@ -86,7 +86,8 @@
       const u=d&&d.users&&d.users[0];
       auth.emailVerified=!!(u&&u.emailVerified);
       if(u&&u.email)auth.email=u.email;
-      saveAuth();updateAccountNav();
+      if(u&&u.displayName)auth.displayName=u.displayName;
+      saveAuth();updateAccountNav();renderHeader();
       if(auth.emailVerified)syncProgress();
       return auth.emailVerified;
     }).catch(function(){return !!(auth&&auth.emailVerified);});
@@ -95,6 +96,8 @@
     if(!auth)return Promise.resolve(false);
     return cloudFetch("/codingUsers/"+encodeURIComponent(auth.uid)).then(function(doc){
       const pendingPrivate=cloudUser&&cloudUser.fullName?{fullName:cloudUser.fullName,birthday:cloudUser.birthday,createdAt:cloudUser.createdAt}:null;
+      const localName=canonicalUsername([(cloudUser&&cloudUser.username),
+        auth&&auth.username,auth&&auth.displayName,state.authorName]);
       cloudUser=decodeCodingUser(doc);
       if(cloudUser&&pendingPrivate&&!cloudUser.fullName){cloudUser.fullName=pendingPrivate.fullName;cloudUser.birthday=pendingPrivate.birthday;}
       if(cloudUser&&pendingPrivate&&pendingPrivate.createdAt&&!cloudUser.createdAt)cloudUser.createdAt=pendingPrivate.createdAt;
@@ -103,9 +106,11 @@
         state.xp=merged.xp;state.done=merged.done;state.code=merged.code;state.quiz=merged.quiz;state.help=merged.help||state.help||{};
         state.playground=merged.playground;if(merged.files.length)state.files=merged.files;
         state.avatar=merged.avatar||"";state.avatarUpdatedAt=merged.avatarUpdatedAt||0;
-        if(cloudUser.username){state.authorName=cloudUser.username;if(auth&&auth.username!==cloudUser.username){auth.username=cloudUser.username;saveAuth();}}
+        const mergedName=canonicalUsername([cloudUser.username,localName]);
+        if(mergedName){cloudUser.username=mergedName;state.authorName=mergedName;
+          if(auth&&auth.username!==mergedName){auth.username=mergedName;saveAuth();}}
         try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){}
-        renderHeader();
+        updateAccountNav();renderHeader();
       }
       return syncProgress();
     }).catch(function(err){
@@ -114,7 +119,11 @@
       return false;});
   }
   function setSession(data,username,agreedAt,privateInfo){
-    auth={uid:data.localId,email:data.email,username:username||"",idToken:data.idToken,refreshToken:data.refreshToken,
+    const prevName=(auth&&((auth.uid&&auth.uid===data.localId)||auth.email===data.email))
+      ?canonicalUsername([auth.username,auth.displayName]):"";
+    auth={uid:data.localId,email:data.email,
+      username:canonicalUsername([username,data.displayName,prevName,state.authorName]),
+      displayName:data.displayName||"",idToken:data.idToken,refreshToken:data.refreshToken,
       emailVerified:data.emailVerified===true,
       expiresAt:Date.now()+Number(data.expiresIn||3600)*1000};
     saveAuth();
@@ -122,7 +131,8 @@
     updateAccountNav();
     return pullProgress();
   }
-  function myUsername(){return (cloudUser&&cloudUser.username)||(auth&&auth.username)||state.authorName||"";}
+  function myUsername(){return canonicalUsername([(cloudUser&&cloudUser.username),
+    auth&&auth.username,auth&&auth.displayName,state.authorName]);}
   let isAdminUser=false;
   function checkAdmin(){
     if(!auth)return Promise.resolve(false);
@@ -164,6 +174,11 @@
       hostedProjects=hostedProjects.filter(function(x){return x.id!==id;});});
   }
   function updateAccountNav(){
+    if(auth&&isOwnerUsername(myUsername())){
+      if(cloudUser)cloudUser.username=OWNER_DISPLAY_USERNAME;
+      if(auth.username!==OWNER_DISPLAY_USERNAME){auth.username=OWNER_DISPLAY_USERNAME;saveAuth();}
+      if(state.authorName!==OWNER_DISPLAY_USERNAME){state.authorName=OWNER_DISPLAY_USERNAME;
+        try{localStorage.setItem("codingPlatformV1",JSON.stringify(state));}catch(e){}}}
     const name=auth?(myUsername()||"Account"):"Log in";
     const el=document.getElementById("nav-account");
     const av=auth&&validateAvatarDataUrl(state.avatar).clean;
@@ -257,7 +272,7 @@
     stopLoop();renderHeader();setActiveNav("account");
     if(auth){
       const done=Object.keys(state.done||{}).length;
-      const myName=(cloudUser&&cloudUser.username)||(auth&&auth.username)||state.authorName||"Coder";
+      const myName=myUsername()||"Coder";
       app.innerHTML='<h1>Your account</h1>'
         +(isBanned(cloudUser)
           ?'<div class="ban-banner"><strong>Your account is banned</strong> for breaking the rules'+((cloudUser&&cloudUser.banReason)?' ('+esc(cloudUser.banReason)+')':'')+'. You cannot host projects. Lessons still work. Appeal in the <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a> support channel if you think this is a mistake.</div>'
@@ -328,13 +343,14 @@
           return;
         }
         const applySave=function(){
-          state.authorName=name;cloudUser.username=name;
-          if(auth){auth.username=name;saveAuth();}
+          const savedName=canonicalUsername([name]);
+          state.authorName=savedName;cloudUser.username=savedName;
+          if(auth){auth.username=savedName;saveAuth();}
           cloudUser.bio=bioCheck.clean;
           cloudUser.color=document.getElementById("acct-color").value;
           save();
           return syncProgress().then(function(ok){
-            if(ok&&oldName.toLowerCase()!==name.toLowerCase())
+            if(ok&&oldName.toLowerCase()!==savedName.toLowerCase())
               return cloudFetch("/codingProfiles/"+encodeURIComponent(oldName.toLowerCase()),
                 {method:"DELETE"}).catch(function(){});
           }).then(function(){updateAccountNav();showAccount();});

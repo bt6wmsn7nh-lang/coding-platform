@@ -74,6 +74,7 @@
         b.classList.toggle("world-active",on);b.setAttribute("aria-pressed",on?"true":"false");});}
     document.getElementById("xp-bar-wrap").setAttribute("aria-valuenow",into);
     document.getElementById("version-label").textContent=VERSION;
+    const hv=document.getElementById("header-version");if(hv)hv.textContent=VERSION;
     syncFsButtons();
   }
   function setActiveNav(name){
