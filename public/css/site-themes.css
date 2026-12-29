@@ -29,16 +29,23 @@ body.layout-phone .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .maintenance-card{max-width:440px;text-align:center;border:1px solid var(--border);
   border-radius:18px;padding:28px 24px;background:var(--panel,#111a2e)}
 
-/* ---- v2.42.0: theme shown clearly - logo badge, chip, garland/lights,
+/* ---- v2.43.0: theme shown clearly - logo topper, chip, garland/lights,
    corners, card icons. Overlay only: World looks stay underneath. ---- */
 header .brand{position:relative}
-#theme-logo-badge{position:absolute;left:31px;top:-7px;z-index:12;width:24px;height:24px;
-  display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;
-  background:var(--panel);border:2px solid var(--g1,var(--accent));border-radius:50%;
-  box-shadow:0 3px 10px rgba(0,0,0,.45),0 0 10px var(--g1,var(--accent));
-  pointer-events:none;animation:theme-badge-bob 2.6s ease-in-out infinite}
-@keyframes theme-badge-bob{0%,100%{transform:translateY(0) rotate(-6deg)}
-  50%{transform:translateY(-2px) rotate(6deg)}}
+/* topper sits ON TOP of the logo like a Santa hat: centered over the
+   logo's top edge (logo 44px + 4px brand padding = center 26px),
+   tilted, bottom overlapping the logo - not a corner badge */
+html[data-site-theme]:not([data-site-theme="normal"]) header{padding-top:24px}
+html[data-site-theme]:not([data-site-theme="normal"]) body.layout-phone header{
+  padding-top:calc(18px + env(safe-area-inset-top))}
+#theme-logo-topper{position:absolute;left:26px;top:-17px;z-index:12;
+  font-size:30px;line-height:1;pointer-events:none;
+  transform:translateX(-50%) rotate(-8deg);
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.55)) drop-shadow(0 0 7px var(--g1,var(--accent)));
+  animation:theme-topper-bob 2.6s ease-in-out infinite}
+@keyframes theme-topper-bob{
+  0%,100%{transform:translateX(-50%) translateY(0) rotate(-8deg)}
+  50%{transform:translateX(-50%) translateY(-2px) rotate(-3deg)}}
 #theme-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
   border-radius:999px;border:1.5px solid var(--g1,var(--accent));
   background:var(--panel2);color:var(--text);font-size:13px;font-weight:800;
@@ -80,23 +87,101 @@ html[data-site-theme]:not([data-site-theme="normal"]) .lesson-panel::after{
   line-height:1;opacity:.55;pointer-events:none}
 html[data-site-theme]:not([data-site-theme="normal"]) .home-hero{position:relative}
 html[data-site-theme]:not([data-site-theme="normal"]) .home-hero::before{
-  content:var(--theme-icon);position:absolute;top:10px;left:12px;z-index:3;
-  font-size:30px;line-height:1;pointer-events:none;
+  content:var(--theme-topper);position:absolute;top:0;left:70px;z-index:3;
+  font-size:42px;line-height:1;pointer-events:none;
+  transform:translateX(-50%) rotate(-8deg);
   filter:drop-shadow(0 3px 8px rgba(0,0,0,.55));
-  animation:theme-badge-bob 2.6s ease-in-out infinite}
+  animation:theme-topper-bob 2.6s ease-in-out infinite}
 /* every World: world look stays, holiday overlay on top */
 body.world-2 #theme-garland,body.glitch-mode #theme-garland{z-index:13}
-body.world-2 #theme-logo-badge,body.glitch-mode #theme-logo-badge{z-index:14}
+body.world-2 #theme-logo-topper,body.glitch-mode #theme-logo-topper{z-index:14}
 body.world-2 #theme-chip,body.glitch-mode #theme-chip{position:relative;z-index:13}
 body.world-2 #site-decor,body.glitch-mode #site-decor{z-index:6}
-body.layout-phone #theme-logo-badge{left:27px;width:21px;height:21px;font-size:13px}
+body.layout-tablet #theme-logo-topper{left:25px;top:-16px;font-size:28px}
+body.layout-phone #theme-logo-topper{left:21px;top:-15px;font-size:26px}
+body.layout-tablet .home-hero::before{left:64px;font-size:38px}
+body.layout-phone .home-hero::before{left:42px;font-size:32px}
 body.layout-phone #theme-chip{font-size:11px;padding:3px 7px}
 body.layout-phone #theme-garland .g-item{font-size:13px}
 body.layout-phone #theme-corner-l,body.layout-phone #theme-corner-r{display:none}
 .theme-pick .theme-look{font-size:12px;color:var(--muted);line-height:1.35}
 @media (prefers-reduced-motion:reduce){
-  #theme-logo-badge,#theme-garland .bulb,#theme-garland .g-item,
+  #theme-logo-topper,#theme-garland .bulb,#theme-garland .g-item,
   html[data-site-theme] .home-hero::before{animation:none!important}}
-body.reduce-motion #theme-logo-badge,body.reduce-motion #theme-garland .bulb,
+body.reduce-motion #theme-logo-topper,body.reduce-motion #theme-garland .bulb,
 body.reduce-motion #theme-garland .g-item,
 body.reduce-motion .home-hero::before{animation:none!important}
+
+/* ---- theme polish: swag garland, layered snow, snow caps, details ---- */
+#site-decor span{animation-name:site-decor-fall-sway}
+@keyframes site-decor-fall-sway{
+  0%{transform:translate(0,0) rotate(0deg)}
+  25%{transform:translate(var(--sway,24px),28vh) rotate(80deg)}
+  50%{transform:translate(0,55vh) rotate(160deg)}
+  75%{transform:translate(calc(var(--sway,24px)*-1),82vh) rotate(240deg)}
+  100%{transform:translate(0,110vh) rotate(320deg)}}
+#site-decor .decor-d0{opacity:.4;filter:blur(1px)}
+#site-decor .decor-d1{opacity:.65}
+#site-decor .decor-d2{opacity:.9;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+#theme-garland .bulb,#theme-garland-footer .bulb{position:relative}
+#theme-garland .bulb::before,#theme-garland-footer .bulb::before{
+  content:"";position:absolute;left:50%;top:-6px;width:2px;height:6px;
+  margin-left:-1px;background:rgba(20,30,20,.8);border-radius:1px}
+#theme-garland-footer{position:relative;height:24px;margin:-8px 0 10px;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:0 6px;pointer-events:none}
+#theme-garland-footer .garland-wire{position:absolute;left:0;right:0;top:1px;height:2px;
+  background:repeating-linear-gradient(90deg,var(--g2,#16a34a) 0 14px,var(--g1,#ef4444) 14px 28px);
+  opacity:.85;border-radius:2px}
+#theme-garland-footer .bulb{flex:none;width:9px;height:13px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+  animation:theme-bulb-twinkle 1.6s ease-in-out infinite alternate}
+#theme-garland-footer .bulb.c0{background:var(--g1);box-shadow:0 0 9px 2px var(--g1)}
+#theme-garland-footer .bulb.c1{background:var(--g2);box-shadow:0 0 9px 2px var(--g2);animation-delay:.32s}
+#theme-garland-footer .bulb.c2{background:var(--g3);box-shadow:0 0 9px 2px var(--g3);animation-delay:.64s}
+#theme-garland-footer .bulb.c3{background:var(--g4);box-shadow:0 0 9px 2px var(--g4);animation-delay:.96s}
+#theme-garland-footer .bulb.c4{background:var(--g5);box-shadow:0 0 9px 2px var(--g5);animation-delay:1.28s}
+#theme-garland-footer .g-item{flex:none;font-size:16px;line-height:1;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  animation:theme-garland-sway 3s ease-in-out infinite alternate}
+#theme-hang-l,#theme-hang-r{position:fixed;top:0;z-index:6;font-size:26px;
+  line-height:1;padding-top:34px;pointer-events:none;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));
+  transform-origin:50% 0;animation:theme-hang-sway 4.5s ease-in-out infinite alternate}
+#theme-hang-l{left:14px}#theme-hang-r{right:14px;animation-delay:1.2s}
+#theme-hang-l::before,#theme-hang-r::before{content:"";position:absolute;
+  left:50%;top:0;width:2px;height:34px;margin-left:-1px;
+  background:linear-gradient(180deg,transparent,var(--g1,var(--accent)))}
+@keyframes theme-hang-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+body.layout-phone #theme-hang-l,body.layout-phone #theme-hang-r{display:none}
+html[data-site-theme]:not([data-site-theme="normal"]) ::selection{
+  background:var(--g1,var(--accent));color:#fff}
+html[data-site-theme]:not([data-site-theme="normal"]){
+  scrollbar-color:var(--g1,var(--accent)) var(--bg)}
+html[data-site-theme]:not([data-site-theme="normal"]) button:focus-visible,
+html[data-site-theme]:not([data-site-theme="normal"]) a:focus-visible{
+  outline-color:var(--g1,var(--accent))}
+html[data-site-theme]:not([data-site-theme="normal"]) .card,
+html[data-site-theme]:not([data-site-theme="normal"]) .quick-card,
+html[data-site-theme]:not([data-site-theme="normal"]) .proj-card{
+  box-shadow:inset 0 3px 0 var(--g1,var(--accent)),0 6px 18px rgba(0,0,0,.25)}
+html[data-site-theme]:not([data-site-theme="normal"]) .card:hover,
+html[data-site-theme]:not([data-site-theme="normal"]) .proj-card:hover{
+  border-color:var(--g1,var(--accent));
+  box-shadow:inset 0 3px 0 var(--g1,var(--accent)),0 0 16px var(--g1,var(--accent))}
+/* snow caps on cards + hero for the snowy themes */
+html[data-site-theme="christmas"] .card::before,
+html[data-site-theme="winter"] .card::before,
+html[data-site-theme="christmas"] .proj-card::before,
+html[data-site-theme="winter"] .proj-card::before{
+  content:"";position:absolute;top:-5px;left:10px;right:10px;height:10px;
+  background:radial-gradient(circle at 8px 8px,#fff 7px,transparent 8px),
+    radial-gradient(circle at 30px 9px,#fff 6px,transparent 7px),
+    linear-gradient(#fff,#e8f4ff);
+  background-size:44px 10px,44px 10px,100% 6px;background-repeat:repeat-x;
+  border-radius:8px 8px 4px 4px;pointer-events:none;z-index:2}
+@media (prefers-reduced-motion:reduce){
+  #theme-hang-l,#theme-hang-r,#theme-garland-footer .bulb,
+  #theme-garland-footer .g-item{animation:none!important}}
+body.reduce-motion #theme-hang-l,body.reduce-motion #theme-hang-r,
+body.reduce-motion #theme-garland-footer .bulb,
+body.reduce-motion #theme-garland-footer .g-item{animation:none!important}
