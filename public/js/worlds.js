@@ -21,10 +21,13 @@ const MAX_WORLD=100; /* World 100 unlocks at Level 9,900; Level 10,000 is the ca
 function ownerMaxActive(username){
   if(username!==undefined&&username!==null&&username!=="")
     return typeof isOwnerUsername==="function"&&isOwnerUsername(username);
-  try{ /* current logged-in user (app scope); guests/authorName do not count */
+  try{ /* current logged-in user (app scope); any exact-Codequest source counts,
+       guests (no auth) never do */
     if(typeof auth!=="undefined"&&auth&&auth.uid)
       return typeof isOwnerUsername==="function"
-        &&isOwnerUsername((typeof cloudUser!=="undefined"&&cloudUser&&cloudUser.username)||auth.username);
+        &&isOwnerUsername([(typeof cloudUser!=="undefined"&&cloudUser&&cloudUser.username),
+          auth.username,auth.displayName,
+          (typeof state!=="undefined"&&state&&state.authorName)]);
   }catch(e){}
   return false;
 }

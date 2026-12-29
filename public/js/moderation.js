@@ -7,9 +7,20 @@ const MOD_SAFE=["class","classic","assassin","hello","shell","password","bass","
 const MOD_RESERVED=["admin","administrator","owner","moderator","mod","staff","official","support","system","codingplatform","codequest","jeffery","lucy"];
 /* ---- v2.14.0: no staff/owner impersonation; exact Codequest = owner ---- */
 const OWNER_USERNAME="codequest";
+const OWNER_DISPLAY_USERNAME="Codequest";
 const MOD_IMPERSONATION=["administrator","moderator","codingplatform","codequest","official","support","system","admin","owner","staff","jeffery","lucy"];
 function isOwnerUsername(username){
-  return String(username||"").trim().toLowerCase()===OWNER_USERNAME;
+  const list=Array.isArray(username)?username:[username];
+  return list.some(function(u){return String(u||"").trim().toLowerCase()===OWNER_USERNAME;});
+}
+/* v2.41.0: stale cloud/cache must not hide the owner. If any known
+   source (cloud profile, auth, displayName, cached authorName) is
+   exact Codequest in any case, that is the name; else first real name. */
+function canonicalUsername(candidates){
+  const list=(Array.isArray(candidates)?candidates:[candidates])
+    .map(function(u){return String(u||"").trim();}).filter(Boolean);
+  if(isOwnerUsername(list))return OWNER_DISPLAY_USERNAME;
+  return list[0]||"";
 }
 function ownerBadgeHtml(username){
   if(!isOwnerUsername(username))return "";
