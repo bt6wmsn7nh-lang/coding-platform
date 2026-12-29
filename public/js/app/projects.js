@@ -224,6 +224,9 @@
     app.innerHTML='<h1>&#9733; Projects</h1>'
       +'<p class="muted">Projects people have made. Open one to run it, copy the code, or remix it into your Files. Publish your own below.</p>'
       +'<p id="hosting-status" aria-live="polite"></p>'
+      +'<section class="card featured-game"><h2>Featured game: Bug Castle Break-In</h2>'
+      +'<p class="muted">A 2D game right here under Projects: break into the castle, fight the bugs with code bolts, then debug the Bug King. Move with WASD / arrows / D-pad, shoot with Space, click or tap.</p>'
+      +'<div class="row"><button class="primary" type="button" id="featured-castle-btn">Play Bug Castle Break-In</button></div></section>'
       +(canHostProjects(typeof auth!=="undefined"?auth:null,typeof cloudUser!=="undefined"?cloudUser:null)
         ?'<section class="card"><h2>Publish your project</h2><p class="muted">Hosting as <strong>'+usernameHtml(currentUsername())+'</strong></p>'
         :'<section class="card"><h2>Publish your project</h2><p>'+esc(publishGateText(typeof auth!=="undefined"?auth:null,typeof cloudUser!=="undefined"?cloudUser:null))+'</p><div class="row">'
@@ -266,6 +269,10 @@
       else el.textContent="Checking project hosting...";
     }
     renderList();renderStatus();
+    document.getElementById("featured-castle-btn").addEventListener("click",function(){
+      const g=EXAMPLE_PROJECTS.find(function(p){return p.id==="example-castle-bugs";});
+      if(g)showProject(g);
+    });
     fetchHostedProjects().then(function(){renderStatus();renderList();});
     loadCodeRequests().then(function(){renderList();});
     document.getElementById("proj-search").addEventListener("input",function(e){projQuery=e.target.value;renderList();});
