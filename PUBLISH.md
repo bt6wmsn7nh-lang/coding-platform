@@ -155,5 +155,8 @@ Upload the files in UPLOAD-v2.46.0.txt AFTER v2.45.0 is live. Verify footer/head
 ## v2.47.0 fresh-copy / cache-bust fix
 Upload EVERY file in UPLOAD-v2.47.0.txt (full set, so no stale file stays on GitHub). Verify footer/header v2.47.0 on Jeffery's device; an old cached tab should show 'Update ready - Reload now'. Direct fresh link: https://bt6wmsn7nh-lang.github.io/coding-platform/?v=247
 
+## v2.49.0 Theme stays until the owner changes it
+Upload the files in UPLOAD-v2.49.0.txt AFTER v2.48.0 is live. Verify footer/header v2.49.0; in the admin panel apply a theme, reload - it stays; apply Normal, reload - decorations stay off. No theme ever expires or switches by itself. Lesson page unchanged. Direct fresh link: https://bt6wmsn7nh-lang.github.io/coding-platform/?v=249
+
 ## v2.48.0 Bug Castle Break-In game under Projects
 Upload the files in UPLOAD-v2.48.0.txt AFTER v2.47.0 is live (new file public/js/castle-bugs.js included). Verify footer/header v2.48.0; open Projects: the featured Bug Castle Break-In card sits at the top, Play opens the game and it runs by itself - break the gate with Space/click/tap, clear the courtyard bugs, debug the Bug King; D-pad moves on phone. Lesson page unchanged. Direct fresh link: https://bt6wmsn7nh-lang.github.io/coding-platform/?v=248
