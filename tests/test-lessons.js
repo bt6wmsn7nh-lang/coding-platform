@@ -5,7 +5,7 @@ const path = require("path");
 const dir = path.join(__dirname, "..");
 const pub = path.join(dir, "public");
 const rawShell = fs.readFileSync(path.join(pub, "index.html"), "utf8");
-const shell = rawShell.replace(/\?v=2\.47/g, "");
+const shell = rawShell.replace(/\?v=2\.48/g, "");
 
 // Multi-file tree: load css + js files in the order index.html references them
 const scriptSrcs = [...shell.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
@@ -25,15 +25,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.47.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.47.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.48.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.48.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.47.0", "exported VERSION");
+assert(VERSION === "v2.48.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -919,7 +919,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 
 // ---- v2.21.0 public/ + index.js server structure ----
 (function structureTests(){
-  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.47/g, "");
+  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.48/g, "");
   assert(!rootIndex.includes('location.replace("public/"'),
     "root index.html is the real shell, not a redirect into public/");
   const serverEntry = fs.readFileSync(path.join(dir, "index.js"), "utf8");
@@ -1509,7 +1509,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1546,11 +1546,11 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // exact Discord logo clearly visible, no Home button
   assert(shell.includes('id="brand-logo"') &&
          shell.includes('src="assets/coding-platform-logo.png"'), "header exact Discord logo PNG");
-  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png?v=2.47", "LOGO_PNG root-relative exact Discord icon");
-  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png?v=2.47"') &&
+  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png?v=2.48", "LOGO_PNG root-relative exact Discord icon");
+  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png?v=2.48"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1614,7 +1614,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 // ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
@@ -1647,7 +1647,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 
@@ -1713,7 +1713,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
     assert(extract.includes(n), "required-form UI: "+n);
   assert(css.includes(".known-topics"), "known topics css");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 // ---- v2.36.0 Lessons page upgrade: dashboard, path trail, toolbar ----
@@ -1749,7 +1749,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // no colors next to buttons: no per-track/button border colors return
   assert(!/data-track-tab="(web|python|game|chess|3d)"\]\{border-top-color/.test(lp+css),
     "no per-track tab colors");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 // ---- v2.37.0 whole-site organization: grouped menu, tidy sections ----
@@ -1775,7 +1775,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!shell.includes('data-menu-item="showcase"'), "no Showcase on site");
   // organized footer: brand + links + notes, version kept
   for(const n of ["footer-inner","footer-brand","footer-links","footer-notes",
-                   'href="#/lessons"','href="#/projects"','id="version-label">v2.47.0<'])
+                   'href="#/lessons"','href="#/projects"','id="version-label">v2.48.0<'])
     assert(shell.includes(n), "footer organized: "+n);
   // current page marked in top nav, bottom nav and menu
   for(const n of ["data-page","menu-active","menuFor","aria-current",
@@ -1788,7 +1788,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     assert(extract.includes(n), "feature preserved: "+n);
   assert(!shell.includes('id="nav-home"') && !shell.includes('data-bottom-nav="home"'),
     "still no Home button");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 // ---- v2.38.0 show password: eye inside right of every password box ----
@@ -1823,7 +1823,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api2.passwordFieldName({id:"admin-pin"})==="admin PIN", "pin field name");
   assert(api2.passwordFieldName({id:"support-key"})==="API key", "key field name");
   assert(api2.passwordFieldName({id:"li-password"})==="password", "login field name");
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 
 // ---- v2.39.0 account form: prefill, dark bio, tidy color row, rename ----
@@ -1859,12 +1859,12 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    'method:"DELETE"',
                    "err.status===404"])
     assert(extract.includes(n), "account save wiring: "+n);
-  assert(shell.includes("v2.47.0"), "footer v2.47.0");
+  assert(shell.includes("v2.48.0"), "footer v2.48.0");
 })();
 // ---- v2.40.0 runs off root index.html, separate CSS/JS only ----
 (function rootIndexTests(){
-  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.47/g, "");
-  assert(root.includes('id="version-label">v2.47.0<'), "root footer v2.47.0");
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.48/g, "");
+  assert(root.includes('id="version-label">v2.48.0<'), "root footer v2.48.0");
   assert(root.includes('id="app"') && root.includes("brand-logo"), "root shell is the app");
   assert(!root.includes('url=public/') && !root.includes('location.replace("public/"'),
     "root shell does not redirect into public/");
@@ -1890,7 +1890,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(root.includes('src="public/assets/coding-platform-logo.png"'), "root logo public/assets");
   assert(root.includes('href="manifest.webmanifest"'), "root manifest linked");
   const man = JSON.parse(fs.readFileSync(path.join(dir,"manifest.webmanifest"),"utf8"));
-  assert(man.start_url==="./?v=2.47" && man.icons.every(i=>i.src.startsWith("public/assets/")),
+  assert(man.start_url==="./?v=2.48" && man.icons.every(i=>i.src.startsWith("public/assets/")),
     "root manifest start + icons");
   assert(extract.includes("public/assets/") && extract.includes("location.pathname"),
     "LOGO_PNG adapts root vs public shell");
@@ -1910,8 +1910,8 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 })();
 // ---- v2.41.0 owner detection: stale names must not hide Codequest ----
 (function ownerDetectionTests(){
-  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.47/g, "");
-  assert(root.includes('id="version-label">v2.47.0<'), "root footer v2.47.0");
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.48/g, "");
+  assert(root.includes('id="version-label">v2.48.0<'), "root footer v2.48.0");
   // exact Codequest in any case, from any source, wins over stale names
   for (const n of ["Codequest","codequest","CODEQUEST"," CodeQuest "])
     assert(api.isOwnerUsername(n), "owner any case: "+JSON.stringify(n));
@@ -1956,30 +1956,30 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!extract.includes("state.authorName=cloudUser.username"),
     "pull no longer overwrites local name with stale cloud name");
 })();
-// ---- v2.41.0 cache-bust: ?v=2.47 assets, visible version, reload prompt ----
+// ---- v2.41.0 cache-bust: ?v=2.48 assets, visible version, reload prompt ----
 (function cacheBustTests(){
   const rawRoot = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   for (const [name, doc] of [["root", rawRoot], ["public", rawShell]]) {
     const assets = [...doc.matchAll(/(?:href|src)="([^"]+\.(?:css|js|png|svg|webmanifest)[^"]*)"/g)]
       .map(m=>m[1]);
     assert(assets.length >= 90, name+" shell asset urls ("+assets.length+")");
-    assert(assets.every(u=>u.endsWith("?v=2.47")),
-      name+" every asset url cache-busted ?v=2.47: "+
-      assets.filter(u=>!u.endsWith("?v=2.47")).slice(0,3).join(","));
-    assert(doc.includes('id="header-version" class="header-version">v2.47.0<'),
-      name+" header version visible v2.47.0");
-    assert(doc.includes('id="version-label">v2.47.0<'), name+" footer version v2.47.0");
+    assert(assets.every(u=>u.endsWith("?v=2.48")),
+      name+" every asset url cache-busted ?v=2.48: "+
+      assets.filter(u=>!u.endsWith("?v=2.48")).slice(0,3).join(","));
+    assert(doc.includes('id="header-version" class="header-version">v2.48.0<'),
+      name+" header version visible v2.48.0");
+    assert(doc.includes('id="version-label">v2.48.0<'), name+" footer version v2.48.0");
   }
   for (const n of ["function checkForUpdate41()","function showUpdatePrompt41(latest)",
                    "function versionNewer41(a,b)",'cache:"no-store"',
                    "update-check=","Reload now","update-reload","update-later",
-                   'location.pathname+"?v=2.47&r="',"shellVersion!==VERSION",
+                   'location.pathname+"?v=2.48&r="',"shellVersion!==VERSION",
                    "versionNewer41(m[1],VERSION)",
                    'getElementById("header-version")'])
     assert(extract.includes(n), "update prompt wiring: "+n);
   assert(css.includes(".update-banner{") && css.includes(".header-version{"),
     "update banner + header version css");
-  assert(api.LOGO_PNG.endsWith("?v=2.47"), "logo url cache-busted");
+  assert(api.LOGO_PNG.endsWith("?v=2.48"), "logo url cache-busted");
 })();
 
 // ---- v2.44.0 theme decorations: logo topper, garland/lights, every World ----
@@ -2124,7 +2124,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     "desktop garland size/glow unchanged");
 })();
 
-// ---- v2.47.0: anime Santa hat topper + World 3 Anime / World 4 Game ----
+// ---- v2.48.0: anime Santa hat topper + World 3 Anime / World 4 Game ----
 (function animeSantaWorldsTests(){
   const hat = api.THEME_SVG.santahat;
   assert(hat.length > 900, "anime Santa hat is a detailed drawing, got " + hat.length);
@@ -2189,39 +2189,134 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     assert(css.includes(n), "anime/game css: " + n);
 })();
 
-// ---- v2.47.0: cache-bust / fresh-copy guarantees ----
+// ---- v2.48.0: cache-bust / fresh-copy guarantees ----
 (function () {
   const rootShell47 = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   for (const [name, sh] of [["root", rootShell47], ["public", rawShell]]) {
-    assert(sh.includes('id="version-label">v2.47.0<'), name + " shell footer v2.47.0");
-    assert(sh.includes('id="header-version" class="header-version">v2.47.0<'),
-      name + " shell header v2.47.0");
+    assert(sh.includes('id="version-label">v2.48.0<'), name + " shell footer v2.48.0");
+    assert(sh.includes('id="header-version" class="header-version">v2.48.0<'),
+      name + " shell header v2.48.0");
     assert(sh.includes('http-equiv="Cache-Control" content="no-cache'),
       name + " shell no-cache meta");
     const refs = [...sh.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
       .filter(u => /\.(?:js|css|png|svg|webmanifest)(?:\?|$)/.test(u));
     assert(refs.length > 50, name + " shell asset refs found (" + refs.length + ")");
-    assert(refs.every(u => u.endsWith("?v=2.47")),
-      name + " shell EVERY asset cache-busted ?v=2.47: " +
-      refs.filter(u => !u.endsWith("?v=2.47")).join(","));
-    assert(!sh.includes("?v=2."+"46") && !sh.includes("v2."+"46.0"),
-      name + " shell no stale v2.46 markers");
+    assert(refs.every(u => u.endsWith("?v=2.48")),
+      name + " shell EVERY asset cache-busted ?v=2.48: " +
+      refs.filter(u => !u.endsWith("?v=2.48")).join(","));
+    assert(!sh.includes("?v=2."+"47") && !sh.includes("v2."+"47.0"),
+      name + " shell no stale v2.47 markers");
   }
-  assert(extract.includes('const VERSION = "v2.47.0"'), "JS VERSION v2.47.0");
-  assert(extract.includes("coding-platform-logo.png?v=2.47"), "logo cache-busted");
-  assert(!extract.includes("?v=2."+"46"), "no stale asset version in JS");
+  assert(extract.includes('const VERSION = "v2.48.0"'), "JS VERSION v2.48.0");
+  assert(extract.includes("coding-platform-logo.png?v=2.48"), "logo cache-busted");
+  assert(!extract.includes("?v=2."+"47"), "no stale asset version in JS");
   for (const n of ["checkForUpdate41", "showUpdatePrompt41", "Update ready",
                    "Reload now", "setInterval(checkForUpdate41,300000)",
-                   "visibilitychange", '?v=2.47&r='])
+                   "visibilitychange", '?v=2.48&r='])
     assert(extract.includes(n), "update prompt wiring: " + n);
   for (const rel of ["manifest.webmanifest", "public/manifest.webmanifest"]) {
     const man = JSON.parse(fs.readFileSync(path.join(dir, rel), "utf8"));
-    assert(man.start_url === "./?v=2.47", rel + " start_url fresh");
-    assert(man.icons.every(i => i.src.endsWith("?v=2.47")),
+    assert(man.start_url === "./?v=2.48", rel + " start_url fresh");
+    assert(man.icons.every(i => i.src.endsWith("?v=2.48")),
       rel + " icons cache-busted");
   }
   const pkg47 = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
-  assert(pkg47.version === "2.47.0", "package.json 2.47.0");
+  assert(pkg47.version === "2.48.0", "package.json 2.48.0");
   assert(fs.readFileSync(path.join(dir, "server/config.js"), "utf8")
-    .includes('"v2.47.0"'), "server VERSION v2.47.0");
+    .includes('"v2.48.0"'), "server VERSION v2.48.0");
+})();
+
+// ---- v2.48.0: Bug Castle Break-In 2D game under Projects ----
+(function () {
+  const game = EXAMPLE_PROJECTS.find(p => p.id === "example-castle-bugs");
+  assert(!!game, "castle game example project exists");
+  assert(game && game.type === "game" && game.example === true && /example/i.test(game.author),
+    "castle game is a labelled example Game project");
+  assert(game && /castle/i.test(game.title) && /bug/i.test(game.description),
+    "castle game title/description say castle + bugs");
+  assert(game && game.code === api.CASTLE_BUGS_CODE && game.code.length > 4000 && game.code.length < 50000,
+    "castle game code is the shipped CASTLE_BUGS_CODE, remix-size ok (" + (game && game.code.length) + ")");
+  for (const n of ["Bug Castle Break-In", "Stage 1: break the castle gate",
+                   "Stage 2: clear the courtyard", "BUG KING", "code bolt",
+                   "GATE HP", "BUGS FIXED", "CASTLE SAVED", "GAME OVER", "castleBugsMain"])
+    assert(game.code.includes(n), "castle game code has: " + n);
+  assert(!game.code.includes("</" + "script"), "castle game code has no script close tag");
+  for (const n of ["Featured game: Bug Castle Break-In", "featured-castle-btn",
+                   'p.id==="example-castle-bugs"', "Play Bug Castle Break-In"])
+    assert(extract.includes(n), "projects featured wiring: " + n);
+  assert(css.includes(".featured-game{"), "featured game card css");
+  const rootShell48 = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  for (const [name, sh] of [["root", rootShell48], ["public", rawShell]]) {
+    assert(sh.includes("castle-bugs.js?v=2.48"), name + " shell loads castle-bugs.js cache-busted");
+    assert(sh.indexOf("castle-bugs.js") < sh.indexOf("projects-data.js"),
+      name + " shell loads castle-bugs.js before projects-data.js");
+    assert(sh.includes('id="version-label">v2.48.0<') &&
+           sh.includes('id="header-version" class="header-version">v2.48.0<'),
+      name + " shell header/footer v2.48.0");
+    const refs = [...sh.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
+      .filter(u => /\.(?:js|css|png|svg|webmanifest)(?:\?|$)/.test(u));
+    assert(refs.every(u => u.endsWith("?v=2.48")),
+      name + " shell EVERY asset cache-busted ?v=2.48: " +
+      refs.filter(u => !u.endsWith("?v=2.48")).join(","));
+    assert(!sh.includes("?v=2." + "47") && !sh.includes("v2." + "47.0"),
+      name + " shell no stale v2.47 markers");
+  }
+  assert(VERSION === "v2.48.0", "exported VERSION v2.48.0");
+  assert(!extract.includes("?v=2." + "47"), "no stale asset version in JS");
+  assert(api.LOGO_PNG.endsWith("?v=2.48"), "logo url cache-busted v2.48");
+  for (const rel of ["manifest.webmanifest", "public/manifest.webmanifest"]) {
+    const man = JSON.parse(fs.readFileSync(path.join(dir, rel), "utf8"));
+    assert(man.start_url === "./?v=2.48" && man.icons.every(i => i.src.endsWith("?v=2.48")),
+      rel + " start_url/icons fresh v2.48");
+  }
+  assert(JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")).version === "2.48.0",
+    "package.json 2.48.0");
+  assert(fs.readFileSync(path.join(dir, "server/config.js"), "utf8").includes('"v2.48.0"'),
+    "server VERSION v2.48.0");
+
+  // Play it headless: stub canvas helpers, hold Space (auto-aim code bolts),
+  // walk in a square to dodge, and prove gate -> courtyard -> Bug King -> win.
+  const drawn = [], printed = [];
+  const ctxStub = { fillStyle: "", strokeStyle: "", lineWidth: 1, font: "",
+    textAlign: "left", textBaseline: "alphabetic",
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {},
+    arc() {}, save() {}, restore() {}, translate() {} };
+  const keysStub = {}, mouseStub = { x: 240, y: 160, down: false };
+  let frameFn = null, clickFn = null;
+  const helpers = {
+    canvas: {}, ctx: ctxStub, W: 480, H: 320, keys: keysStub, mouse: mouseStub,
+    print: (...a) => printed.push(a.join(" ")),
+    clear: () => {}, rect: () => {},
+    circle: () => {},
+    text: (s) => drawn.push(String(s)),
+    rand: (a, b) => a,
+    loop: (fn) => { frameFn = fn; },
+    onClick: (fn) => { clickFn = fn; }
+  };
+  const names = Object.keys(helpers);
+  new Function(names.join(","), game.code).apply(null, names.map(n => helpers[n]));
+  assert(typeof frameFn === "function" && typeof clickFn === "function",
+    "castle game registers loop + click attack");
+  assert(printed.some(m => /break the gate/i.test(m)), "castle game prints how to play");
+  const dirs = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
+  let sawGate = false, sawCourtyard = false, sawKing = false, won = false;
+  keysStub[" "] = true;
+  for (let f = 0; f < 30000 && !won; f++) {
+    dirs.forEach(d => { keysStub[d] = false; });
+    keysStub[dirs[Math.floor(f / 80) % 4]] = true;
+    const before = drawn.length;
+    frameFn();
+    for (let i = before; i < drawn.length; i++) {
+      if (/GATE HP/.test(drawn[i])) sawGate = true;
+      if (/BUGS FIXED/.test(drawn[i])) sawCourtyard = true;
+      if (/BUG KING \d/.test(drawn[i])) sawKing = true;
+      if (/CASTLE SAVED/.test(drawn[i])) won = true;
+    }
+    if (f % 500 === 499) drawn.length = 0;
+  }
+  assert(sawGate, "castle game stage 1 gate HUD played");
+  assert(sawCourtyard, "castle game gate broke into courtyard stage 2");
+  assert(sawKing, "castle game reached Bug King stage 3");
+  assert(won, "castle game is winnable headless (auto-aim + dodging)");
+  assert(printed.some(m => /You win/.test(m)), "castle game prints win + score");
 })();
