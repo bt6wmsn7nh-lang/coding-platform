@@ -101,7 +101,7 @@
       +'<p class="muted">Pick a holiday or season theme for the whole site. '
       +'Clicking one previews it right away - then Apply to keep it for everyone, '
       +'or Cancel to go back. Normal turns decorations off. '
-      +'Preview shows the real thing: holiday icon badge on the logo, theme chip, '
+      +'Preview shows the real thing: holiday topper on top of the logo (like a Santa hat), theme chip, '
       +'garland/lights under the header, corners, card icons and falling decorations - '
       +'in every World too.</p>';
     groups.forEach(function(g){
@@ -139,7 +139,7 @@
           x.setAttribute("aria-pressed",String(x===b));});
         applyBtn.disabled=false;cancelBtn.disabled=false;
         msg.textContent="Previewing "+siteThemeById(adminThemePreview).name
-          +" - look at the logo badge, garland/lights and cards. "
+          +" - look at the topper on top of the logo, garland/lights and cards. "
           +"Apply to keep it, or Cancel to go back.";
       });
     });
