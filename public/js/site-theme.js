@@ -3,8 +3,12 @@
    Chosen in the hidden admin panel (owner only), saved in this browser and
    to Firestore codingStatus/public.siteTheme so every visitor sees it once
    the rules allow admin writes there. Loaded in <head> after device.js so
-   the saved theme applies before first paint; the server copy is fetched
-   after load and wins over the local cache. */
+   the saved theme applies before first paint.
+   v2.49.0: the theme STAYS until the owner changes it. No date/season
+   auto-expiry or override, ever. Local and cloud copies carry updatedAt
+   and the newest owner change wins, so a stale cloud copy can no longer
+   revert a theme the owner just applied (e.g. when its cloud save failed);
+   that pending change is retried to the cloud on the owner's next visit. */
 const SITE_THEME_KEY = "codingSiteTheme";
 /* v2.44.0: every theme icon is custom-drawn SVG (no emoji). One 48x48
    drawing per key; themeIconSvg() renders it at any size, and
@@ -127,22 +131,52 @@ function encodeSiteThemeDoc(themeId,now){
   }};
 }
 function decodeSiteThemeDoc(doc){
+  const rec=decodeSiteThemeRecord(doc);
+  return rec?rec.id:null;
+}
+function decodeSiteThemeRecord(doc){
   const f=doc&&doc.fields;
   if(!f||!f.siteTheme||f.siteTheme.stringValue==null)return null;
-  return normalizeSiteTheme(f.siteTheme.stringValue);
+  const ts=f.themeUpdatedAt&&f.themeUpdatedAt.integerValue!=null
+    ?Number(f.themeUpdatedAt.integerValue):0;
+  return {id:normalizeSiteTheme(f.siteTheme.stringValue),
+    updatedAt:isFinite(ts)&&ts>0?ts:0,pending:false};
+}
+/* Newest owner change wins; age alone never expires a theme. A cloud copy
+   with no timestamp (legacy doc) never beats a timestamped local choice. */
+function resolveSiteTheme(local,cloud){
+  if(!cloud)return local||null;
+  if(!local)return cloud;
+  return local.updatedAt>cloud.updatedAt?local:cloud;
 }
 let currentSiteTheme="normal";
-function loadSiteTheme(storage){
+function loadSiteThemeRecord(storage){
   try{
     const s=storage||(typeof localStorage!=="undefined"?localStorage:null);
-    return normalizeSiteTheme(s?s.getItem(SITE_THEME_KEY):null);
-  }catch(e){return "normal";}
+    const raw=s?s.getItem(SITE_THEME_KEY):null;
+    if(!raw)return null;
+    try{
+      const rec=JSON.parse(raw);
+      if(rec&&typeof rec==="object"&&rec.id!=null)
+        return {id:normalizeSiteTheme(rec.id),
+          updatedAt:Number(rec.updatedAt)>0?Number(rec.updatedAt):0,
+          pending:!!rec.pending};
+    }catch(e){}
+    /* legacy plain-string value from before v2.49.0 */
+    return {id:normalizeSiteTheme(raw),updatedAt:0,pending:false};
+  }catch(e){return null;}
 }
-function saveSiteTheme(themeId,storage){
+function loadSiteTheme(storage){
+  const rec=loadSiteThemeRecord(storage);
+  return rec?rec.id:"normal";
+}
+function saveSiteTheme(themeId,storage,now,pending){
   const clean=normalizeSiteTheme(themeId);
   try{
     const s=storage||(typeof localStorage!=="undefined"?localStorage:null);
-    if(s)s.setItem(SITE_THEME_KEY,clean);
+    if(s)s.setItem(SITE_THEME_KEY,JSON.stringify({id:clean,
+      updatedAt:typeof now==="number"&&now>0?now:Date.now(),
+      pending:!!pending}));
   }catch(e){}
   return clean;
 }
@@ -230,10 +264,10 @@ function renderThemeDecor42(theme){
       +themeIconSvg(chars[(pair[1]+2)%chars.length],24);
   });
 }
-function applySiteTheme(themeId,persist){
+function applySiteTheme(themeId,persist,updatedAt,pending){
   const theme=siteThemeById(normalizeSiteTheme(themeId));
   currentSiteTheme=theme.id;
-  if(persist)saveSiteTheme(theme.id);
+  if(persist)saveSiteTheme(theme.id,null,updatedAt,pending);
   if(typeof document==="undefined"||!document.documentElement)return theme;
   const root=document.documentElement;
   if(root.dataset)root.dataset.siteTheme=theme.id;
@@ -284,9 +318,20 @@ function fetchSiteTheme(){
   return fetch("https://firestore.googleapis.com/v1/projects/blox-b273c/databases/(default)/documents/codingStatus/public")
     .then(function(res){if(!res.ok)throw new Error("HTTP "+res.status);return res.json();})
     .then(function(doc){
-      const id=decodeSiteThemeDoc(doc);
-      if(id&&id!==currentSiteTheme)applySiteTheme(id,true);
-      return id;
+      const cloud=decodeSiteThemeRecord(doc);
+      const local=loadSiteThemeRecord();
+      const winner=resolveSiteTheme(local,cloud);
+      if(!winner)return null;
+      if(winner===cloud){
+        /* cloud is the newest owner change: adopt + cache it as-is */
+        if(cloud.id!==currentSiteTheme||!local||local.pending)
+          applySiteTheme(cloud.id,true,cloud.updatedAt||undefined,false);
+      }else if(local.id!==currentSiteTheme){
+        /* local owner change is newer (its cloud save is still pending):
+           keep it - a stale cloud copy must never revert it */
+        applySiteTheme(local.id,false);
+      }
+      return winner.id;
     }).catch(function(){return null;});
 }
 if(typeof document!=="undefined"&&document.documentElement){
