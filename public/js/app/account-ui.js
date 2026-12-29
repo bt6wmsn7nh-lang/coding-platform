@@ -175,6 +175,8 @@
       :'Guest<span class="muted">Log in to save progress everywhere</span>';
     const ml=document.getElementById("menu-login"),mo=document.getElementById("menu-logout");
     if(ml)ml.hidden=!!auth; if(mo)mo.hidden=!auth;
+    const ma=document.getElementById("menu-admin");
+    if(ma)ma.hidden=!(auth&&isOwnerUsername(myUsername()));
   }
   function openMyProfileOrAccount(){
     if(auth&&myUsername()){pushHash(profileHash(myUsername()));showProfile(myUsername());}

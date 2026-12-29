@@ -211,6 +211,7 @@
         if(action==="profile")openMyProfileOrAccount();
         else if(action==="members")goNav("members");
         else if(action==="settings")goNav("settings");
+        else if(action==="adminpanel"){pushHash(adminPanelHash());showAdminPanel();}
         else if(action==="login")goNav("account");
         else if(action==="status")goNav("status");
         else if(action==="terms")goNav("terms");

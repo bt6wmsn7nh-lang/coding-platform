@@ -5,7 +5,7 @@
     if(!route)return false;
     if(route.name==="project")return openProjectFromHash();
     if(route.name==="adminpanel"){
-      /* Canonical address is exactly /public/#/adminpanelcodequest -
+      /* Canonical address is exactly /#/adminpanelcodequest (root index.html) -
          legacy variants are rewritten in place, no #404 suffix needed. */
       if(typeof location!=="undefined"&&!isExactAdminPanelHash(location.hash)){
         try{history.replaceState(null,"",adminPanelHash());}
