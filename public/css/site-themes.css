@@ -194,3 +194,51 @@ body.reduce-motion #theme-garland-footer .g-item{animation:none!important}
 
 /* v2.44.0: custom-drawn SVG theme icons, no emoji */
 #theme-chip .theme-svg{filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+
+/* v2.45.0: garland smaller on phone - slim bulbs, soft glow, fewer lights */
+body.layout-phone #theme-garland{bottom:-9px;height:13px;padding:0 4px}
+body.layout-phone #theme-garland .bulb,
+body.layout-phone #theme-garland-footer .bulb{width:6px;height:9px}
+body.layout-phone #theme-garland .bulb.c0,body.layout-phone #theme-garland-footer .bulb.c0{box-shadow:0 0 5px 1px var(--g1)}
+body.layout-phone #theme-garland .bulb.c1,body.layout-phone #theme-garland-footer .bulb.c1{box-shadow:0 0 5px 1px var(--g2)}
+body.layout-phone #theme-garland .bulb.c2,body.layout-phone #theme-garland-footer .bulb.c2{box-shadow:0 0 5px 1px var(--g3)}
+body.layout-phone #theme-garland .bulb.c3,body.layout-phone #theme-garland-footer .bulb.c3{box-shadow:0 0 5px 1px var(--g4)}
+body.layout-phone #theme-garland .bulb.c4,body.layout-phone #theme-garland-footer .bulb.c4{box-shadow:0 0 5px 1px var(--g5)}
+body.layout-phone #theme-garland .bulb:nth-of-type(2n),
+body.layout-phone #theme-garland-footer .bulb:nth-of-type(2n){display:none}
+body.layout-phone #theme-garland .g-item .theme-svg,
+body.layout-phone #theme-garland-footer .g-item .theme-svg{width:11px;height:11px}
+body.layout-phone #theme-garland-footer{height:15px;margin:-6px 0 8px;padding:0 4px}
+@media (max-width:640px){
+  #theme-garland{bottom:-9px;height:13px}
+  #theme-garland .bulb,#theme-garland-footer .bulb{width:6px;height:9px}
+  #theme-garland .bulb:nth-of-type(2n),
+  #theme-garland-footer .bulb:nth-of-type(2n){display:none}
+  #theme-garland .g-item .theme-svg,
+  #theme-garland-footer .g-item .theme-svg{width:11px;height:11px}
+}
+
+/* v2.46.0: anime Santa hat topper - bigger, pink/gold sparkle glow */
+html[data-site-theme="christmas"] header{padding-top:34px}
+html[data-site-theme="christmas"] body.layout-phone header{
+  padding-top:calc(28px + env(safe-area-inset-top))}
+html[data-site-theme="christmas"] #theme-logo-topper{top:-27px;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.55)) drop-shadow(0 0 9px rgba(244,114,182,.85))
+    drop-shadow(0 0 16px rgba(253,224,71,.45));
+  animation:theme-topper-bob 2.6s ease-in-out infinite,
+    santa-sparkle-glow 1.8s ease-in-out infinite alternate}
+html[data-site-theme="christmas"] #theme-logo-topper .theme-svg{width:44px;height:44px}
+body.layout-tablet html[data-site-theme="christmas"] #theme-logo-topper,
+html[data-site-theme="christmas"] body.layout-tablet #theme-logo-topper{top:-25px}
+html[data-site-theme="christmas"] body.layout-tablet #theme-logo-topper .theme-svg{width:40px;height:40px}
+html[data-site-theme="christmas"] body.layout-phone #theme-logo-topper{top:-23px}
+html[data-site-theme="christmas"] body.layout-phone #theme-logo-topper .theme-svg{width:38px;height:38px}
+html[data-site-theme="christmas"] .home-hero::before{width:58px;height:58px;top:-20px}
+html[data-site-theme="christmas"] body.layout-phone .home-hero::before{width:46px;height:46px;top:-15px}
+html[data-site-theme="christmas"] #theme-hang-r .theme-svg{width:38px;height:38px}
+@keyframes santa-sparkle-glow{
+  from{filter:drop-shadow(0 3px 5px rgba(0,0,0,.55)) drop-shadow(0 0 7px rgba(244,114,182,.7))}
+  to{filter:drop-shadow(0 3px 5px rgba(0,0,0,.55)) drop-shadow(0 0 13px rgba(253,224,71,.8))}}
+@media (prefers-reduced-motion:reduce){
+  html[data-site-theme="christmas"] #theme-logo-topper{animation:none!important}}
+body.reduce-motion html[data-site-theme="christmas"] #theme-logo-topper{animation:none!important}

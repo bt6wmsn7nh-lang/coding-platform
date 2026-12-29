@@ -30,3 +30,50 @@ body[data-world="3"]{--accent:#34d399}body[data-world="4"]{--accent:#a78bfa}
 body[data-world="5"]{--accent:#f472b6}body[data-world="6"]{--accent:#facc15}
 body[data-world="7"]{--accent:#7dd3fc}body[data-world="8"]{--accent:#fb923c}
 #world-switcher{flex-wrap:wrap;justify-content:flex-end}
+
+/* ---- v2.46.0: World 3 Anime / World 4 Game themed looks ---- */
+/* Anime: pink/lavender/sky, halftone dots, speed lines, rounded cards.
+   Holiday theme decorations still overlay on top (site-themes.css). */
+body[data-world="3"].world-anime{--accent:#f472b6;--accent2:#db2777;
+ --panel:#2b1838;--panel2:#3a2148;--text:#fff0f7;--muted:#e3b8d4;--border:#7c3f63;
+ background:radial-gradient(720px 430px at 12% -5%,rgba(244,114,182,.38),transparent 60%),
+  radial-gradient(720px 430px at 92% 0%,rgba(56,189,248,.32),transparent 60%),
+  radial-gradient(560px 380px at 55% 110%,rgba(167,139,250,.30),transparent 65%),
+  radial-gradient(circle at 1px 1px,rgba(249,168,212,.22) 1.2px,transparent 1.4px) 0 0/22px 22px,
+  linear-gradient(180deg,#2a1030,#160a24 55%,#0d1026)}
+body[data-world="3"].world-anime header{
+ background:repeating-linear-gradient(115deg,transparent 0 18px,rgba(255,255,255,.05) 18px 20px),rgba(42,16,48,.96);
+ box-shadow:0 0 0 2px #f472b6,0 0 28px rgba(56,189,248,.45)}
+body[data-world="3"].world-anime .card,body[data-world="3"].world-anime .quick-card,
+body[data-world="3"].world-anime .proj-card{border-color:rgba(244,114,182,.55);
+ border-radius:22px;box-shadow:0 8px 24px rgba(219,39,119,.22)}
+body[data-world="3"].world-anime h1,body[data-world="3"].world-anime h2{
+ letter-spacing:.02em;text-shadow:2px 2px 0 rgba(219,39,119,.45),-1px -1px 0 rgba(56,189,248,.35)}
+body[data-world="3"].world-anime button{border-radius:999px}
+body[data-world="3"].world-anime #world-switcher button.world-active{
+ background:#f472b6;color:#2a1030;border-color:#f9a8d4}
+body[data-world="3"].world-anime .bar>div{
+ background:linear-gradient(90deg,#f472b6,#a78bfa,#38bdf8)}
+/* Game: pixel grid, green/gold, blocky cards, striped XP bar */
+body[data-world="4"].world-game{--accent:#4ade80;--accent2:#16a34a;
+ --panel:#0d2117;--panel2:#14301f;--text:#eaffea;--muted:#a7d7ae;--border:#2f6b3a;
+ background:radial-gradient(720px 430px at 12% -5%,rgba(74,222,128,.26),transparent 60%),
+  radial-gradient(720px 430px at 92% 0%,rgba(250,204,21,.18),transparent 60%),
+  linear-gradient(rgba(74,222,128,.09) 1px,transparent 1px) 0 0/24px 24px,
+  linear-gradient(90deg,rgba(74,222,128,.09) 1px,transparent 1px) 0 0/24px 24px,
+  linear-gradient(180deg,#0a1f12,#06130c 60%,#040d08)}
+body[data-world="4"].world-game header{background:rgba(8,26,15,.96);
+ box-shadow:0 0 0 2px #4ade80,0 0 28px rgba(250,204,21,.35)}
+body[data-world="4"].world-game .card,body[data-world="4"].world-game .quick-card,
+body[data-world="4"].world-game .proj-card{border-color:rgba(74,222,128,.55);
+ border-radius:8px;box-shadow:4px 4px 0 rgba(74,222,128,.30)}
+body[data-world="4"].world-game h1,body[data-world="4"].world-game h2{
+ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ letter-spacing:.08em;text-transform:uppercase;
+ text-shadow:2px 2px 0 rgba(22,163,74,.55)}
+body[data-world="4"].world-game button{border-radius:6px}
+body[data-world="4"].world-game #world-switcher button.world-active{
+ background:#4ade80;color:#06130c;border-color:#facc15}
+body[data-world="4"].world-game .bar{border-radius:4px}
+body[data-world="4"].world-game .bar>div{border-radius:4px;
+ background:repeating-linear-gradient(90deg,#4ade80 0 10px,#facc15 10px 20px)}
