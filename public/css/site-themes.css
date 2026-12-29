@@ -28,3 +28,75 @@ body.layout-phone .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #site-maintenance[hidden]{display:none}
 .maintenance-card{max-width:440px;text-align:center;border:1px solid var(--border);
   border-radius:18px;padding:28px 24px;background:var(--panel,#111a2e)}
+
+/* ---- v2.42.0: theme shown clearly - logo badge, chip, garland/lights,
+   corners, card icons. Overlay only: World looks stay underneath. ---- */
+header .brand{position:relative}
+#theme-logo-badge{position:absolute;left:31px;top:-7px;z-index:12;width:24px;height:24px;
+  display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;
+  background:var(--panel);border:2px solid var(--g1,var(--accent));border-radius:50%;
+  box-shadow:0 3px 10px rgba(0,0,0,.45),0 0 10px var(--g1,var(--accent));
+  pointer-events:none;animation:theme-badge-bob 2.6s ease-in-out infinite}
+@keyframes theme-badge-bob{0%,100%{transform:translateY(0) rotate(-6deg)}
+  50%{transform:translateY(-2px) rotate(6deg)}}
+#theme-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:999px;border:1.5px solid var(--g1,var(--accent));
+  background:var(--panel2);color:var(--text);font-size:13px;font-weight:800;
+  white-space:nowrap;box-shadow:0 0 10px var(--g1,var(--accent));pointer-events:none}
+#theme-garland{position:absolute;left:0;right:0;bottom:-14px;height:20px;z-index:11;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:0 6px;pointer-events:none}
+#theme-garland .garland-wire{position:absolute;left:0;right:0;top:1px;height:2px;
+  background:repeating-linear-gradient(90deg,var(--g2,#16a34a) 0 14px,var(--g1,#ef4444) 14px 28px);
+  opacity:.85;border-radius:2px}
+#theme-garland .bulb{flex:none;width:9px;height:13px;margin-top:3px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+  animation:theme-bulb-twinkle 1.6s ease-in-out infinite alternate}
+#theme-garland .bulb.c0{background:var(--g1);box-shadow:0 0 9px 2px var(--g1)}
+#theme-garland .bulb.c1{background:var(--g2);box-shadow:0 0 9px 2px var(--g2);animation-delay:.32s}
+#theme-garland .bulb.c2{background:var(--g3);box-shadow:0 0 9px 2px var(--g3);animation-delay:.64s}
+#theme-garland .bulb.c3{background:var(--g4);box-shadow:0 0 9px 2px var(--g4);animation-delay:.96s}
+#theme-garland .bulb.c4{background:var(--g5);box-shadow:0 0 9px 2px var(--g5);animation-delay:1.28s}
+#theme-garland .bulb:nth-child(3n){transform:translateY(4px)}
+#theme-garland .bulb:nth-child(3n+1){transform:translateY(1px)}
+@keyframes theme-bulb-twinkle{from{opacity:.45;filter:brightness(.75)}
+  to{opacity:1;filter:brightness(1.35)}}
+#theme-garland .g-item{flex:none;font-size:16px;line-height:1;margin-top:2px;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  animation:theme-garland-sway 3s ease-in-out infinite alternate}
+@keyframes theme-garland-sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+#theme-corner-l,#theme-corner-r{position:fixed;bottom:10px;z-index:6;font-size:20px;
+  letter-spacing:2px;pointer-events:none;opacity:.9;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+#theme-corner-l{left:10px}#theme-corner-r{right:10px}
+html[data-site-theme]:not([data-site-theme="normal"]) .card,
+html[data-site-theme]:not([data-site-theme="normal"]) .quick-card,
+html[data-site-theme]:not([data-site-theme="normal"]) .proj-card,
+html[data-site-theme]:not([data-site-theme="normal"]) .lesson-panel{position:relative}
+html[data-site-theme]:not([data-site-theme="normal"]) .card::after,
+html[data-site-theme]:not([data-site-theme="normal"]) .quick-card::after,
+html[data-site-theme]:not([data-site-theme="normal"]) .proj-card::after,
+html[data-site-theme]:not([data-site-theme="normal"]) .lesson-panel::after{
+  content:var(--theme-icon);position:absolute;top:7px;right:10px;font-size:15px;
+  line-height:1;opacity:.55;pointer-events:none}
+html[data-site-theme]:not([data-site-theme="normal"]) .home-hero{position:relative}
+html[data-site-theme]:not([data-site-theme="normal"]) .home-hero::before{
+  content:var(--theme-icon);position:absolute;top:10px;left:12px;z-index:3;
+  font-size:30px;line-height:1;pointer-events:none;
+  filter:drop-shadow(0 3px 8px rgba(0,0,0,.55));
+  animation:theme-badge-bob 2.6s ease-in-out infinite}
+/* every World: world look stays, holiday overlay on top */
+body.world-2 #theme-garland,body.glitch-mode #theme-garland{z-index:13}
+body.world-2 #theme-logo-badge,body.glitch-mode #theme-logo-badge{z-index:14}
+body.world-2 #theme-chip,body.glitch-mode #theme-chip{position:relative;z-index:13}
+body.world-2 #site-decor,body.glitch-mode #site-decor{z-index:6}
+body.layout-phone #theme-logo-badge{left:27px;width:21px;height:21px;font-size:13px}
+body.layout-phone #theme-chip{font-size:11px;padding:3px 7px}
+body.layout-phone #theme-garland .g-item{font-size:13px}
+body.layout-phone #theme-corner-l,body.layout-phone #theme-corner-r{display:none}
+.theme-pick .theme-look{font-size:12px;color:var(--muted);line-height:1.35}
+@media (prefers-reduced-motion:reduce){
+  #theme-logo-badge,#theme-garland .bulb,#theme-garland .g-item,
+  html[data-site-theme] .home-hero::before{animation:none!important}}
+body.reduce-motion #theme-logo-badge,body.reduce-motion #theme-garland .bulb,
+body.reduce-motion #theme-garland .g-item,
+body.reduce-motion .home-hero::before{animation:none!important}
