@@ -12,7 +12,7 @@
     if(document.body&&document.body.classList)document.body.classList.add("world-transforming");
     const wt=document.getElementById("wt-title"),ws2=document.getElementById("wt-sub");
     if(wt)wt.textContent="WORLD "+world;
-    if(ws2)ws2.textContent=worldLessonCount(world).toLocaleString()+" NEW LESSONS \u00b7 "+xpForWorld(world).toLocaleString()+" XP EACH \u00b7 EVENT: "+worldEvent(world).name.toUpperCase();
+    if(ws2)ws2.textContent=(world===3?"ANIME WORLD \u00b7 ":world===4?"GAME WORLD \u00b7 ":"")+worldLessonCount(world).toLocaleString()+" NEW LESSONS \u00b7 "+xpForWorld(world).toLocaleString()+" XP EACH \u00b7 EVENT: "+worldEvent(world).name.toUpperCase();
     if(overlay){overlay.hidden=false;overlay.setAttribute("aria-label","World "+world+" unlocked");}
     playUiSound("levelup");
     setTimeout(function(){
@@ -47,6 +47,8 @@
     if(document.body&&document.body.classList){
       document.body.classList.toggle("glitch-mode",currentWorld()>=2);
       document.body.classList.toggle("world-2",currentWorld()>=2);
+      document.body.classList.toggle("world-anime",currentWorld()===3);
+      document.body.classList.toggle("world-game",currentWorld()===4);
       document.body.setAttribute("data-world",String(currentWorld()));}
     const ws=document.getElementById("world-switcher");
     if(ws){const top=highestUnlockedWorld(state.xp);

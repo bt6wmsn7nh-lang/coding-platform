@@ -257,7 +257,7 @@
     const w=currentWorld();if(w<2)return "";
     const lessons=worldLessons(w);
     const done=lessons.filter(function(l){return state.done[l.id];}).length;
-    return '<section class="card glitch-card" id="world2-section"><h2 class="glitch-title">WORLD '+w+'</h2>'
+    return '<section class="card glitch-card" id="world2-section"><h2 class="glitch-title">WORLD '+w+(w===3?' \u00b7 ANIME':w===4?' \u00b7 GAME':'')+'</h2>'
       +'<p>'+lessons.length.toLocaleString()+' lessons here, '+xpForWorld(w).toLocaleString()
       +' XP each. '+done.toLocaleString()+' / '+lessons.length.toLocaleString()+' done.</p></section>';
   }
@@ -338,7 +338,7 @@
     const lvl=(typeof displayLevelFor==="function")?displayLevelFor(null,state.xp):levelForXp(state.xp);
     const into=xpIntoLevel(state.xp);
     let h='<div class="home-hero lessons-dash"><div class="dash-main">'+logoSvg()
-      +'<div class="dash-text"><h1>'+(w===2?'World 2':'Learn to code')+'</h1>'
+      +'<div class="dash-text"><h1>'+(w===2?'World 2':w===3?'World 3 \u00b7 Anime':w===4?'World 4 \u00b7 Game':'Learn to code')+'</h1>'
       +(heroText?'<p class="dash-hero-text"><strong>'+esc(heroText)+'</strong></p>':"")
       +'<p class="muted dash-sub">'+worldLessonCount(w).toLocaleString()+' lessons in '+TRACKS.length
       +' tracks. Edit real code, run it, pass the checks, earn XP. Free for everyone.</p></div></div>'
