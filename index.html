@@ -1,13 +1,247 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coding Platform">
+<meta name="theme-color" content="#0b1220">
+<meta name="application-name" content="Coding Platform">
+<link rel="manifest" id="pwa-manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="public/assets/coding-platform-logo.svg">
+<link rel="icon" type="image/png" sizes="1024x1024" href="public/assets/coding-platform-logo.png">
+<link rel="apple-touch-icon" href="public/assets/coding-platform-logo.png">
 <title>Coding Platform</title>
-<!-- GitHub Pages entry only: Pages serves static files and cannot run the
-     Node server, so this forwards to the real app in public/ (hash kept).
-     On Render / Railway / Fly / a VPS, index.js serves public/ directly
-     at / and this file is never used. -->
-<meta http-equiv="refresh" content="0; url=public/">
-</head><body>
-<p><a href="public/">Coding Platform</a></p>
-<script>location.replace("public/"+location.search+location.hash);</script>
-</body></html>
+<!-- Site entry: this root index.html is the real shell (GitHub Pages + local). All CSS/JS are separate linked files in public/css + public/js; no inline style/script. -->
+<link rel="stylesheet" href="public/css/base.css">
+<link rel="stylesheet" href="public/css/responsive.css">
+<link rel="stylesheet" href="public/css/menu.css">
+<link rel="stylesheet" href="public/css/goal-levelup.css">
+<link rel="stylesheet" href="public/css/world2.css">
+<link rel="stylesheet" href="public/css/support.css">
+<link rel="stylesheet" href="public/css/device-settings.css">
+<link rel="stylesheet" href="public/css/lessons.css">
+<link rel="stylesheet" href="public/css/site-themes.css">
+<link rel="stylesheet" href="public/css/profile.css">
+<link rel="stylesheet" href="public/css/members.css">
+<link rel="stylesheet" href="public/css/fun.css">
+<link rel="stylesheet" href="public/css/effects.css">
+<link rel="stylesheet" href="public/css/lessons-page.css">
+<link rel="stylesheet" href="public/css/organized.css">
+<link rel="stylesheet" href="public/css/password-toggle.css">
+<script src="public/js/device.js"></script>
+<script src="public/js/site-theme.js"></script>
+<script src="public/js/site-config.js"></script>
+</head>
+<body>
+<header>
+  <button class="brand" id="brand-home" type="button" title="Coding Platform lessons" aria-label="Coding Platform lessons"><img id="brand-logo" class="cp-logo" src="public/assets/coding-platform-logo.png" alt="Coding Platform logo" width="44" height="44"><span>Coding Platform</span></button>
+  <nav class="main-nav" aria-label="Main">
+    <button id="nav-lessons" type="button">Lessons</button>
+    <button id="nav-projects" type="button">&#9733; Projects</button>
+    <button id="nav-files" type="button">Files</button>
+    <button id="nav-playground" type="button">Playground</button>
+    <button id="nav-cheats" type="button">Cheat Sheets</button>
+    <button id="nav-account" type="button">Log in</button>
+  </nav>
+<div id="levelup-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="levelup-title">
+  <div class="levelup-card" id="levelup-card">
+    <div class="levelup-badge" id="levelup-badge">&#11088;</div>
+    <h2 id="levelup-title">Level up!</h2>
+    <p id="levelup-text" class="muted"></p>
+    <div class="levelup-bar" aria-hidden="true"><div></div></div>
+    <button class="primary" id="levelup-close" type="button">Keep coding</button>
+  </div>
+</div>
+  <div class="xpbox" aria-live="polite">
+    <div><strong id="xp-label">0 XP</strong> &middot; <span id="level-label">Level 1</span></div>
+    <div class="bar" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="30000" aria-valuenow="0" id="xp-bar-wrap"><div id="xp-bar"></div></div>
+  </div>
+  <div id="world-switcher" hidden role="group" aria-label="World"></div>
+  <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-drawer" aria-label="Menu" title="Menu">&#9776;</button>
+</header>
+<div id="menu-backdrop" hidden></div>
+<nav id="menu-drawer" role="menu" aria-label="Menu" hidden>
+  <div class="menu-head"><div id="menu-user">Guest<span class="muted">Log in to save progress everywhere</span></div>
+    <button id="menu-close" type="button" aria-label="Close menu" title="Close">&#10005;</button></div>
+  <div class="menu-device" data-device-label>Detecting device...</div>
+  <div class="menu-group" aria-hidden="true">You</div>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="profile">&#128100; Profile</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="settings">&#9881; Settings</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="adminpanel" id="menu-admin" hidden>&#128737; Admin Panel</button>
+  <div class="menu-group" aria-hidden="true">Community</div>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="members">&#128101; Members</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="discord">&#128172; CodeQuest Discord</button>
+  <div class="menu-group" aria-hidden="true">Help &amp; site</div>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="support">&#129302; AI Support</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="status">&#128202; Status</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="terms">&#128220; Terms</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="privacy">&#128274; Privacy Policy</button>
+  <div class="menu-group" aria-hidden="true">Account</div>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="login" id="menu-login">&#128273; Log in / Sign up</button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-item="logout" id="menu-logout" hidden>&#128682; Log out</button>
+</nav>
+<div id="world-transform" hidden role="alert" aria-label="New world unlocked">
+  <div class="wt-text"><span id="wt-title">WORLD 2</span><span class="wt-sub" id="wt-sub">NEW LESSONS</span></div>
+</div>
+<main id="app"></main>
+<nav id="bottom-nav" aria-label="Main mobile">
+  <button type="button" id="bn-lessons" data-bottom-nav="lessons"><span class="bn-icon" aria-hidden="true">&#9998;</span>Lessons</button>
+  <button type="button" id="bn-projects" data-bottom-nav="projects"><span class="bn-icon" aria-hidden="true">&#9733;</span>Projects</button>
+  <button type="button" id="bn-playground" data-bottom-nav="playground"><span class="bn-icon" aria-hidden="true">&#9654;</span>Play</button>
+  <button type="button" id="bn-files" data-bottom-nav="files"><span class="bn-icon" aria-hidden="true">&#128193;</span>Files</button>
+  <button type="button" id="bn-account" data-bottom-nav="account"><span class="bn-icon" aria-hidden="true">&#128100;</span>Account</button>
+</nav>
+<div id="fs-toast" role="status" aria-live="polite" hidden></div>
+<button id="fs-exit" class="fs-btn" type="button" data-fs-btn aria-pressed="true" title="Exit fullscreen (Esc)">&#10005; Exit fullscreen</button>
+
+<button id="support-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Get help">&#128172; AI Support</button>
+<section id="support-panel" role="dialog" aria-label="AI support helper" hidden>
+  <div class="support-head">
+    <div><h2>CodeQuest Support</h2><p class="muted">Built-in helper &mdash; knows the 428-entry Code Dictionary, all 400 lessons, common errors and site help, and can review your code. Not a live person.</p></div>
+    <div class="spacer"></div>
+    <button id="support-gear" type="button" title="AI settings" aria-label="AI settings">&#9881;</button>
+    <button id="support-close" type="button" title="Close" aria-label="Close support">&#10005;</button>
+  </div>
+  <div id="support-msgs" aria-live="polite"></div>
+  <div id="support-chips"></div>
+  <div class="support-discord" id="support-discord"></div>
+  <div id="support-settings" hidden>
+    <strong>Smarter answers with your own AI key (optional)</strong>
+    <span class="muted">Without a key, the built-in helper answers from the Code Dictionary, lessons and site help built into this page &mdash; nothing is sent anywhere. If you paste your own free API key, questions go straight from your browser to that AI provider. The key is stored only in this browser, never on our server. Never share your key with anyone.</span>
+    <label>Provider
+      <select id="support-provider">
+        <option value="gemini">Google Gemini (free key from AI Studio)</option>
+        <option value="openai">OpenAI</option>
+      </select>
+    </label>
+    <label>Your API key
+      <input id="support-key" type="password" autocomplete="off" placeholder="Paste your own key">
+    </label>
+    <div><button id="support-key-save" type="button">Save key in this browser</button>
+    <button id="support-key-clear" type="button">Remove key</button>
+    <span id="support-key-msg" aria-live="polite"></span></div>
+  </div>
+  <details id="support-review">
+    <summary>&#128269; Review my code</summary>
+    <p class="muted">Paste code, or use the code in your current lesson / Playground / file. The built-in checker looks for common mistakes, explains what went wrong line by line, and teaches you how to fix it. It runs in your browser and never sends your code anywhere &mdash; and it is not perfect, so treat it as a second pair of eyes.</p>
+    <label>Language
+      <select id="review-lang">
+        <option value="auto">Auto-detect</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+      </select>
+    </label>
+    <textarea id="review-code" rows="7" spellcheck="false" placeholder="Paste your HTML, CSS, JavaScript or Python code here..." aria-label="Code to review"></textarea>
+    <div class="review-btns">
+      <button id="review-current" type="button">Use my current code</button>
+      <button id="review-go" type="button" class="primary">Review it</button>
+    </div>
+    <div id="review-result" aria-live="polite"></div>
+  </details>
+  <form id="support-form">
+    <input id="support-input" type="text" placeholder="Ask about code, lessons, login..." aria-label="Ask support" maxlength="500">
+    <button id="support-send" type="submit">Send</button>
+  </form>
+</section>
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">Coding Platform <span id="version-label">v2.40.0</span>
+      <span class="muted">Free for everyone. Learn, build and host your projects.</span></div>
+    <nav class="footer-links" aria-label="Footer">
+      <strong>Site</strong>
+      <a href="#/lessons">Lessons</a>
+      <a href="#/projects">Projects</a>
+      <a href="#/status">Status</a>
+      <a href="#/privacy">Privacy Policy</a>
+      <a href="#/terms">Terms</a>
+      <a href="https://discord.gg/VFmaDu8hnv" target="_blank" rel="noopener">CodeQuest Discord</a>
+    </nav>
+    <div class="footer-notes">
+      <p>Progress saves in this browser, and to your account on the server if you log in.</p>
+      <p>BOTs are labelled computer opponents, not real players. Files save only in this browser; projects you publish are hosted for everyone once project hosting is switched on, otherwise they are labelled as saved on this device only.</p>
+    </div>
+  </div>
+</footer>
+<script src="public/js/core.js"></script>
+<script src="public/js/lessons/web-01.js"></script>
+<script src="public/js/lessons/web-02.js"></script>
+<script src="public/js/lessons/web-03.js"></script>
+<script src="public/js/lessons/web-04.js"></script>
+<script src="public/js/lessons/python-01.js"></script>
+<script src="public/js/lessons/python-02.js"></script>
+<script src="public/js/lessons/python-03.js"></script>
+<script src="public/js/lessons/python-04.js"></script>
+<script src="public/js/lessons/game-01.js"></script>
+<script src="public/js/lessons/game-02.js"></script>
+<script src="public/js/lessons/game-03.js"></script>
+<script src="public/js/lessons/game-04.js"></script>
+<script src="public/js/lessons/chess-01.js"></script>
+<script src="public/js/lessons/chess-02.js"></script>
+<script src="public/js/lessons/chess-03.js"></script>
+<script src="public/js/lessons/chess-04.js"></script>
+<script src="public/js/lessons/3d-01.js"></script>
+<script src="public/js/lessons/3d-02.js"></script>
+<script src="public/js/lessons/3d-03.js"></script>
+<script src="public/js/lessons/3d-04.js"></script>
+<script src="public/js/lessons-xp.js"></script>
+<script src="public/js/goal.js"></script>
+<script src="public/js/glitch.js"></script>
+<script src="public/js/worlds.js"></script>
+<script src="public/js/python.js"></script>
+<script src="public/js/lesson-engine.js"></script>
+<script src="public/js/chess.js"></script>
+<script src="public/js/cheats-playground.js"></script>
+<script src="public/js/files.js"></script>
+<script src="public/js/projects-data.js"></script>
+<script src="public/js/moderation.js"></script>
+<script src="public/js/admin.js"></script>
+<script src="public/js/moderation-check.js"></script>
+<script src="public/js/projects-validate.js"></script>
+<script src="public/js/hints.js"></script>
+<script src="public/js/projects.js"></script>
+<script src="public/js/fullscreen.js"></script>
+<script src="public/js/logo-routes.js"></script>
+<script src="public/js/account.js"></script>
+<script src="public/js/support/dictionary-html.js"></script>
+<script src="public/js/support/dictionary-css.js"></script>
+<script src="public/js/support/dictionary-javascript.js"></script>
+<script src="public/js/support/dictionary-python.js"></script>
+<script src="public/js/support/dictionary-game.js"></script>
+<script src="public/js/support/dictionary-chess.js"></script>
+<script src="public/js/support/dictionary-3d.js"></script>
+<script src="public/js/support/knowledge-site.js"></script>
+<script src="public/js/support/knowledge-debug.js"></script>
+<script src="public/js/support/knowledge-coding.js"></script>
+<script src="public/js/support.js"></script>
+<script src="public/js/support/engine.js"></script>
+<script src="public/js/support/code-review.js"></script>
+<script src="public/js/admin-ai.js"></script>
+<script src="public/js/members.js"></script>
+<script src="public/js/code-access.js"></script>
+<script src="public/js/effects.js"></script>
+<script src="public/js/app/state.js"></script>
+<script src="public/js/app/fullscreen-ui.js"></script>
+<script src="public/js/app/world-header.js"></script>
+<script src="public/js/app/runtime.js"></script>
+<script src="public/js/app/home.js"></script>
+<script src="public/js/app/lesson.js"></script>
+<script src="public/js/app/playground-files.js"></script>
+<script src="public/js/app/code-access.js"></script>
+<script src="public/js/app/projects.js"></script>
+<script src="public/js/app/routing.js"></script>
+<script src="public/js/app/account-ui.js"></script>
+<script src="public/js/app/profile-recovery.js"></script>
+<script src="public/js/app/admin-ui.js"></script>
+<script src="public/js/app/settings-status.js"></script>
+<script src="public/js/app/members.js"></script>
+<script src="public/js/app/support-menu.js"></script>
+<script src="public/js/password-toggle.js"></script>
+<script src="public/js/app/boot.js"></script>
+<script src="public/js/app/exports.js"></script>
+</body>
+</html>
