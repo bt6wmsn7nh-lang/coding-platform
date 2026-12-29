@@ -4,7 +4,8 @@ const vm = require("vm");
 const path = require("path");
 const dir = path.join(__dirname, "..");
 const pub = path.join(dir, "public");
-const shell = fs.readFileSync(path.join(pub, "index.html"), "utf8");
+const rawShell = fs.readFileSync(path.join(pub, "index.html"), "utf8");
+const shell = rawShell.replace(/\?v=2\.41/g, "");
 
 // Multi-file tree: load css + js files in the order index.html references them
 const scriptSrcs = [...shell.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
@@ -24,15 +25,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.40.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.40.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.41.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.41.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.40.0", "exported VERSION");
+assert(VERSION === "v2.41.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -918,7 +919,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 
 // ---- v2.21.0 public/ + index.js server structure ----
 (function structureTests(){
-  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.41/g, "");
   assert(!rootIndex.includes('location.replace("public/"'),
     "root index.html is the real shell, not a redirect into public/");
   const serverEntry = fs.readFileSync(path.join(dir, "index.js"), "utf8");
@@ -1508,7 +1509,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1545,11 +1546,11 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // exact Discord logo clearly visible, no Home button
   assert(shell.includes('id="brand-logo"') &&
          shell.includes('src="assets/coding-platform-logo.png"'), "header exact Discord logo PNG");
-  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png", "LOGO_PNG root-relative exact Discord icon");
-  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png"') &&
+  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png?v=2.41", "LOGO_PNG root-relative exact Discord icon");
+  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png?v=2.41"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1613,7 +1614,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 // ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
@@ -1646,7 +1647,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 
@@ -1712,7 +1713,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
     assert(extract.includes(n), "required-form UI: "+n);
   assert(css.includes(".known-topics"), "known topics css");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 // ---- v2.36.0 Lessons page upgrade: dashboard, path trail, toolbar ----
@@ -1748,7 +1749,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // no colors next to buttons: no per-track/button border colors return
   assert(!/data-track-tab="(web|python|game|chess|3d)"\]\{border-top-color/.test(lp+css),
     "no per-track tab colors");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 // ---- v2.37.0 whole-site organization: grouped menu, tidy sections ----
@@ -1774,7 +1775,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!shell.includes('data-menu-item="showcase"'), "no Showcase on site");
   // organized footer: brand + links + notes, version kept
   for(const n of ["footer-inner","footer-brand","footer-links","footer-notes",
-                   'href="#/lessons"','href="#/projects"','id="version-label">v2.40.0<'])
+                   'href="#/lessons"','href="#/projects"','id="version-label">v2.41.0<'])
     assert(shell.includes(n), "footer organized: "+n);
   // current page marked in top nav, bottom nav and menu
   for(const n of ["data-page","menu-active","menuFor","aria-current",
@@ -1787,7 +1788,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     assert(extract.includes(n), "feature preserved: "+n);
   assert(!shell.includes('id="nav-home"') && !shell.includes('data-bottom-nav="home"'),
     "still no Home button");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 // ---- v2.38.0 show password: eye inside right of every password box ----
@@ -1822,7 +1823,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api2.passwordFieldName({id:"admin-pin"})==="admin PIN", "pin field name");
   assert(api2.passwordFieldName({id:"support-key"})==="API key", "key field name");
   assert(api2.passwordFieldName({id:"li-password"})==="password", "login field name");
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 
 // ---- v2.39.0 account form: prefill, dark bio, tidy color row, rename ----
@@ -1833,7 +1834,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     "username input prefilled with myName");
   assert(!extract.includes('myName==="Coder"?"":myName'),
     "Coder username no longer blanked");
-  assert(extract.includes('(auth&&auth.username)'),
+  assert(extract.includes('auth&&auth.username'),
     "myName falls back to auth username");
   // tidy form markup
   for(const n of ['class="account-form"','class="account-field"',
@@ -1854,16 +1855,16 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   for(const n of ["Username must be 2-30 letters",
                    "That username is already taken",
                    "Checking username...",
-                   "auth.username=name;saveAuth()",
+                   "auth.username=savedName;saveAuth()",
                    'method:"DELETE"',
                    "err.status===404"])
     assert(extract.includes(n), "account save wiring: "+n);
-  assert(shell.includes("v2.40.0"), "footer v2.40.0");
+  assert(shell.includes("v2.41.0"), "footer v2.41.0");
 })();
 // ---- v2.40.0 runs off root index.html, separate CSS/JS only ----
 (function rootIndexTests(){
-  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8");
-  assert(root.includes('id="version-label">v2.40.0<'), "root footer v2.40.0");
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.41/g, "");
+  assert(root.includes('id="version-label">v2.41.0<'), "root footer v2.41.0");
   assert(root.includes('id="app"') && root.includes("brand-logo"), "root shell is the app");
   assert(!root.includes('url=public/') && !root.includes('location.replace("public/"'),
     "root shell does not redirect into public/");
@@ -1906,4 +1907,77 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api.parseRouteHash("#/adminpanelcodequest").name==="adminpanel",
     "root admin hash route parses");
   assert(css.includes(".bar>div{width:0;"), "xp bar initial width in CSS file, not inline");
+})();
+// ---- v2.41.0 owner detection: stale names must not hide Codequest ----
+(function ownerDetectionTests(){
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.41/g, "");
+  assert(root.includes('id="version-label">v2.41.0<'), "root footer v2.41.0");
+  // exact Codequest in any case, from any source, wins over stale names
+  for (const n of ["Codequest","codequest","CODEQUEST"," CodeQuest "])
+    assert(api.isOwnerUsername(n), "owner any case: "+JSON.stringify(n));
+  assert(api.isOwnerUsername(["Coder","codequest"]), "owner in candidate list");
+  assert(api.isOwnerUsername(["",null,"CODEQUEST"]), "owner after empties");
+  for (const n of ["Codequest1","code-quest","Coder","",null])
+    assert(!api.isOwnerUsername(n), "not owner: "+JSON.stringify(n));
+  assert(!api.isOwnerUsername(["Coder","codequest1"]), "lookalike list not owner");
+  assert(api.canonicalUsername(["Coder","codequest"])==="Codequest",
+    "stale Coder cannot hide Codequest");
+  assert(api.canonicalUsername(["Coder","CODEQUEST","Someone"])==="Codequest",
+    "canonical owner display casing");
+  assert(api.canonicalUsername(["","  ","Coder"])==="Coder", "first real name otherwise");
+  assert(api.canonicalUsername([])==="" && api.canonicalUsername(null)==="",
+    "no name stays empty");
+  assert(api.displayLevelFor(["Coder","codequest"],1000)===10000,
+    "owner max display at 1,000 real XP");
+  assert(api.ownerMaxActive(["Coder","CodeQuest"])===true, "owner max from list");
+  assert(api.highestUnlockedWorld(1000,["Coder","codequest"])===100,
+    "owner World 100 from list");
+  // wiring: every source checked, stale copies repaired, login keeps name
+  for (const n of ["function canonicalUsername(candidates)",
+                   "auth.username,auth.displayName",
+                   "state.authorName]);}",
+                   "const localName=canonicalUsername(",
+                   "const mergedName=canonicalUsername([cloudUser.username,localName])",
+                   "cloudUser.username=mergedName;state.authorName=mergedName",
+                   "const prevName=(auth&&",
+                   "username:canonicalUsername([username,data.displayName,prevName,state.authorName])",
+                   "if(u&&u.displayName)auth.displayName=u.displayName",
+                   "cloudUser.username=OWNER_DISPLAY_USERNAME",
+                   "auth.username=OWNER_DISPLAY_USERNAME;saveAuth()",
+                   "state.authorName=OWNER_DISPLAY_USERNAME",
+                   "username:myUsername()",
+                   "const myName=myUsername()||\"Coder\"",
+                   "const savedName=canonicalUsername([name])",
+                   "ma.hidden=!(auth&&isOwnerUsername(myUsername()))",
+                   "Owner max"])
+    assert(extract.includes(n), "owner detection wiring: "+n);
+  assert(!extract.includes("(cloudUser&&cloudUser.username)||auth.username);"),
+    "old cloud-first owner check gone");
+  assert(!extract.includes("state.authorName=cloudUser.username"),
+    "pull no longer overwrites local name with stale cloud name");
+})();
+// ---- v2.41.0 cache-bust: ?v=2.41 assets, visible version, reload prompt ----
+(function cacheBustTests(){
+  const rawRoot = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  for (const [name, doc] of [["root", rawRoot], ["public", rawShell]]) {
+    const assets = [...doc.matchAll(/(?:href|src)="([^"]+\.(?:css|js|png|svg|webmanifest)[^"]*)"/g)]
+      .map(m=>m[1]);
+    assert(assets.length >= 90, name+" shell asset urls ("+assets.length+")");
+    assert(assets.every(u=>u.endsWith("?v=2.41")),
+      name+" every asset url cache-busted ?v=2.41: "+
+      assets.filter(u=>!u.endsWith("?v=2.41")).slice(0,3).join(","));
+    assert(doc.includes('id="header-version" class="header-version">v2.41.0<'),
+      name+" header version visible v2.41.0");
+    assert(doc.includes('id="version-label">v2.41.0<'), name+" footer version v2.41.0");
+  }
+  for (const n of ["function checkForUpdate41()","function showUpdatePrompt41(latest)",
+                   "function versionNewer41(a,b)",'cache:"no-store"',
+                   "update-check=","Reload now","update-reload","update-later",
+                   'location.pathname+"?v=2.41&r="',"shellVersion!==VERSION",
+                   "versionNewer41(m[1],VERSION)",
+                   'getElementById("header-version")'])
+    assert(extract.includes(n), "update prompt wiring: "+n);
+  assert(css.includes(".update-banner{") && css.includes(".header-version{"),
+    "update banner + header version css");
+  assert(api.LOGO_PNG.endsWith("?v=2.41"), "logo url cache-busted");
 })();
