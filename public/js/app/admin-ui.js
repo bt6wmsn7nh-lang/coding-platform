@@ -110,7 +110,7 @@
           const vars=t.dark||{bg:"#0b1220",accent:"#38bdf8",accent2:"#2563eb"};
           return '<button type="button" class="theme-pick" data-theme-pick="'+t.id+'" '
             +'aria-pressed="'+(currentSiteTheme===t.id)+'">'
-            +'<span class="theme-icon" aria-hidden="true">'+t.icon+'</span>'
+            +'<span class="theme-icon" aria-hidden="true">'+themeIconSvg(t.icon,30)+'</span>'
             +'<span class="theme-name">'+esc(t.name)+'</span>'
             +(t.look?'<span class="theme-look">'+esc(t.look)+'</span>':"")
             +'<span class="theme-swatches" aria-hidden="true"><i style="background:'+vars.bg
