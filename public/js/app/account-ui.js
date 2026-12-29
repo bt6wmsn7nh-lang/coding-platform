@@ -197,7 +197,7 @@
     if(auth&&myUsername()){pushHash(profileHash(myUsername()));showProfile(myUsername());}
     else goNav("account");
   }
-  function initAuth(){updateAccountNav();if(auth)checkEmailVerified().then(function(){return pullProgress();}).then(function(){return checkAdmin();}).then(updateAccountNav);}
+  function initAuth(){updateAccountNav();if(auth)checkEmailVerified().then(function(){return pullProgress();}).then(function(){return checkAdmin();}).then(updateAccountNav).then(function(){if(typeof pushPendingSiteTheme==="function")pushPendingSiteTheme();});}
 
   function avatarPreviewHtml(name,color){
     const av=validateAvatarDataUrl(state.avatar).clean;

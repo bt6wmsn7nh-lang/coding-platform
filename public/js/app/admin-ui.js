@@ -100,7 +100,8 @@
     let h='<section class="card" style="margin-top:16px"><h2>Site theme</h2>'
       +'<p class="muted">Pick a holiday or season theme for the whole site. '
       +'Clicking one previews it right away - then Apply to keep it for everyone, '
-      +'or Cancel to go back. Normal turns decorations off. '
+      +'or Cancel to go back. The theme you apply stays until you change it - '
+      +'it never expires or switches by itself. Normal turns decorations off. '
       +'Preview shows the real thing: holiday topper on top of the logo (like a Santa hat), theme chip, '
       +'garland/lights under the header, corners, card icons and falling decorations - '
       +'in every World too.</p>';
@@ -149,25 +150,44 @@
     });
     applyBtn.addEventListener("click",function(){
       const id=adminThemePreview||currentSiteTheme;
-      applySiteTheme(id,true);
+      const now=Date.now();
+      /* pending until the cloud confirms; stays on this device either way */
+      applySiteTheme(id,true,now,true);
       adminThemeSaved=id;adminThemePreview=null;
       applyBtn.disabled=true;cancelBtn.disabled=true;
       msg.textContent="Saving "+siteThemeById(id).name+" for everyone...";
       cloudFetch("/codingStatus/public?updateMask.fieldPaths=siteTheme"
           +"&updateMask.fieldPaths=themeUpdatedAt",
           {method:"PATCH",headers:{"Content-Type":"application/json"},
-           body:JSON.stringify(encodeSiteThemeDoc(id))})
+           body:JSON.stringify(encodeSiteThemeDoc(id,now))})
         .then(function(){
+          saveSiteTheme(id,null,now,false);
           msg.textContent=siteThemeById(id).name
-            +" theme is live for everyone. Visitors get it on their next page load.";
+            +" theme is live for everyone and stays until you change it. "
+            +"Visitors get it on their next page load.";
         })
         .catch(function(e){
-          msg.textContent=siteThemeById(id).name+" theme is applied on this device, "
-            +"but the server save failed ("+((e&&e.message)||e)+"). Other visitors "
-            +"will not see it yet - publish the updated Firestore rules and make sure "
-            +"your codingAdmins doc exists, then Apply again.";
+          msg.textContent=siteThemeById(id).name+" theme is applied and stays "
+            +"on this device until you change it, but the server save failed ("
+            +((e&&e.message)||e)+"). Other visitors will not see it yet - it "
+            +"retries by itself next time you visit signed in, or publish the "
+            +"updated Firestore rules / check your codingAdmins doc, then Apply again.";
         });
     });
+  }
+  /* v2.49.0: if the owner's last theme change never reached the cloud,
+     push it again (owner signed in only). Until then it stays applied
+     locally and no stale cloud copy can revert it. */
+  function pushPendingSiteTheme(){
+    const rec=typeof loadSiteThemeRecord==="function"?loadSiteThemeRecord():null;
+    if(!rec||!rec.pending||!auth||!isOwnerUsername(myUsername()))
+      return Promise.resolve(false);
+    return cloudFetch("/codingStatus/public?updateMask.fieldPaths=siteTheme"
+        +"&updateMask.fieldPaths=themeUpdatedAt",
+        {method:"PATCH",headers:{"Content-Type":"application/json"},
+         body:JSON.stringify(encodeSiteThemeDoc(rec.id,rec.updatedAt||Date.now()))})
+      .then(function(){saveSiteTheme(rec.id,null,rec.updatedAt,false);return true;})
+      .catch(function(){return false;});
   }
   /* ---- Admin AI: owner tells it, safe changes with preview/confirm/undo ---- */
   let adminAiPending=null;
@@ -190,24 +210,26 @@
   function adminAiSavedState(){
     return {config:normalizeSiteConfig(currentSiteConfig),theme:currentSiteTheme};
   }
-  function adminAiApplyState(state,persist){
-    applySiteTheme(state.theme,persist);
+  function adminAiApplyState(state,persist,now,pending){
+    applySiteTheme(state.theme,persist,now,pending);
     applySiteConfig(state.config,persist);
   }
   function adminAiPersist(state,msgEl){
-    adminAiApplyState(state,true);
+    const now=Date.now();
+    adminAiApplyState(state,true,now,true);
     const fields=["siteTheme","themeUpdatedAt","bannerOn","bannerText","maintenanceOn",
       "maintenanceText","featuredTrack","heroText","configUpdatedAt"];
     const qs=fields.map(function(f){return "updateMask.fieldPaths="+f;}).join("&");
     return cloudFetch("/codingStatus/public?"+qs,
         {method:"PATCH",headers:{"Content-Type":"application/json"},
-         body:JSON.stringify(encodeSiteConfigDoc(state.config,state.theme))})
+         body:JSON.stringify(encodeSiteConfigDoc(state.config,state.theme,now))})
       .then(function(){
-        if(msgEl)msgEl.textContent="Saved for everyone. Visitors get it on their next page load.";
+        saveSiteTheme(state.theme,null,now,false);
+        if(msgEl)msgEl.textContent="Saved for everyone. The theme stays until you change it. Visitors get it on their next page load.";
         return true;
       }).catch(function(e){
-        if(msgEl)msgEl.textContent="Applied on this device, but the server save failed ("
-          +((e&&e.message)||e)+"). Other visitors will not see it yet - publish the updated "
+        if(msgEl)msgEl.textContent="Applied on this device and stays until you change it, but the server save failed ("
+          +((e&&e.message)||e)+"). Other visitors will not see it yet - it retries by itself next time you visit signed in, or publish the updated "
           +"Firestore rules and make sure your codingAdmins doc exists, then apply again.";
         return false;
       });
