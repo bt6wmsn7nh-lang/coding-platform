@@ -34,8 +34,8 @@ if(typeof document!=="undefined"&&app){
   maybeTransformWorld();
   maybeTransformWorld();
 }
-  /* v2.44.0: if this copy is old (stale cache), prompt a reload.
-     Asset URLs carry ?v=2.44 so new JS/CSS never mix with old. */
+  /* v2.45.0: if this copy is old (stale cache), prompt a reload.
+     Asset URLs carry ?v=2.45 so new JS/CSS never mix with old. */
   function versionNewer41(a,b){
     const pa=String(a||"").replace(/^v/,"").split(".").map(Number);
     const pb=String(b||"").replace(/^v/,"").split(".").map(Number);
@@ -51,7 +51,7 @@ if(typeof document!=="undefined"&&app){
       +'<button type="button" id="update-later">Later</button>';
     document.body.appendChild(bar);
     document.getElementById("update-reload").addEventListener("click",function(){
-      const url=location.pathname+"?v=2.44&r="+Date.now()+location.hash;
+      const url=location.pathname+"?v=2.45&r="+Date.now()+location.hash;
       location.replace(url);});
     document.getElementById("update-later").addEventListener("click",function(){bar.remove();});
   }

@@ -25,7 +25,7 @@
               :'<div class="profile-avatar" style="background:'+esc(color)+'" aria-hidden="true">'
                +esc(name.charAt(0).toUpperCase())+'</div>')
       +'<span class="profile-level-chip">Lv '+level+'</span></div>'
-      +'<div class="profile-id"><h1>'+usernameHtml(name)+'</h1>'
+      +'<div class="profile-id"><h1><span class="profile-name">'+usernameHtml(name)+'</span></h1>'
       +'<p class="profile-sub"><span>@'+esc(name)+'</span>'
       +(owner?'<span class="owner-pill">Owner</span>':"")
       +(profile.emailVerified?'<span class="verified-pill">&#10003; Verified email</span>':"")
