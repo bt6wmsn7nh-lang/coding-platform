@@ -5,7 +5,7 @@ const path = require("path");
 const dir = path.join(__dirname, "..");
 const pub = path.join(dir, "public");
 const rawShell = fs.readFileSync(path.join(pub, "index.html"), "utf8");
-const shell = rawShell.replace(/\?v=2\.44/g, "");
+const shell = rawShell.replace(/\?v=2\.46/g, "");
 
 // Multi-file tree: load css + js files in the order index.html references them
 const scriptSrcs = [...shell.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
@@ -25,15 +25,15 @@ function assert(cond, msg) {
 
 // HTML-level checks
 assert(html.includes("<title>Coding Platform</title>"), "title is Coding Platform");
-assert(html.includes('id="version-label">v2.44.0<'), "footer version v2.31.0 visible");
-assert(extract.includes('const VERSION = "v2.44.0"'), "JS VERSION constant v2.31.0 identical");
+assert(html.includes('id="version-label">v2.46.0<'), "footer version v2.31.0 visible");
+assert(extract.includes('const VERSION = "v2.46.0"'), "JS VERSION constant v2.31.0 identical");
 assert(!/google-analytics|gtag/i.test(html), "no analytics/tracking");
 assert(html.includes("firestore.googleapis.com/v1/projects/blox-b273c"), "Firestore project hosting endpoint present");
 assert(html.includes("codingProjects") && html.includes("codingProjectOwners"), "codingProjects collections wired");
 
 const api = require(path.join(__dirname, "check-extract.js"));
 const { LESSONS, runPython, checkLesson, levelForXp, VERSION, makeFile, addFile, renameFile, duplicateFile, deleteFile, zipBytes, crc32, validateProjectInput, encodeFirestoreProject, decodeFirestoreDoc, filterProjects, sortProjects, EXAMPLE_PROJECTS, PROJECT_TYPES, fullscreenMode, isIosLike, isStandaloneDisplay, shouldLockLandscape, fsManifest, LOGO_SVG, logoSvg, projectHash, parseProjectHash, parseRouteHash, validateSignup, mergeProgress, encodeCodingUser, decodeCodingUser, statusSummary, TERMS_VERSION, supportAnswer, supportSuggestions, supportDiscordUrl, validateAiKey, SUPPORT_DISCORD_INVITE, canHostProjects, publishGateText, isCompactMobile, lessonHints, solutionExplanation, xpForLesson, recordHelp, mergeHelp, PIECES, CHESS_START_FEN, chessStartBoard, boardToFen, pieceColors, validateEmail, isDisposableEmail, DISPOSABLE_EMAIL_DOMAINS, profileHash, parseProfileHash, avatarColor, PROFILE_COLORS, validateBio, profileBadges, encodeCodingProfile, decodeCodingProfile, moderateText, moderateFields, normalizeModerationText, isBanned, applyStrike, BAN_STRIKE_LIMIT, encodeModerationReport, validateFullName, validateBirthday, validateRecovery, matchRecoveryDetails, recoveryRateLimit, recoveryGenericMessage, formatAccountDate, RECOVERY_COOLDOWN_MS, isOwnerUsername, ownerBadgeHtml, usernameHtml, usernameImpersonation, OWNER_USERNAME, pieceSvg, drawChessPiece, PIECE_PATHS } = api;
-assert(VERSION === "v2.44.0", "exported VERSION");
+assert(VERSION === "v2.46.0", "exported VERSION");
 assert(LESSONS.length === 400, "400 lessons (got " + LESSONS.length + ")");
 for (const t of ["web", "python", "game", "chess", "3d"]) {
   assert(LESSONS.filter(l => l.track === t).length === 80, "80 lessons in " + t);
@@ -919,7 +919,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 
 // ---- v2.21.0 public/ + index.js server structure ----
 (function structureTests(){
-  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.44/g, "");
+  const rootIndex = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.46/g, "");
   assert(!rootIndex.includes('location.replace("public/"'),
     "root index.html is the real shell, not a redirect into public/");
   const serverEntry = fs.readFileSync(path.join(dir, "index.js"), "utf8");
@@ -1509,7 +1509,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "layout-computer","data-site-theme"])
     assert(fun.includes(n), "fun redesign: "+n);
   assert(!/content:"[^"]*[\u{1F300}-\u{1FAFF}]/u.test(fun), "no emoji-gradient icon styling");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 // ---- v2.32.0 lots of effects + exact Discord logo visible ----
@@ -1546,11 +1546,11 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // exact Discord logo clearly visible, no Home button
   assert(shell.includes('id="brand-logo"') &&
          shell.includes('src="assets/coding-platform-logo.png"'), "header exact Discord logo PNG");
-  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png?v=2.44", "LOGO_PNG root-relative exact Discord icon");
-  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png?v=2.44"') &&
+  assert(api.LOGO_PNG==="public/assets/coding-platform-logo.png?v=2.46", "LOGO_PNG root-relative exact Discord icon");
+  assert(api.logoSvg().includes('src="public/assets/coding-platform-logo.png?v=2.46"') &&
          api.logoSvg().includes('class="cp-logo"'), "hero logo exact Discord PNG");
   assert(!shell.includes('id="nav-home"') && !shell.includes('id="bn-home"'), "no Home button");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 // ---- v2.33.0 no colors next to buttons, 100 worlds + per-world events ----
@@ -1614,7 +1614,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "EVENT: ","its own event"])
     assert(extract.includes(n)||fun.includes(n), "100 worlds UI: "+n);
   assert(!extract.includes("100 worlds"), "future world count not spoiled in site code strings");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 // ---- v2.35.0 admin panel exact route /public/#/adminpanelcodequest ----
@@ -1647,7 +1647,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!siteConfig.includes("Open the admin panel"), "maintenance overlay does not link admin panel");
   assert(!/a\.href\s*=\s*"#\/adminpanelcodequest"/.test(extract),
     "no anchor anywhere links the admin route");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 
@@ -1713,7 +1713,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    "goalFormComplete(state.goal)","skippedLessons","new concepts for you"])
     assert(extract.includes(n), "required-form UI: "+n);
   assert(css.includes(".known-topics"), "known topics css");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 // ---- v2.36.0 Lessons page upgrade: dashboard, path trail, toolbar ----
@@ -1749,7 +1749,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   // no colors next to buttons: no per-track/button border colors return
   assert(!/data-track-tab="(web|python|game|chess|3d)"\]\{border-top-color/.test(lp+css),
     "no per-track tab colors");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 // ---- v2.37.0 whole-site organization: grouped menu, tidy sections ----
@@ -1775,7 +1775,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!shell.includes('data-menu-item="showcase"'), "no Showcase on site");
   // organized footer: brand + links + notes, version kept
   for(const n of ["footer-inner","footer-brand","footer-links","footer-notes",
-                   'href="#/lessons"','href="#/projects"','id="version-label">v2.44.0<'])
+                   'href="#/lessons"','href="#/projects"','id="version-label">v2.46.0<'])
     assert(shell.includes(n), "footer organized: "+n);
   // current page marked in top nav, bottom nav and menu
   for(const n of ["data-page","menu-active","menuFor","aria-current",
@@ -1788,7 +1788,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
     assert(extract.includes(n), "feature preserved: "+n);
   assert(!shell.includes('id="nav-home"') && !shell.includes('data-bottom-nav="home"'),
     "still no Home button");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 // ---- v2.38.0 show password: eye inside right of every password box ----
@@ -1823,7 +1823,7 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(api2.passwordFieldName({id:"admin-pin"})==="admin PIN", "pin field name");
   assert(api2.passwordFieldName({id:"support-key"})==="API key", "key field name");
   assert(api2.passwordFieldName({id:"li-password"})==="password", "login field name");
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 
 // ---- v2.39.0 account form: prefill, dark bio, tidy color row, rename ----
@@ -1859,12 +1859,12 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
                    'method:"DELETE"',
                    "err.status===404"])
     assert(extract.includes(n), "account save wiring: "+n);
-  assert(shell.includes("v2.44.0"), "footer v2.44.0");
+  assert(shell.includes("v2.46.0"), "footer v2.46.0");
 })();
 // ---- v2.40.0 runs off root index.html, separate CSS/JS only ----
 (function rootIndexTests(){
-  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.44/g, "");
-  assert(root.includes('id="version-label">v2.44.0<'), "root footer v2.44.0");
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.46/g, "");
+  assert(root.includes('id="version-label">v2.46.0<'), "root footer v2.46.0");
   assert(root.includes('id="app"') && root.includes("brand-logo"), "root shell is the app");
   assert(!root.includes('url=public/') && !root.includes('location.replace("public/"'),
     "root shell does not redirect into public/");
@@ -1910,8 +1910,8 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
 })();
 // ---- v2.41.0 owner detection: stale names must not hide Codequest ----
 (function ownerDetectionTests(){
-  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.44/g, "");
-  assert(root.includes('id="version-label">v2.44.0<'), "root footer v2.44.0");
+  const root = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/\?v=2\.46/g, "");
+  assert(root.includes('id="version-label">v2.46.0<'), "root footer v2.46.0");
   // exact Codequest in any case, from any source, wins over stale names
   for (const n of ["Codequest","codequest","CODEQUEST"," CodeQuest "])
     assert(api.isOwnerUsername(n), "owner any case: "+JSON.stringify(n));
@@ -1956,30 +1956,30 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   assert(!extract.includes("state.authorName=cloudUser.username"),
     "pull no longer overwrites local name with stale cloud name");
 })();
-// ---- v2.41.0 cache-bust: ?v=2.44 assets, visible version, reload prompt ----
+// ---- v2.41.0 cache-bust: ?v=2.46 assets, visible version, reload prompt ----
 (function cacheBustTests(){
   const rawRoot = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   for (const [name, doc] of [["root", rawRoot], ["public", rawShell]]) {
     const assets = [...doc.matchAll(/(?:href|src)="([^"]+\.(?:css|js|png|svg|webmanifest)[^"]*)"/g)]
       .map(m=>m[1]);
     assert(assets.length >= 90, name+" shell asset urls ("+assets.length+")");
-    assert(assets.every(u=>u.endsWith("?v=2.44")),
-      name+" every asset url cache-busted ?v=2.44: "+
-      assets.filter(u=>!u.endsWith("?v=2.44")).slice(0,3).join(","));
-    assert(doc.includes('id="header-version" class="header-version">v2.44.0<'),
-      name+" header version visible v2.44.0");
-    assert(doc.includes('id="version-label">v2.44.0<'), name+" footer version v2.44.0");
+    assert(assets.every(u=>u.endsWith("?v=2.46")),
+      name+" every asset url cache-busted ?v=2.46: "+
+      assets.filter(u=>!u.endsWith("?v=2.46")).slice(0,3).join(","));
+    assert(doc.includes('id="header-version" class="header-version">v2.46.0<'),
+      name+" header version visible v2.46.0");
+    assert(doc.includes('id="version-label">v2.46.0<'), name+" footer version v2.46.0");
   }
   for (const n of ["function checkForUpdate41()","function showUpdatePrompt41(latest)",
                    "function versionNewer41(a,b)",'cache:"no-store"',
                    "update-check=","Reload now","update-reload","update-later",
-                   'location.pathname+"?v=2.44&r="',"shellVersion!==VERSION",
+                   'location.pathname+"?v=2.46&r="',"shellVersion!==VERSION",
                    "versionNewer41(m[1],VERSION)",
                    'getElementById("header-version")'])
     assert(extract.includes(n), "update prompt wiring: "+n);
   assert(css.includes(".update-banner{") && css.includes(".header-version{"),
     "update banner + header version css");
-  assert(api.LOGO_PNG.endsWith("?v=2.44"), "logo url cache-busted");
+  assert(api.LOGO_PNG.endsWith("?v=2.46"), "logo url cache-busted");
 })();
 
 // ---- v2.44.0 theme decorations: logo topper, garland/lights, every World ----
@@ -2093,4 +2093,98 @@ assert(extract.includes("if(!canAccessAdminPanel(!!auth,myUsername(),admin)){sho
   const themeJs = extract.slice(extract.indexOf("const THEME_SVG"),
                                 extract.indexOf("function siteThemeById"));
   assert(!emoji.test(themeJs), "no emoji anywhere in theme icon definitions");
+})();
+
+// ---- v2.45.0: mobile profile name horizontal + garland smaller on phone ----
+(function mobileProfileGarlandTests(){
+  assert(extract.includes('<span class="profile-name">'),
+    "profile name wrapped in .profile-name for nowrap/ellipsis");
+  for (const n of [".profile-id{flex:1 1 auto;min-width:0",
+                   ".profile-id h1{margin:0;font-size:34px;line-height:1.1;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;white-space:nowrap;min-width:0}",
+                   ".profile-name{display:inline-flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+                   "body.layout-phone .profile-top{flex-wrap:nowrap;align-items:center;gap:12px}",
+                   "body.layout-phone .profile-avatar{width:72px;height:72px",
+                   "body.layout-phone .profile-id h1{font-size:min(27px,7.5vw)}"])
+    assert(css.includes(n), "profile mobile css: " + n);
+  assert(!css.includes("min-width:min(260px,100%)"),
+    "old 260px min-width that squeezed the name column is gone");
+  for (const n of ["v2.45.0: garland smaller on phone",
+                   "body.layout-phone #theme-garland{bottom:-9px;height:13px",
+                   "body.layout-phone #theme-garland .bulb,",
+                   "width:6px;height:9px",
+                   "box-shadow:0 0 5px 1px var(--g1)",
+                   "body.layout-phone #theme-garland .bulb:nth-of-type(2n)",
+                   "body.layout-phone #theme-garland .g-item .theme-svg,",
+                   "width:11px;height:11px",
+                   "body.layout-phone #theme-garland-footer{height:15px"])
+    assert(css.includes(n), "garland phone css: " + n);
+  // desktop garland unchanged: full-size bulbs + glow still the base rule
+  assert(css.includes("#theme-garland .bulb{flex:none;width:9px;height:13px") &&
+         css.includes("#theme-garland .bulb.c0{background:var(--g1);box-shadow:0 0 9px 2px var(--g1)}"),
+    "desktop garland size/glow unchanged");
+})();
+
+// ---- v2.46.0: anime Santa hat topper + World 3 Anime / World 4 Game ----
+(function animeSantaWorldsTests(){
+  const hat = api.THEME_SVG.santahat;
+  assert(hat.length > 900, "anime Santa hat is a detailed drawing, got " + hat.length);
+  for (const n of ['id="santaRed"', "#ff5c7a", "#e11d48", "#9f1239",
+                   "#ffd6dd", "#fde047", "#f472b6", "#fff7fb", "#f0a6c0"])
+    assert(hat.includes(n), "anime Santa hat detail: " + n);
+  assert((hat.match(/<circle/g) || []).length >= 8,
+    "fluffy pompom/brim scallop circles");
+  assert(hat.includes("M9 38C10 23 17 11 28.5 7.5"),
+    "tall cone that flops over like a real Santa hat");
+  const xmas = api.SITE_THEMES.find(t => t.id === "christmas");
+  assert(/Anime Santa hat topper sitting on top of the logo like a Santa hat \(real floppy hat, fluffy brim and pompom, sparkles\)/.test(xmas.look),
+    "picker describes the anime Santa hat");
+  for (const n of ['html[data-site-theme="christmas"] #theme-logo-topper{top:-27px',
+                   'html[data-site-theme="christmas"] #theme-logo-topper .theme-svg{width:44px;height:44px}',
+                   'html[data-site-theme="christmas"] body.layout-phone #theme-logo-topper .theme-svg{width:38px;height:38px}',
+                   'html[data-site-theme="christmas"] .home-hero::before{width:58px;height:58px',
+                   "santa-sparkle-glow"])
+    assert(css.includes(n), "anime Santa css: " + n);
+  // World 3 Anime / World 4 Game: theme, name, event, lessons
+  assert(api.worldTheme(3) === "Anime" && api.worldTheme(4) === "Game",
+    "World 3 Anime, World 4 Game");
+  assert(api.worldTheme(2) === "Glitch" && api.worldTheme(13) === "Neon" &&
+         api.worldTheme(14) === "Crystal",
+    "other worlds keep their cycle themes");
+  assert(api.worldName(3) === "World 3 \u00b7 Anime" &&
+         api.worldName(4) === "World 4 \u00b7 Game" &&
+         api.worldName(1) === "World 1" && api.worldName(2) === "World 2",
+    "world names say Anime/Game only for Worlds 3/4");
+  assert(api.worldEvent(3).name === "Anime Sprint" &&
+         api.worldEvent(3).realm === "Anime" &&
+         api.worldEvent(4).name === "Game Sprint" &&
+         api.worldEvent(4).realm === "Game",
+    "World 3/4 events are Anime/Game");
+  const names46 = new Set();
+  for (let w = 1; w <= 100; w++) names46.add(api.worldEvent(w).name);
+  assert(names46.size === 100, "still 100 unique world events");
+  const w3 = api.worldLessons(3), w4 = api.worldLessons(4);
+  assert(w3.length === 1100 && w3.every(l => l.world === 3 && l.xp === 3000) &&
+         w3.some(l => /^Anime /.test(l.title)) &&
+         w3.every(l => /ANIME LESSON/.test(l.teach)),
+    "World 3 Anime lessons labelled, 3,000 XP");
+  assert(w4.length === 825 && w4.every(l => l.world === 4 && l.xp === 4000) &&
+         w4.some(l => /^Game /.test(l.title)) &&
+         w4.every(l => /GAME LESSON/.test(l.teach)),
+    "World 4 Game lessons labelled, 4,000 XP");
+  for (const n of ['"world-anime"', '"world-game"', "ANIME WORLD", "GAME WORLD",
+                   "World 3 \\u00b7 Anime", "World 4 \\u00b7 Game",
+                   "WORLD '+w+(w===3?' \\u00b7 ANIME'"])
+    assert(extract.includes(n), "anime/game wiring: " + n);
+  for (const n of ['body[data-world="3"].world-anime{--accent:#f472b6',
+                   'body[data-world="3"].world-anime header{',
+                   "repeating-linear-gradient(115deg",
+                   'body[data-world="3"].world-anime .card',
+                   "border-radius:22px",
+                   'body[data-world="4"].world-game{--accent:#4ade80',
+                   'body[data-world="4"].world-game header{',
+                   "linear-gradient(rgba(74,222,128,.09) 1px,transparent 1px) 0 0/24px 24px",
+                   'body[data-world="4"].world-game .card',
+                   "box-shadow:4px 4px 0 rgba(74,222,128,.30)",
+                   "repeating-linear-gradient(90deg,#4ade80 0 10px,#facc15 10px 20px)"])
+    assert(css.includes(n), "anime/game css: " + n);
 })();
